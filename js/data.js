@@ -1,6 +1,6 @@
 // ============================================================
-// 信長の野望 - 戦国群雄伝 マスターデータ (3D立体日本列島マップ対応版)
-// 全186武将・全20か国・全16勢力・全8官位・全20名城
+// 信長の野望 - 戦国群雄伝 マスターデータ (新生システム統合版)
+// 全186武将・全20か国・全16勢力・知行身分・政策8種・城下施設5種
 // ============================================================
 
 export const MAP_WIDTH = 1280;
@@ -19,6 +19,273 @@ export const MAP_TYPE_NAMES = {
   fortress: "惣構迷宮戦",
   plain: "広域野戦場",
 };
+
+export const OFFICER_RANKS = [
+  {
+    "id": 0,
+    "name": "組頭",
+    "reqMerit": 0,
+    "devMult": 1.0,
+    "atkBonus": 0.0
+  },
+  {
+    "id": 1,
+    "name": "足軽大将",
+    "reqMerit": 50,
+    "devMult": 1.12,
+    "atkBonus": 0.04
+  },
+  {
+    "id": 2,
+    "name": "侍大将",
+    "reqMerit": 150,
+    "devMult": 1.25,
+    "atkBonus": 0.08
+  },
+  {
+    "id": 3,
+    "name": "部将",
+    "reqMerit": 320,
+    "devMult": 1.4,
+    "atkBonus": 0.12
+  },
+  {
+    "id": 4,
+    "name": "家老",
+    "reqMerit": 600,
+    "devMult": 1.58,
+    "atkBonus": 0.16
+  },
+  {
+    "id": 5,
+    "name": "宿老",
+    "reqMerit": 1000,
+    "devMult": 1.8,
+    "atkBonus": 0.22
+  }
+];
+
+export const SHINSEI_POLICIES = [
+  {
+    "id": "seido",
+    "name": "制度改新",
+    "maxLv": 3,
+    "reqLands": 1,
+    "enactCost": [
+      350,
+      700,
+      1200
+    ],
+    "upkeep": [
+      45,
+      95,
+      160
+    ],
+    "prestige": [
+      20,
+      45,
+      80
+    ],
+    "desc": "労力(AP)上限 +2/Lv・全領国の自主内政効率 +15%/Lv"
+  },
+  {
+    "id": "sairyo",
+    "name": "裁量権委譲",
+    "maxLv": 3,
+    "reqLands": 1,
+    "enactCost": [
+      300,
+      650,
+      1100
+    ],
+    "upkeep": [
+      40,
+      85,
+      145
+    ],
+    "prestige": [
+      15,
+      35,
+      65
+    ],
+    "desc": "城主・代官の自主開発力 +30%/Lv・家臣の具申効果 +25%/Lv"
+  },
+  {
+    "id": "rakuichi",
+    "name": "楽市楽座",
+    "maxLv": 3,
+    "reqLands": 1,
+    "enactCost": [
+      400,
+      800,
+      1400
+    ],
+    "upkeep": [
+      50,
+      100,
+      170
+    ],
+    "prestige": [
+      25,
+      55,
+      95
+    ],
+    "desc": "商業税収 +20%/Lv・毎月の商業＆文化自然成長ボーナス"
+  },
+  {
+    "id": "heino",
+    "name": "兵農分離",
+    "maxLv": 3,
+    "reqLands": 2,
+    "enactCost": [
+      450,
+      900,
+      1500
+    ],
+    "upkeep": [
+      60,
+      120,
+      200
+    ],
+    "prestige": [
+      25,
+      55,
+      90
+    ],
+    "desc": "徴兵時の民忠低下半減・毎月の全領国練度＆武装自動向上"
+  },
+  {
+    "id": "teppo",
+    "name": "鉄砲伝来",
+    "maxLv": 3,
+    "reqLands": 1,
+    "enactCost": [
+      450,
+      850,
+      1400
+    ],
+    "upkeep": [
+      55,
+      110,
+      180
+    ],
+    "prestige": [
+      20,
+      45,
+      80
+    ],
+    "desc": "鉄砲・鉄騎の徴兵費割引・会戦の射撃威力 +14%/Lv"
+  },
+  {
+    "id": "horoshu",
+    "name": "母衣衆結成",
+    "maxLv": 3,
+    "reqLands": 2,
+    "enactCost": [
+      450,
+      900,
+      1500
+    ],
+    "upkeep": [
+      55,
+      115,
+      190
+    ],
+    "prestige": [
+      25,
+      55,
+      95
+    ],
+    "desc": "会戦での突撃＆戦法奥義威力 +15%/Lv・毎刻士気回復増"
+  },
+  {
+    "id": "kangai",
+    "name": "灌漑整備",
+    "maxLv": 3,
+    "reqLands": 1,
+    "enactCost": [
+      350,
+      700,
+      1200
+    ],
+    "upkeep": [
+      40,
+      80,
+      130
+    ],
+    "prestige": [
+      15,
+      35,
+      60
+    ],
+    "desc": "秋収年貢米 +20%/Lv・人口増加加速・梅雨水害の被害半減"
+  },
+  {
+    "id": "tenkafubu",
+    "name": "天下布武（織田固有）",
+    "maxLv": 3,
+    "reqLands": 3,
+    "enactCost": [
+      800,
+      1500,
+      2400
+    ],
+    "upkeep": [
+      120,
+      220,
+      350
+    ],
+    "prestige": [
+      90,
+      180,
+      300
+    ],
+    "desc": "威信大幅UP・全軍攻撃 +12%/Lv・会戦勝利時の威風発生を強力化！"
+  }
+];
+
+export const CASTLE_FACILITIES = [
+  {
+    "id": "market",
+    "name": "商人町",
+    "icon": "🏮",
+    "maxLv": 3,
+    "costGold": 350,
+    "desc": "月次金収 +45/Lv・商業自然成長"
+  },
+  {
+    "id": "farm",
+    "name": "大農村",
+    "icon": "🌾",
+    "maxLv": 3,
+    "costGold": 320,
+    "desc": "秋収米 +180/Lv・人口増加+120/月"
+  },
+  {
+    "id": "smith",
+    "name": "鍛冶町",
+    "icon": "⚒",
+    "maxLv": 3,
+    "costGold": 400,
+    "desc": "毎月武装 +3/Lv・鉄砲維持費軽減"
+  },
+  {
+    "id": "barracks",
+    "name": "武家町",
+    "icon": "🏯",
+    "maxLv": 3,
+    "costGold": 420,
+    "desc": "毎月自動募兵(足軽+25/Lv)・練度+3/Lv"
+  },
+  {
+    "id": "temple",
+    "name": "大寺社",
+    "icon": "⛩",
+    "maxLv": 3,
+    "costGold": 380,
+    "desc": "毎月民忠 +3/Lv・文化 +2/Lv・威信+8/Lv"
+  }
+];
 
 export const TACTICAL_SKILLS = {
   "sandan": {
@@ -174,7 +441,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 78,
     "age": 18,
     "lifespan": 101,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "柴田勝家": {
     "統率": 92,
@@ -184,7 +452,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 94,
     "age": 30,
     "lifespan": 88,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "木下藤吉郎": {
     "統率": 94,
@@ -194,7 +463,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 30,
     "age": 15,
     "lifespan": 89,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "前田利家": {
     "統率": 88,
@@ -204,7 +474,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 88,
     "age": 14,
     "lifespan": 103,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "丹羽長秀": {
     "統率": 86,
@@ -214,7 +485,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 45,
     "age": 17,
     "lifespan": 102,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "滝川一益": {
     "統率": 90,
@@ -224,7 +496,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 70,
     "age": 27,
     "lifespan": 94,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "池田恒興": {
     "統率": 82,
@@ -234,7 +507,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 80,
     "age": 16,
     "lifespan": 88,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "佐々成政": {
     "統率": 86,
@@ -244,7 +518,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 90,
     "age": 16,
     "lifespan": 94,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "林秀貞": {
     "統率": 72,
@@ -254,7 +529,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 30,
     "age": 39,
     "lifespan": 98,
-    "alive": true
+    "alive": true,
+    "merit": 60
   },
   "佐久間信盛": {
     "統率": 80,
@@ -264,7 +540,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 45,
     "age": 24,
     "lifespan": 87,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "森可成": {
     "統率": 84,
@@ -274,7 +551,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 86,
     "age": 29,
     "lifespan": 87,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "織田信行": {
     "統率": 74,
@@ -284,7 +562,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 55,
     "age": 16,
     "lifespan": 90,
-    "alive": true
+    "alive": true,
+    "merit": 60
   },
   "村井貞勝": {
     "統率": 70,
@@ -294,7 +573,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 20,
     "age": 24,
     "lifespan": 99,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "本願寺顕如": {
     "統率": 92,
@@ -304,7 +584,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 40,
     "age": 19,
     "lifespan": 98,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "下間頼廉": {
     "統率": 93,
@@ -314,7 +595,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 76,
     "age": 15,
     "lifespan": 97,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "雑賀孫市": {
     "統率": 92,
@@ -324,7 +606,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 92,
     "age": 18,
     "lifespan": 98,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "本願寺教如": {
     "統率": 84,
@@ -334,7 +617,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 72,
     "age": 14,
     "lifespan": 88,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "下間頼龍": {
     "統率": 82,
@@ -344,7 +628,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 65,
     "age": 20,
     "lifespan": 104,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "土橋守重": {
     "統率": 83,
@@ -354,7 +639,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 84,
     "age": 28,
     "lifespan": 87,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "鈴木重朝": {
     "統率": 85,
@@ -364,7 +650,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 86,
     "age": 20,
     "lifespan": 86,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "狐島吉次": {
     "統率": 78,
@@ -374,7 +661,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 78,
     "age": 25,
     "lifespan": 85,
-    "alive": true
+    "alive": true,
+    "merit": 60
   },
   "下間頼照": {
     "統率": 85,
@@ -384,7 +672,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 74,
     "age": 35,
     "lifespan": 102,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "七里頼周": {
     "統率": 82,
@@ -394,7 +683,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 68,
     "age": 34,
     "lifespan": 97,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "杉浦玄任": {
     "統率": 84,
@@ -404,7 +694,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 80,
     "age": 38,
     "lifespan": 98,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "下間頼純": {
     "統率": 78,
@@ -414,7 +705,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 50,
     "age": 32,
     "lifespan": 91,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "超勝寺実顕": {
     "統率": 76,
@@ -424,7 +716,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 45,
     "age": 42,
     "lifespan": 93,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "鏑木頼信": {
     "統率": 80,
@@ -434,7 +727,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 75,
     "age": 36,
     "lifespan": 95,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "宇津呂丹後": {
     "統率": 77,
@@ -444,7 +738,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 70,
     "age": 40,
     "lifespan": 96,
-    "alive": true
+    "alive": true,
+    "merit": 60
   },
   "足利義輝": {
     "統率": 88,
@@ -454,7 +749,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 92,
     "age": 16,
     "lifespan": 100,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "細川藤孝": {
     "統率": 84,
@@ -464,7 +760,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 35,
     "age": 18,
     "lifespan": 92,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "三好長慶": {
     "統率": 94,
@@ -474,7 +771,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 58,
     "age": 30,
     "lifespan": 101,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "松永久秀": {
     "統率": 88,
@@ -484,7 +782,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 75,
     "age": 42,
     "lifespan": 93,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "十河一存": {
     "統率": 90,
@@ -494,7 +793,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 96,
     "age": 20,
     "lifespan": 90,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "三好義賢": {
     "統率": 88,
@@ -504,7 +804,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 70,
     "age": 25,
     "lifespan": 91,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "安宅冬康": {
     "統率": 84,
@@ -514,7 +815,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 45,
     "age": 24,
     "lifespan": 104,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "和田惟政": {
     "統率": 82,
@@ -524,7 +826,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 76,
     "age": 22,
     "lifespan": 98,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "荒木村重": {
     "統率": 85,
@@ -534,7 +837,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 72,
     "age": 17,
     "lifespan": 85,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "高山右近": {
     "統率": 86,
@@ -544,7 +848,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 65,
     "age": 14,
     "lifespan": 94,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "今井宗久": {
     "統率": 75,
@@ -554,7 +859,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 25,
     "age": 32,
     "lifespan": 86,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "千利休": {
     "統率": 68,
@@ -564,7 +870,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 20,
     "age": 30,
     "lifespan": 101,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "津田宗及": {
     "統率": 72,
@@ -574,7 +881,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 22,
     "age": 28,
     "lifespan": 96,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "小西隆佐": {
     "統率": 74,
@@ -584,7 +892,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 30,
     "age": 31,
     "lifespan": 101,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "納屋助左衛門": {
     "統率": 70,
@@ -594,7 +903,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 65,
     "age": 26,
     "lifespan": 89,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "日比屋了珪": {
     "統率": 68,
@@ -604,7 +914,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 25,
     "age": 35,
     "lifespan": 87,
-    "alive": true
+    "alive": true,
+    "merit": 60
   },
   "松浦隆信": {
     "統率": 84,
@@ -614,7 +925,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 68,
     "age": 23,
     "lifespan": 98,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "百地三太夫": {
     "統率": 90,
@@ -624,7 +936,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 70,
     "age": 40,
     "lifespan": 97,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "服部半蔵": {
     "統率": 89,
@@ -634,7 +947,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 75,
     "age": 15,
     "lifespan": 100,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "藤林長門守": {
     "統率": 87,
@@ -644,7 +958,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 68,
     "age": 38,
     "lifespan": 96,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "滝野吉政": {
     "統率": 83,
@@ -654,7 +969,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 78,
     "age": 32,
     "lifespan": 86,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "植田光次": {
     "統率": 82,
@@ -664,7 +980,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 76,
     "age": 29,
     "lifespan": 99,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "望月出雲守": {
     "統率": 80,
@@ -674,7 +991,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 62,
     "age": 36,
     "lifespan": 99,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "伴長信": {
     "統率": 79,
@@ -684,7 +1002,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 74,
     "age": 30,
     "lifespan": 105,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "浅井久政": {
     "統率": 76,
@@ -694,7 +1013,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 40,
     "age": 26,
     "lifespan": 94,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "浅井長政": {
     "統率": 91,
@@ -704,7 +1024,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 85,
     "age": 14,
     "lifespan": 86,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "磯野員昌": {
     "統率": 88,
@@ -714,7 +1035,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 90,
     "age": 28,
     "lifespan": 85,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "遠藤直経": {
     "統率": 83,
@@ -724,7 +1046,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 86,
     "age": 21,
     "lifespan": 92,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "赤尾清綱": {
     "統率": 82,
@@ -734,7 +1057,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 72,
     "age": 37,
     "lifespan": 102,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "海北綱親": {
     "統率": 85,
@@ -744,7 +1068,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 74,
     "age": 41,
     "lifespan": 96,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "雨森清貞": {
     "統率": 84,
@@ -754,7 +1079,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 75,
     "age": 39,
     "lifespan": 97,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "阿閉貞征": {
     "統率": 78,
@@ -764,7 +1090,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 65,
     "age": 24,
     "lifespan": 93,
-    "alive": true
+    "alive": true,
+    "merit": 60
   },
   "宮部継潤": {
     "統率": 83,
@@ -774,7 +1101,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 55,
     "age": 24,
     "lifespan": 89,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "蒲生賢秀": {
     "統率": 82,
@@ -784,7 +1112,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 58,
     "age": 18,
     "lifespan": 95,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "北畠具教": {
     "統率": 85,
@@ -794,7 +1123,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 86,
     "age": 24,
     "lifespan": 105,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "鳥屋尾満栄": {
     "統率": 80,
@@ -804,7 +1134,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 50,
     "age": 33,
     "lifespan": 102,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "九鬼嘉隆": {
     "統率": 90,
@@ -814,7 +1145,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 84,
     "age": 15,
     "lifespan": 98,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "長野具藤": {
     "統率": 76,
@@ -824,7 +1156,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 60,
     "age": 18,
     "lifespan": 92,
-    "alive": true
+    "alive": true,
+    "merit": 60
   },
   "神戸具盛": {
     "統率": 78,
@@ -834,7 +1167,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 58,
     "age": 28,
     "lifespan": 98,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "木造具政": {
     "統率": 77,
@@ -844,7 +1178,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 52,
     "age": 22,
     "lifespan": 104,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "関盛信": {
     "統率": 79,
@@ -854,7 +1189,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 62,
     "age": 25,
     "lifespan": 95,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "朝倉宗滴": {
     "統率": 97,
@@ -864,7 +1200,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 78,
     "age": 75,
     "lifespan": 105,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "朝倉義景": {
     "統率": 78,
@@ -874,7 +1211,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 30,
     "age": 19,
     "lifespan": 96,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "朝倉景健": {
     "統率": 84,
@@ -884,7 +1222,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 76,
     "age": 16,
     "lifespan": 93,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "真柄直隆": {
     "統率": 80,
@@ -894,7 +1233,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 98,
     "age": 22,
     "lifespan": 103,
-    "alive": true
+    "alive": true,
+    "merit": 60
   },
   "山崎吉家": {
     "統率": 85,
@@ -904,7 +1244,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 70,
     "age": 38,
     "lifespan": 95,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "朝倉景鏡": {
     "統率": 79,
@@ -914,7 +1255,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 55,
     "age": 26,
     "lifespan": 102,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "前波吉継": {
     "統率": 76,
@@ -924,7 +1266,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 60,
     "age": 28,
     "lifespan": 93,
-    "alive": true
+    "alive": true,
+    "merit": 60
   },
   "河合吉統": {
     "統率": 78,
@@ -934,7 +1277,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 50,
     "age": 31,
     "lifespan": 103,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "富田長繁": {
     "統率": 84,
@@ -944,7 +1288,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 92,
     "age": 16,
     "lifespan": 99,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "斎藤道三": {
     "統率": 96,
@@ -954,7 +1299,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 72,
     "age": 58,
     "lifespan": 92,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "斎藤義龍": {
     "統率": 89,
@@ -964,7 +1310,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 82,
     "age": 25,
     "lifespan": 93,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "竹中半兵衛": {
     "統率": 95,
@@ -974,7 +1321,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 15,
     "age": 15,
     "lifespan": 90,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "明智光秀": {
     "統率": 94,
@@ -984,7 +1332,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 55,
     "age": 24,
     "lifespan": 93,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "稲葉一鉄": {
     "統率": 85,
@@ -994,7 +1343,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 78,
     "age": 36,
     "lifespan": 95,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "安藤守就": {
     "統率": 83,
@@ -1004,7 +1354,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 65,
     "age": 48,
     "lifespan": 90,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "氏家卜全": {
     "統率": 84,
@@ -1014,7 +1365,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 70,
     "age": 39,
     "lifespan": 90,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "長井道利": {
     "統率": 82,
@@ -1024,7 +1376,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 60,
     "age": 42,
     "lifespan": 99,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "日根野弘就": {
     "統率": 83,
@@ -1034,7 +1387,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 78,
     "age": 34,
     "lifespan": 94,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "不破光治": {
     "統率": 80,
@@ -1044,7 +1398,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 58,
     "age": 28,
     "lifespan": 102,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "松平広忠": {
     "統率": 82,
@@ -1054,7 +1409,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 55,
     "age": 26,
     "lifespan": 104,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "竹千代": {
     "統率": 97,
@@ -1064,7 +1420,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 50,
     "age": 14,
     "lifespan": 90,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "本多忠勝": {
     "統率": 94,
@@ -1074,7 +1431,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 95,
     "age": 14,
     "lifespan": 92,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "酒井忠次": {
     "統率": 90,
@@ -1084,7 +1442,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 70,
     "age": 25,
     "lifespan": 96,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "榊原康政": {
     "統率": 91,
@@ -1094,7 +1453,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 76,
     "age": 14,
     "lifespan": 102,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "井伊直政": {
     "統率": 92,
@@ -1104,7 +1464,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 92,
     "age": 14,
     "lifespan": 101,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "鳥居元忠": {
     "統率": 85,
@@ -1114,7 +1475,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 86,
     "age": 15,
     "lifespan": 97,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "大久保忠世": {
     "統率": 86,
@@ -1124,7 +1486,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 75,
     "age": 20,
     "lifespan": 101,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "石川数正": {
     "統率": 82,
@@ -1134,7 +1497,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 45,
     "age": 19,
     "lifespan": 104,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "渡辺守綱": {
     "統率": 83,
@@ -1144,7 +1508,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 88,
     "age": 16,
     "lifespan": 91,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "今川義元": {
     "統率": 93,
@@ -1154,7 +1519,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 62,
     "age": 33,
     "lifespan": 105,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "太原雪斎": {
     "統率": 96,
@@ -1164,7 +1530,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 25,
     "age": 56,
     "lifespan": 100,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "朝比奈泰朝": {
     "統率": 88,
@@ -1174,7 +1541,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 84,
     "age": 32,
     "lifespan": 104,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "岡部元信": {
     "統率": 87,
@@ -1184,7 +1552,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 85,
     "age": 30,
     "lifespan": 101,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "鵜殿長照": {
     "統率": 83,
@@ -1194,7 +1563,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 72,
     "age": 28,
     "lifespan": 98,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "井伊直盛": {
     "統率": 81,
@@ -1204,7 +1574,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 68,
     "age": 45,
     "lifespan": 94,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "飯尾連龍": {
     "統率": 80,
@@ -1214,7 +1585,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 70,
     "age": 31,
     "lifespan": 90,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "天野景貫": {
     "統率": 79,
@@ -1224,7 +1596,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 72,
     "age": 35,
     "lifespan": 91,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "今川氏真": {
     "統率": 68,
@@ -1234,7 +1607,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 25,
     "age": 14,
     "lifespan": 93,
-    "alive": true
+    "alive": true,
+    "merit": 60
   },
   "庵原忠胤": {
     "統率": 85,
@@ -1244,7 +1618,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 74,
     "age": 34,
     "lifespan": 97,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "葛山氏元": {
     "統率": 78,
@@ -1254,7 +1629,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 60,
     "age": 32,
     "lifespan": 94,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "瀬名氏俊": {
     "統率": 77,
@@ -1264,7 +1640,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 58,
     "age": 30,
     "lifespan": 104,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "畠山義総": {
     "統率": 86,
@@ -1274,7 +1651,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 45,
     "age": 60,
     "lifespan": 90,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "遊佐続光": {
     "統率": 80,
@@ -1284,7 +1662,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 55,
     "age": 35,
     "lifespan": 101,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "温井総貞": {
     "統率": 82,
@@ -1294,7 +1673,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 70,
     "age": 42,
     "lifespan": 101,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "長続連": {
     "統率": 85,
@@ -1304,7 +1684,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 68,
     "age": 36,
     "lifespan": 99,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "神保長職": {
     "統率": 84,
@@ -1314,7 +1695,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 66,
     "age": 38,
     "lifespan": 88,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "椎名康胤": {
     "統率": 81,
@@ -1324,7 +1706,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 64,
     "age": 34,
     "lifespan": 102,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "三宅総広": {
     "統率": 78,
@@ -1334,7 +1717,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 60,
     "age": 30,
     "lifespan": 100,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "武田晴信": {
     "統率": 100,
@@ -1344,7 +1728,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 65,
     "age": 31,
     "lifespan": 89,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "武田信繁": {
     "統率": 94,
@@ -1354,7 +1739,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 78,
     "age": 27,
     "lifespan": 93,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "山本勘助": {
     "統率": 90,
@@ -1364,7 +1750,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 76,
     "age": 52,
     "lifespan": 91,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "山県昌景": {
     "統率": 96,
@@ -1374,7 +1761,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 94,
     "age": 23,
     "lifespan": 94,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "馬場信春": {
     "統率": 94,
@@ -1384,7 +1772,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 86,
     "age": 37,
     "lifespan": 85,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "高坂昌信": {
     "統率": 93,
@@ -1394,7 +1783,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 55,
     "age": 25,
     "lifespan": 105,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "真田幸隆": {
     "統率": 90,
@@ -1404,7 +1794,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 45,
     "age": 39,
     "lifespan": 89,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "内藤昌豊": {
     "統率": 91,
@@ -1414,7 +1805,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 68,
     "age": 30,
     "lifespan": 99,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "秋山信友": {
     "統率": 87,
@@ -1424,7 +1816,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 84,
     "age": 25,
     "lifespan": 94,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "板垣信方": {
     "統率": 89,
@@ -1434,7 +1827,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 88,
     "age": 52,
     "lifespan": 96,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "飯富虎昌": {
     "統率": 91,
@@ -1444,7 +1838,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 92,
     "age": 48,
     "lifespan": 86,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "小山田信茂": {
     "統率": 84,
@@ -1454,7 +1849,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 58,
     "age": 22,
     "lifespan": 90,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "甘利虎泰": {
     "統率": 89,
@@ -1464,7 +1860,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 90,
     "age": 50,
     "lifespan": 100,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "穴山信君": {
     "統率": 83,
@@ -1474,7 +1871,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 48,
     "age": 18,
     "lifespan": 104,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "保科正俊": {
     "統率": 88,
@@ -1484,7 +1882,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 86,
     "age": 41,
     "lifespan": 93,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "木曾義康": {
     "統率": 82,
@@ -1494,7 +1893,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 62,
     "age": 38,
     "lifespan": 91,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "村上義清": {
     "統率": 91,
@@ -1504,7 +1904,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 90,
     "age": 51,
     "lifespan": 90,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "小笠原長時": {
     "統率": 82,
@@ -1514,7 +1915,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 70,
     "age": 38,
     "lifespan": 92,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "真田信綱": {
     "統率": 87,
@@ -1524,7 +1926,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 90,
     "age": 15,
     "lifespan": 98,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "多田満頼": {
     "統率": 84,
@@ -1534,7 +1937,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 85,
     "age": 46,
     "lifespan": 98,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "原虎胤": {
     "統率": 88,
@@ -1544,7 +1948,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 88,
     "age": 55,
     "lifespan": 105,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "横田高松": {
     "統率": 86,
@@ -1554,7 +1959,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 86,
     "age": 62,
     "lifespan": 89,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "小幡憲重": {
     "統率": 85,
@@ -1564,7 +1970,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 84,
     "age": 35,
     "lifespan": 90,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "北条氏康": {
     "統率": 98,
@@ -1574,7 +1981,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 72,
     "age": 37,
     "lifespan": 85,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "北条綱成": {
     "統率": 96,
@@ -1584,7 +1992,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 95,
     "age": 37,
     "lifespan": 94,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "北条幻庵": {
     "統率": 80,
@@ -1594,7 +2003,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 25,
     "age": 59,
     "lifespan": 97,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "松田憲秀": {
     "統率": 82,
@@ -1604,7 +2014,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 50,
     "age": 32,
     "lifespan": 88,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "笠原康勝": {
     "統率": 83,
@@ -1614,7 +2025,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 72,
     "age": 28,
     "lifespan": 87,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "北条氏政": {
     "統率": 85,
@@ -1624,7 +2036,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 52,
     "age": 14,
     "lifespan": 98,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "北条氏照": {
     "統率": 90,
@@ -1634,7 +2047,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 78,
     "age": 14,
     "lifespan": 92,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "北条氏邦": {
     "統率": 88,
@@ -1644,7 +2058,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 82,
     "age": 14,
     "lifespan": 90,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "北条氏規": {
     "統率": 87,
@@ -1654,7 +2069,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 60,
     "age": 14,
     "lifespan": 102,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "大道寺政繁": {
     "統率": 84,
@@ -1664,7 +2080,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 58,
     "age": 19,
     "lifespan": 103,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "風魔小太郎": {
     "統率": 86,
@@ -1674,7 +2091,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 88,
     "age": 28,
     "lifespan": 98,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "成田長泰": {
     "統率": 82,
@@ -1684,7 +2102,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 70,
     "age": 42,
     "lifespan": 98,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "長野業正": {
     "統率": 95,
@@ -1694,7 +2113,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 75,
     "age": 61,
     "lifespan": 89,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "上泉信綱": {
     "統率": 90,
@@ -1704,7 +2124,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 85,
     "age": 44,
     "lifespan": 87,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "長野業盛": {
     "統率": 84,
@@ -1714,7 +2135,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 78,
     "age": 16,
     "lifespan": 88,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "小幡信貞": {
     "統率": 85,
@@ -1724,7 +2146,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 80,
     "age": 24,
     "lifespan": 95,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "由良成繁": {
     "統率": 84,
@@ -1734,7 +2157,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 74,
     "age": 46,
     "lifespan": 97,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "長尾憲景": {
     "統率": 81,
@@ -1744,7 +2168,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 65,
     "age": 40,
     "lifespan": 87,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "疋田景兼": {
     "統率": 82,
@@ -1754,7 +2179,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 86,
     "age": 25,
     "lifespan": 85,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "長尾景虎": {
     "統率": 100,
@@ -1764,7 +2190,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 92,
     "age": 22,
     "lifespan": 96,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "直江景綱": {
     "統率": 88,
@@ -1774,7 +2201,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 50,
     "age": 43,
     "lifespan": 92,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "柿崎景家": {
     "統率": 93,
@@ -1784,7 +2212,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 97,
     "age": 39,
     "lifespan": 105,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "宇佐美定満": {
     "統率": 92,
@@ -1794,7 +2223,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 40,
     "age": 63,
     "lifespan": 93,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "斎藤朝信": {
     "統率": 90,
@@ -1804,7 +2234,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 74,
     "age": 25,
     "lifespan": 85,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "本庄繁長": {
     "統率": 91,
@@ -1814,7 +2245,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 88,
     "age": 14,
     "lifespan": 89,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "北条高広": {
     "統率": 86,
@@ -1824,7 +2256,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 92,
     "age": 35,
     "lifespan": 92,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "新発田長敦": {
     "統率": 85,
@@ -1834,7 +2267,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 76,
     "age": 16,
     "lifespan": 96,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "色部勝長": {
     "統率": 86,
@@ -1844,7 +2278,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 80,
     "age": 45,
     "lifespan": 103,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "中条藤資": {
     "統率": 85,
@@ -1854,7 +2289,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 85,
     "age": 52,
     "lifespan": 102,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "甘粕景持": {
     "統率": 88,
@@ -1864,7 +2300,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 82,
     "age": 26,
     "lifespan": 89,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "鬼小島弥太郎": {
     "統率": 82,
@@ -1874,7 +2311,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 98,
     "age": 25,
     "lifespan": 105,
-    "alive": true
+    "alive": true,
+    "merit": 180
   },
   "真田昌幸": {
     "統率": 96,
@@ -1884,7 +2322,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 50,
     "age": 14,
     "lifespan": 89,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "黒田官兵衛": {
     "統率": 93,
@@ -1894,7 +2333,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 35,
     "age": 14,
     "lifespan": 105,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "島左近": {
     "統率": 93,
@@ -1904,7 +2344,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 86,
     "age": 15,
     "lifespan": 100,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "藤堂高虎": {
     "統率": 90,
@@ -1914,7 +2355,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 70,
     "age": 14,
     "lifespan": 91,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "前田慶次": {
     "統率": 86,
@@ -1924,7 +2366,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 98,
     "age": 18,
     "lifespan": 102,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "蒲生氏郷": {
     "統率": 94,
@@ -1934,7 +2377,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 84,
     "age": 14,
     "lifespan": 103,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "堀秀政": {
     "統率": 91,
@@ -1944,7 +2388,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 68,
     "age": 14,
     "lifespan": 86,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "本多正信": {
     "統率": 75,
@@ -1954,7 +2399,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 20,
     "age": 14,
     "lifespan": 87,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "大谷吉継": {
     "統率": 92,
@@ -1964,7 +2410,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 65,
     "age": 14,
     "lifespan": 91,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "石田三成": {
     "統率": 84,
@@ -1974,7 +2421,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 45,
     "age": 14,
     "lifespan": 104,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "加藤清正": {
     "統率": 92,
@@ -1984,7 +2432,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 92,
     "age": 14,
     "lifespan": 97,
-    "alive": true
+    "alive": true,
+    "merit": 700
   },
   "福島正則": {
     "統率": 90,
@@ -1994,7 +2443,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 95,
     "age": 14,
     "lifespan": 97,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "山内一豊": {
     "統率": 82,
@@ -2004,7 +2454,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 55,
     "age": 14,
     "lifespan": 94,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "筒井順慶": {
     "統率": 84,
@@ -2014,7 +2465,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 40,
     "age": 14,
     "lifespan": 94,
-    "alive": true
+    "alive": true,
+    "merit": 380
   },
   "直江兼続": {
     "統率": 92,
@@ -2024,7 +2476,8 @@ export const INITIAL_OFFICER_DB = {
     "蛮勇": 65,
     "age": 14,
     "lifespan": 99,
-    "alive": true
+    "alive": true,
+    "merit": 700
   }
 };
 
@@ -2117,7 +2570,16 @@ export const INITIAL_PROVINCES = {
         774
       ]
     ],
-    "castle": "石山本願寺"
+    "castle": "石山本願寺",
+    "lord": "本願寺顕如",
+    "control": 70,
+    "facilities": {
+      "market": 1,
+      "farm": 1,
+      "smith": 1,
+      "barracks": 1,
+      "temple": 1
+    }
   },
   "2": {
     "name": "山城",
@@ -2200,7 +2662,16 @@ export const INITIAL_PROVINCES = {
         702
       ]
     ],
-    "castle": "二条御所"
+    "castle": "二条御所",
+    "lord": "足利義輝",
+    "control": 70,
+    "facilities": {
+      "market": 1,
+      "farm": 1,
+      "smith": 0,
+      "barracks": 0,
+      "temple": 1
+    }
   },
   "3": {
     "name": "和泉",
@@ -2284,7 +2755,16 @@ export const INITIAL_PROVINCES = {
         808
       ]
     ],
-    "castle": "堺"
+    "castle": "堺",
+    "lord": "今井宗久",
+    "control": 70,
+    "facilities": {
+      "market": 1,
+      "farm": 0,
+      "smith": 1,
+      "barracks": 0,
+      "temple": 1
+    }
   },
   "4": {
     "name": "伊賀",
@@ -2369,7 +2849,16 @@ export const INITIAL_PROVINCES = {
         724
       ]
     ],
-    "castle": "伊賀上野"
+    "castle": "伊賀上野",
+    "lord": "百地三太夫",
+    "control": 70,
+    "facilities": {
+      "market": 0,
+      "farm": 0,
+      "smith": 0,
+      "barracks": 0,
+      "temple": 0
+    }
   },
   "5": {
     "name": "近江",
@@ -2454,7 +2943,16 @@ export const INITIAL_PROVINCES = {
         582
       ]
     ],
-    "castle": "小谷城"
+    "castle": "小谷城",
+    "lord": "浅井久政",
+    "control": 70,
+    "facilities": {
+      "market": 1,
+      "farm": 1,
+      "smith": 0,
+      "barracks": 1,
+      "temple": 0
+    }
   },
   "6": {
     "name": "伊勢",
@@ -2561,7 +3059,16 @@ export const INITIAL_PROVINCES = {
         692
       ]
     ],
-    "castle": "霧山御所"
+    "castle": "霧山御所",
+    "lord": "北畠具教",
+    "control": 70,
+    "facilities": {
+      "market": 0,
+      "farm": 0,
+      "smith": 0,
+      "barracks": 0,
+      "temple": 0
+    }
   },
   "7": {
     "name": "越前",
@@ -2655,7 +3162,16 @@ export const INITIAL_PROVINCES = {
         532
       ]
     ],
-    "castle": "一乗谷城"
+    "castle": "一乗谷城",
+    "lord": "朝倉宗滴",
+    "control": 70,
+    "facilities": {
+      "market": 0,
+      "farm": 1,
+      "smith": 0,
+      "barracks": 1,
+      "temple": 1
+    }
   },
   "8": {
     "name": "美濃",
@@ -2762,7 +3278,16 @@ export const INITIAL_PROVINCES = {
         496
       ]
     ],
-    "castle": "稲葉山城"
+    "castle": "稲葉山城",
+    "lord": "斎藤道三",
+    "control": 70,
+    "facilities": {
+      "market": 1,
+      "farm": 1,
+      "smith": 1,
+      "barracks": 1,
+      "temple": 0
+    }
   },
   "9": {
     "name": "尾張",
@@ -2868,7 +3393,16 @@ export const INITIAL_PROVINCES = {
         632
       ]
     ],
-    "castle": "清洲城"
+    "castle": "清洲城",
+    "lord": "織田信長",
+    "control": 65,
+    "facilities": {
+      "market": 1,
+      "farm": 1,
+      "smith": 1,
+      "barracks": 1,
+      "temple": 1
+    }
   },
   "10": {
     "name": "三河",
@@ -2970,7 +3504,16 @@ export const INITIAL_PROVINCES = {
         704
       ]
     ],
-    "castle": "岡崎城"
+    "castle": "岡崎城",
+    "lord": "松平広忠",
+    "control": 70,
+    "facilities": {
+      "market": 0,
+      "farm": 1,
+      "smith": 0,
+      "barracks": 1,
+      "temple": 0
+    }
   },
   "11": {
     "name": "遠江",
@@ -3060,7 +3603,16 @@ export const INITIAL_PROVINCES = {
         634
       ]
     ],
-    "castle": "浜松城"
+    "castle": "浜松城",
+    "lord": "朝比奈泰朝",
+    "control": 70,
+    "facilities": {
+      "market": 0,
+      "farm": 0,
+      "smith": 0,
+      "barracks": 1,
+      "temple": 0
+    }
   },
   "12": {
     "name": "加賀",
@@ -3140,7 +3692,16 @@ export const INITIAL_PROVINCES = {
         496
       ]
     ],
-    "castle": "尾山御坊"
+    "castle": "尾山御坊",
+    "lord": "下間頼照",
+    "control": 70,
+    "facilities": {
+      "market": 0,
+      "farm": 1,
+      "smith": 1,
+      "barracks": 1,
+      "temple": 0
+    }
   },
   "13": {
     "name": "能登",
@@ -3276,7 +3837,16 @@ export const INITIAL_PROVINCES = {
         214
       ]
     ],
-    "castle": "七尾城"
+    "castle": "七尾城",
+    "lord": "畠山義総",
+    "control": 70,
+    "facilities": {
+      "market": 0,
+      "farm": 0,
+      "smith": 0,
+      "barracks": 0,
+      "temple": 0
+    }
   },
   "14": {
     "name": "南信濃",
@@ -3370,7 +3940,16 @@ export const INITIAL_PROVINCES = {
         566
       ]
     ],
-    "castle": "高遠城"
+    "castle": "高遠城",
+    "lord": "山県昌景",
+    "control": 70,
+    "facilities": {
+      "market": 0,
+      "farm": 0,
+      "smith": 0,
+      "barracks": 1,
+      "temple": 0
+    }
   },
   "15": {
     "name": "北信濃",
@@ -3470,7 +4049,16 @@ export const INITIAL_PROVINCES = {
         308
       ]
     ],
-    "castle": "海津城"
+    "castle": "海津城",
+    "lord": "高坂昌信",
+    "control": 70,
+    "facilities": {
+      "market": 0,
+      "farm": 0,
+      "smith": 0,
+      "barracks": 1,
+      "temple": 0
+    }
   },
   "16": {
     "name": "駿河",
@@ -3595,7 +4183,16 @@ export const INITIAL_PROVINCES = {
         634
       ]
     ],
-    "castle": "駿府城"
+    "castle": "駿府城",
+    "lord": "今川義元",
+    "control": 70,
+    "facilities": {
+      "market": 1,
+      "farm": 1,
+      "smith": 0,
+      "barracks": 1,
+      "temple": 1
+    }
   },
   "17": {
     "name": "甲斐",
@@ -3689,7 +4286,16 @@ export const INITIAL_PROVINCES = {
         600
       ]
     ],
-    "castle": "躑躅ヶ崎館"
+    "castle": "躑躅ヶ崎館",
+    "lord": "武田晴信",
+    "control": 70,
+    "facilities": {
+      "market": 1,
+      "farm": 1,
+      "smith": 1,
+      "barracks": 1,
+      "temple": 1
+    }
   },
   "18": {
     "name": "相模",
@@ -3822,7 +4428,16 @@ export const INITIAL_PROVINCES = {
         516
       ]
     ],
-    "castle": "小田原城"
+    "castle": "小田原城",
+    "lord": "北条氏康",
+    "control": 70,
+    "facilities": {
+      "market": 1,
+      "farm": 1,
+      "smith": 1,
+      "barracks": 1,
+      "temple": 1
+    }
   },
   "19": {
     "name": "上野",
@@ -3919,7 +4534,16 @@ export const INITIAL_PROVINCES = {
         452
       ]
     ],
-    "castle": "箕輪城"
+    "castle": "箕輪城",
+    "lord": "長野業正",
+    "control": 70,
+    "facilities": {
+      "market": 0,
+      "farm": 1,
+      "smith": 0,
+      "barracks": 1,
+      "temple": 0
+    }
   },
   "20": {
     "name": "越後",
@@ -4030,7 +4654,16 @@ export const INITIAL_PROVINCES = {
         124
       ]
     ],
-    "castle": "春日山城"
+    "castle": "春日山城",
+    "lord": "長尾景虎",
+    "control": 70,
+    "facilities": {
+      "market": 1,
+      "farm": 1,
+      "smith": 1,
+      "barracks": 1,
+      "temple": 1
+    }
   }
 };
 
