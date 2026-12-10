@@ -1099,17 +1099,16 @@ button:disabled {
   gap: 5px;
 }
 
-/* 8x8 会戦画面 */
+/* 8x8 リアルタイム連係会戦画面 */
 #battle-view {
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
+  padding: 5px 8px calc(8px + env(safe-area-inset-bottom));
   gap: 4px;
   overflow: hidden;
 }
-.battle-top-bar,
-.battle-sub-bar {
+.battle-top-bar {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -1118,14 +1117,49 @@ button:disabled {
   padding: 4px 8px;
   border-radius: 6px;
 }
+
+/* 戦況優勢ゲージ */
+.adv-gauge-wrap {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+.adv-lbl-oda { color: #38bdf8; white-space: nowrap; }
+.adv-lbl-ene { color: #fb7185; white-space: nowrap; }
+.adv-bar-track {
+  position: relative;
+  flex: 1;
+  height: 16px;
+  border-radius: 999px;
+  overflow: hidden;
+  display: flex;
+  border: 1px solid #64748b;
+  background: #0f172a;
+}
+.adv-bar-oda { background: linear-gradient(90deg, #0284c7, #38bdf8); height: 100%; transition: width 0.25s; }
+.adv-bar-ene { background: linear-gradient(90deg, #fb7185, #be123c); height: 100%; transition: width 0.25s; }
+.adv-center-txt {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9.5px;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 0 1px 2px #000;
+}
+
 .battle-status-banner {
-  background: #450a0a;
-  border: 1px solid #ef4444;
+  background: #2b1d0e;
+  border: 1px solid #eab308;
   color: #fef08a;
   font-weight: 800;
-  font-size: 11.5px;
+  font-size: 11px;
   text-align: center;
-  padding: 5px;
+  padding: 4px;
   border-radius: 6px;
 }
 .battle-grid-wrap {
@@ -1135,18 +1169,56 @@ button:disabled {
   justify-content: center;
   min-height: 0;
 }
+.battle-board-box {
+  position: relative;
+  width: min(100%, 42dvh);
+  aspect-ratio: 1 / 1;
+}
 .battle-grid {
   display: grid;
   grid-template-columns: repeat(8, 1fr);
   grid-template-rows: repeat(8, 1fr);
   gap: 2px;
-  width: min(100%, 42dvh);
-  aspect-ratio: 1 / 1;
+  width: 100%;
+  height: 100%;
   background: #111827;
   padding: 3px;
   border: 2px solid var(--gold);
   border-radius: 8px;
 }
+.battle-fx-svg {
+  position: absolute;
+  inset: 3px;
+  width: calc(100% - 6px);
+  height: calc(100% - 6px);
+  pointer-events: none;
+  z-index: 6;
+}
+.skill-cutin-banner {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 38%;
+  z-index: 12;
+  background: linear-gradient(90deg, rgba(17, 14, 10, 0.94), rgba(120, 53, 15, 0.95), rgba(17, 14, 10, 0.94));
+  border-top: 2px solid #fef08a;
+  border-bottom: 2px solid #fef08a;
+  padding: 7px 8px;
+  text-align: center;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+}
+.sc-title {
+  font-size: 13px;
+  font-weight: 900;
+  color: #fef08a;
+}
+.sc-sub {
+  font-size: 10.5px;
+  color: #fde68a;
+  margin-top: 2px;
+}
+
 .b-cell {
   border: 1px solid rgba(0, 0, 0, 0.35);
   border-radius: 4px;
@@ -1156,7 +1228,7 @@ button:disabled {
   align-items: center;
   justify-content: center;
   font-size: 9px;
-  line-height: 1.1;
+  line-height: 1.05;
   cursor: pointer;
   overflow: hidden;
 }
@@ -1168,10 +1240,10 @@ button:disabled {
 .t-bridge   { background: #d7ccc8; color: #3e2723; }
 .t-fort     { background: #6d4c41; color: #ffd54f; }
 
-/* 会戦・要所タイル強調 */
 .kp-neutral { box-shadow: inset 0 0 0 2px #facc15; background: #713f12 !important; color: #fef08a !important; }
 .kp-oda     { box-shadow: inset 0 0 0 2.5px #38bdf8; }
 .kp-enemy   { box-shadow: inset 0 0 0 2.5px #fb7185; }
+.kp-gate    { box-shadow: inset 0 0 0 2.5px #f97316; background: #431407 !important; color: #fed7aa !important; }
 
 .u-oda {
   background: #38bdf8 !important;
@@ -1187,16 +1259,30 @@ button:disabled {
   outline: 2.5px solid #fef08a;
   z-index: 2;
 }
-.target-hl {
-  box-shadow: inset 0 0 0 2.5px #fef08a, 0 0 6px #fef08a;
+.dest-hl {
+  box-shadow: inset 0 0 0 2.5px #fef08a;
 }
 .target-locked {
   outline: 3px solid #ef4444;
-  box-shadow: 0 0 10px #ef4444;
   z-index: 3;
 }
-.u-name { font-size: 8.5px; white-space: nowrap; }
-.u-cnt  { font-size: 9px; }
+.u-name { font-size: 8px; white-space: nowrap; }
+.u-cnt  { font-size: 8.5px; }
+.u-gauge-bg {
+  width: 86%;
+  height: 3px;
+  background: rgba(0, 0, 0, 0.45);
+  border-radius: 2px;
+  margin-top: 1px;
+  overflow: hidden;
+}
+.u-gauge-fill {
+  height: 100%;
+  background: #1e293b;
+}
+.u-gauge-fill.ready {
+  background: #fef08a;
+}
 
 .battle-unit-card {
   background: var(--bg-card);
@@ -1230,13 +1316,17 @@ button:disabled {
   color: #fff;
   border: 1px solid var(--border);
   border-radius: 5px;
-  padding: 6px 2px;
-  font-size: 10px;
+  padding: 5px 2px;
+  font-size: 9.5px;
   font-weight: 700;
 }
 .dep-u-btn.active {
   background: var(--gold);
   color: #111827;
+}
+.dep-u-btn.gauge-full {
+  border-color: #fef08a;
+  box-shadow: 0 0 6px rgba(250, 204, 21, 0.65);
 }
 .b-cmd-grid {
   display: grid;
@@ -1252,19 +1342,43 @@ button:disabled {
   font-size: 11px;
   font-weight: 800;
 }
-.b-cmd.sel {
-  background: var(--gold);
-  color: #111827;
+.btn-paused {
+  background: linear-gradient(180deg, #16a34a 0%, #15803d 100%);
+  border-color: #86efac;
+}
+.btn-running {
+  background: linear-gradient(180deg, #d97706 0%, #b45309 100%);
+  border-color: #fde047;
 }
 .b-skill {
-  background: linear-gradient(135deg, #312e81 0%, #4c1d95 100%);
-  border-color: #a78bfa;
+  background: #27221d;
+  color: #94a3b8;
+}
+.b-skill.skill-ready {
+  background: linear-gradient(135deg, #ca8a04 0%, #b91c1c 100%);
+  border-color: #fef08a;
   color: #fef08a;
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.7);
 }
 .b-retreat {
-  min-height: 30px;
+  min-height: 29px;
   background: #7f1d1d;
   color: #fecaca;
+}
+.battle-end-box {
+  background: #1b1917;
+  border: 1.5px solid var(--gold);
+  border-radius: 8px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.battle-end-msg {
+  font-size: 12px;
+  font-weight: 800;
+  color: #fef08a;
+  text-align: center;
 }
 
 /* トースト */

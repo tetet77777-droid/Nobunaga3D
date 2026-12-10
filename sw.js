@@ -1,4 +1,4 @@
-const CACHE_NAME = "nobunaga-pwa-v4";
+const CACHE_NAME = "nobunaga-pwa-v5";
 const ASSETS = [
   "./",
   "./index.html",

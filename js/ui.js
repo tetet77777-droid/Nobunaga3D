@@ -1,6 +1,6 @@
 // ============================================================
 // 信長の野望 - 戦国群雄伝 新生版 スマホ縦画面UIコントローラ
-// 3D立体日本地図 + 左側「具申」パネル + 右下「戦国速報」 + 知行/政策/威信/会戦要所
+// 3D立体日本地図 + 具申 + 知行/政策 + 新生流リアルタイム連係会戦UI
 // ============================================================
 
 import {
@@ -9,7 +9,6 @@ import {
   MAX_CASTLE,
   MAX_FORT,
   BATTLE_SIZE,
-  MAX_ROUNDS,
   COURT_RANKS,
   SHINSEI_POLICIES,
   CASTLE_FACILITIES,
@@ -18,6 +17,7 @@ import {
 } from "./data.js";
 
 import {
+  MAX_BATTLE_TICKS,
   ensureShinseiFields,
   createInitialState,
   getOffStat,
@@ -39,8 +39,9 @@ import {
   getCastleGradeInfo,
   getCurrentRankData,
   getUnitTacticalSkill,
+  getBattleLinks,
+  countUnitLinks,
   countControlledKeyPoints,
-  previewCombatEstimate,
   cmdAppointLord,
   cmdBuildFacility,
   cmdEnactPolicy,
@@ -68,18 +69,16 @@ import {
   cmdTransport,
   prepareMarch,
   createBattleState,
-  getBattleCurrentUnit,
+  getBattleSelectedUnit,
   findBattleUnitAt,
-  getValidTargetsForAction,
-  battleSelectDeployUnit,
-  battleCycleDeployFormation,
+  battleSelectUnit,
+  battleCycleUnitFormation,
+  battleCycleUnitStance,
   battleStartFromDeployment,
-  battleClickCell,
-  battleCycleFormation,
-  battleUnitWait,
+  battleCommandCell,
+  battleTriggerUnitSkill,
+  stepRealtimeBattleTick,
   battleRetreat,
-  battleActivateSelfSkill,
-  battleStepAiTurn,
   applyBattleOutcomeToWorld,
   beginNextTurn,
   continueAiTurnLoop,
@@ -212,8 +211,7 @@ class NobunagaMobileApp {
     this.offQuery = "";
     this.gushinOpen = true;
     this.battle = null;
-    this.battlePreviewCell = null;
-    this.aiTimer = null;
+        this.aiTimer = null;
 
     this.mapCam = {
       cx: 600,
@@ -2369,9 +2367,8 @@ class NobunagaMobileApp {
           isPlayerDefender: false,
           marchingLeaders: res.marchingLeaders,
         });
-        this.battlePreviewCell = null;
-        this.renderAll();
-        this.checkBattlePopupsAndAi();
+                this.renderAll();
+        this.syncBattleLoop();
       }
     });
   }
@@ -2518,8 +2515,7 @@ class NobunagaMobileApp {
           resDrg: target.drg - reqDrg,
         },
       });
-      this.battlePreviewCell = null;
-      this.renderAll();
+            this.renderAll();
     });
   }
 
@@ -2723,14 +2719,13 @@ class NobunagaMobileApp {
           }
         }
 
-        this.battlePreviewCell = null;
-        const res = battleClickCell(s, b, y, x);
+                const res = battleClickCell(s, b, y, x);
         if (!res.ok && res.msg) {
           this.showToast(res.msg, true);
           return;
         }
         this.renderAll();
-        this.checkBattlePopupsAndAi();
+        this.syncBattleLoop();
       });
     });
 
@@ -2748,24 +2743,22 @@ class NobunagaMobileApp {
       document.getElementById("btn-dep-start").addEventListener("click", () => {
         battleStartFromDeployment(s, b);
         this.renderAll();
-        this.checkBattlePopupsAndAi();
+        this.syncBattleLoop();
       });
     } else {
       container.querySelectorAll("[data-bact]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const act = btn.dataset.bact;
-          this.battlePreviewCell = null;
-          b.selectedAction = b.selectedAction === act ? null : act;
+                    b.selectedAction = b.selectedAction === act ? null : act;
           this.renderAll();
         });
       });
       document.getElementById("btn-b-skill").addEventListener("click", () => {
-        this.battlePreviewCell = null;
-        if (skill && skill.range === 0) {
+                if (skill && skill.range === 0) {
           const res = battleActivateSelfSkill(s, b);
           if (!res.ok && res.msg) this.showToast(res.msg, true);
           this.renderAll();
-          this.checkBattlePopupsAndAi();
+          this.syncBattleLoop();
         } else {
           b.selectedAction = b.selectedAction === "奥義" ? null : "奥義";
           this.renderAll();
@@ -2776,16 +2769,14 @@ class NobunagaMobileApp {
         this.renderAll();
       });
       document.getElementById("btn-b-wait").addEventListener("click", () => {
-        this.battlePreviewCell = null;
-        battleUnitWait(s, b);
+                battleUnitWait(s, b);
         this.renderAll();
-        this.checkBattlePopupsAndAi();
+        this.syncBattleLoop();
       });
       document.getElementById("btn-b-retreat").addEventListener("click", () => {
-        this.battlePreviewCell = null;
-        battleRetreat(s, b);
+                battleRetreat(s, b);
         this.renderAll();
-        this.checkBattlePopupsAndAi();
+        this.syncBattleLoop();
       });
     }
   }
@@ -2801,7 +2792,7 @@ class NobunagaMobileApp {
         if (b.battleEnded) {
           this.concludeBattle();
         } else {
-          this.checkBattlePopupsAndAi();
+          this.syncBattleLoop();
         }
       });
       return;
@@ -2818,7 +2809,7 @@ class NobunagaMobileApp {
         if (!this.battle || !this.battle.awaitingAi) return;
         battleStepAiTurn(this.state, this.battle);
         this.renderAll();
-        this.checkBattlePopupsAndAi();
+        this.syncBattleLoop();
       }, 380);
     }
   }
@@ -2826,7 +2817,392 @@ class NobunagaMobileApp {
   concludeBattle() {
     const finishedBattle = this.battle;
     this.battle = null;
-    this.battlePreviewCell = null;
+        const outcome = applyBattleOutcomeToWorld(this.state, finishedBattle);
+    this.renderAll();
+
+    if (finishedBattle.isPlayerDefender) {
+      const ctx = finishedBattle.defenseContext;
+      if (outcome.report) ctx.aiReports.push(outcome.report);
+      const nextStep = continueAiTurnLoop(
+        this.state,
+        ctx.remainingFactions,
+        ctx.aiReports,
+        ctx.monthlyReports
+      );
+      this.handleTurnStepResult(nextStep);
+    } else if (outcome.postMsg) {
+      this.showAlertModal(outcome.postTitle, outcome.postMsg);
+    }
+  }
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  new NobunagaMobileApp();
+});
+// ------------------------------------------------------------
+  // 『信長の野望・新生』流 リアルタイム連係会戦レンダリング＆進行制御
+  // ------------------------------------------------------------
+  syncBattleLoop() {
+    clearInterval(this.battleInterval);
+    this.battleInterval = null;
+    const b = this.battle;
+    if (!b || b.battleEnded || b.deploymentPhase || b.paused) return;
+
+    const ms = b.speed === 2 ? 520 : 920;
+    this.battleInterval = setInterval(() => {
+      if (!this.battle || this.battle.battleEnded || this.battle.paused) {
+        clearInterval(this.battleInterval);
+        this.battleInterval = null;
+        return;
+      }
+      stepRealtimeBattleTick(this.state, this.battle);
+      this.renderAll();
+      if (this.battle && this.battle.battleEnded) {
+        clearInterval(this.battleInterval);
+        this.battleInterval = null;
+      }
+    }, ms);
+  }
+
+  renderBattleView() {
+    const b = this.battle;
+    const s = this.state;
+    const dst = s.provinces[b.dstPid];
+    const cInfo = getCastleGradeInfo(dst.defense, dst.fort);
+    const selU = getBattleSelectedUnit(b);
+    const skill = selU ? getUnitTacticalSkill(s, selU) : null;
+
+    const pTot = b.playerUnits.filter((u) => u.alive).reduce((a, u) => a + u.count, 0);
+    const eTot = b.enemyUnits.filter((u) => u.alive).reduce((a, u) => a + u.count, 0);
+    const odaLinks = getBattleLinks(b, "織田");
+    const eneLinks = getBattleLinks(b, b.attOwner === "織田" ? b.defOwner : b.attOwner);
+    const odaKp = countControlledKeyPoints(b, "織田");
+
+    const terrainMeta = {
+      0: { label: "平地", cls: "t-plain" },
+      1: { label: "森林", cls: "t-forest" },
+      2: { label: "水域", cls: "t-water" },
+      3: { label: cInfo.tileLabel, cls: "t-castle" },
+      4: { label: "山岳", cls: "t-mountain" },
+      5: { label: "大橋", cls: "t-bridge" },
+      6: { label: "出丸砦", cls: "t-fort" },
+    };
+
+    let gridHtml = "";
+    for (let y = 0; y < BATTLE_SIZE; y++) {
+      for (let x = 0; x < BATTLE_SIZE; x++) {
+        const tCode = b.terrain[y][x];
+        const tInfo = terrainMeta[tCode];
+        const u = findBattleUnitAt(b, y, x);
+        const kp = (b.keyPoints || []).find((k) => k.y === y && k.x === x);
+        const key = `${y},${x}`;
+        const isDeployCell = b.deploymentPhase && b.deployableCells.includes(key);
+        const isSelUnit = selU && u && selU.id === u.id && selU.owner === u.owner;
+        const isDestCell = selU && !b.deploymentPhase && selU.destY === y && selU.destX === x;
+        const isLockedEnemy = selU && u && u.owner !== "織田" && selU.targetId === u.id;
+
+        let kpCls = "";
+        if (kp) {
+          if (kp.isRetreatGate) kpCls = "kp-gate";
+          else kpCls = kp.owner === "織田" ? "kp-oda" : kp.owner ? "kp-enemy" : "kp-neutral";
+        }
+
+        let cellInner = `<span class="t-lbl">${
+          kp ? (kp.isRetreatGate ? "🚪退口" : "🚩要所") : (isDeployCell ? "◎" : "") + tInfo.label
+        }</span>`;
+        let unitCls = "";
+        if (u) {
+          unitCls = u.owner === "織田" ? "u-oda" : "u-enemy";
+          const gen = u.is_general ? "★" : "";
+          const fMark = u.confused ? "乱" : u.formation[0];
+          const gPct = Math.min(100, Math.floor(u.gauge || 0));
+          cellInner = `
+            <div class="u-name">${gen}${u.leader.slice(0, 3)}[${fMark}]</div>
+            <div class="u-cnt">${u.type[0]}:${u.count}</div>
+            <div class="u-gauge-bg"><div class="u-gauge-fill ${gPct >= 100 ? "ready" : ""}" style="width:${gPct}%"></div></div>
+          `;
+        }
+
+        gridHtml += `
+          <button class="b-cell ${tInfo.cls} ${kpCls} ${unitCls} ${isSelUnit ? "u-active" : ""} ${
+          isDestCell ? "dest-hl" : ""
+        } ${isLockedEnemy ? "target-locked" : ""}" data-by="${y}" data-bx="${x}">
+            ${cellInner}
+          </button>
+        `;
+      }
+    }
+
+    // SVGオーバーレイ：部隊間の「連係（リンク）」光の線・進軍矢印・銃撃軌跡・フローティングダメージ
+    const cellCenter = (cy, cx) => [(cx + 0.5) * 100, (cy + 0.5) * 100];
+    let overlaySvg = `<svg class="battle-fx-svg" viewBox="0 0 800 800" xmlns="http://www.w3.org/2000/svg">`;
+
+    // 味方連係線（青い光彩ライン）
+    for (const [u1, u2] of odaLinks) {
+      const [x1, y1] = cellCenter(u1.y, u1.x);
+      const [x2, y2] = cellCenter(u2.y, u2.x);
+      overlaySvg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#38bdf8" stroke-width="7" stroke-opacity="0.35" stroke-linecap="round"/>`;
+      overlaySvg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#bae6fd" stroke-width="2.5" stroke-dasharray="10,6" stroke-linecap="round"/>`;
+    }
+    // 敵軍連係線（紅い光彩ライン）
+    for (const [u1, u2] of eneLinks) {
+      const [x1, y1] = cellCenter(u1.y, u1.x);
+      const [x2, y2] = cellCenter(u2.y, u2.x);
+      overlaySvg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fb7185" stroke-width="5" stroke-opacity="0.32" stroke-linecap="round"/>`;
+    }
+
+    // 選択中部隊の進軍予定ルート
+    if (selU && !b.deploymentPhase && selU.destY !== null && selU.destX !== null) {
+      const [x1, y1] = cellCenter(selU.y, selU.x);
+      const [x2, y2] = cellCenter(selU.destY, selU.destX);
+      const lineCol = selU.targetId ? "#ef4444" : "#fef08a";
+      overlaySvg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${lineCol}" stroke-width="4" stroke-dasharray="12,8" stroke-linecap="round"/>`;
+      overlaySvg += `<circle cx="${x2}" cy="${y2}" r="16" fill="none" stroke="${lineCol}" stroke-width="3.5"/>`;
+    }
+
+    // 交戦エフェクト（ビーム・フローティング数値）
+    for (const fx of b.fxList || []) {
+      if (fx.type === "beam") {
+        const [x1, y1] = cellCenter(fx.y, fx.x);
+        const [x2, y2] = cellCenter(fx.y2, fx.x2);
+        overlaySvg += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${fx.color}" stroke-width="6" stroke-opacity="0.85" stroke-linecap="round"/>`;
+      } else if (fx.type === "dmg" || fx.type === "skill") {
+        const [cx, cy] = cellCenter(fx.y, fx.x);
+        overlaySvg += `<rect x="${cx - 46}" y="${cy - 34}" width="92" height="24" rx="6" fill="#090d16" fill-opacity="0.85" stroke="${fx.color}" stroke-width="1.5"/>`;
+        overlaySvg += `<text x="${cx}" y="${cy - 17}" text-anchor="middle" font-size="16" font-weight="900" fill="${fx.color}">${this.escapeHtml(fx.text)}</text>`;
+      }
+    }
+    overlaySvg += `</svg>`;
+
+    const advPct = Math.max(5, Math.min(95, Math.round(b.advantage)));
+    const linkCountSel = selU ? countUnitLinks(b, selU) : 0;
+    const canSkill = selU && !b.deploymentPhase && selU.gauge >= 100;
+    const comboReadyCnt = selU
+      ? b.playerUnits.filter(
+          (a) =>
+            a.alive &&
+            a.id !== selU.id &&
+            a.gauge >= 80 &&
+            Math.abs(a.y - selU.y) + Math.abs(a.x - selU.x) <= 2
+        ).length
+      : 0;
+
+    let statusBannerText = "";
+    if (b.battleEnded) {
+      statusBannerText = b.victory ? "🏆 会戦大勝利！下のボタンで戦果を確認" : "💀 会戦敗北…下のボタンで撤収";
+    } else if (b.deploymentPhase) {
+      statusBannerText = `【防衛布陣】「${selU ? selU.leader : ""}」を配置する◎マスをタップ`;
+    } else if (b.paused) {
+      statusBannerText = `⏸ 軍配停止中：自軍部隊タップで選択 ➔ 敵/要所タップで進軍指示！`;
+    } else {
+      statusBannerText = `▶ 会戦進行中（${b.speed}倍速）｜ 部隊同士を近づけ「連係線」を結べ！`;
+    }
+
+    const activeUnitDetail = selU
+      ? (() => {
+          const st = getOffStat(s, selU.leader);
+          return `${selU.name} <b>${selU.leader}</b> 統${st.統率}/武${st.武勇}/知${st.知略} | 兵:<b>${selU.count}</b> | 連係:<b>${linkCountSel}</b> | 戦法:<b>${Math.floor(selU.gauge)}%</b>`;
+        })()
+      : "";
+
+    const container = document.getElementById("battle-view");
+    container.innerHTML = `
+      <div class="battle-top-bar">
+        <div>
+          <strong>${b.isPlayerDefender ? "【防衛会戦】" : "【侵攻会戦】"}${dst.castle || dst.name}</strong>
+          <small>[${b.atkDirName}]</small>
+        </div>
+        <div>第${b.tickNum}/${MAX_BATTLE_TICKS}刻 | <b>${b.weather}</b></div>
+      </div>
+
+      <!-- 新生・戦況優勢ゲージ -->
+      <div class="adv-gauge-wrap">
+        <span class="adv-lbl-oda">織田 ${pTot}</span>
+        <div class="adv-bar-track">
+          <div class="adv-bar-oda" style="width:${advPct}%"></div>
+          <div class="adv-bar-ene" style="width:${100 - advPct}%"></div>
+          <span class="adv-center-txt">優勢 ${advPct}% (🚩要所${odaKp})</span>
+        </div>
+        <span class="adv-lbl-ene">敵 ${eTot}</span>
+      </div>
+
+      <div class="battle-status-banner">${statusBannerText}</div>
+
+      <div class="battle-grid-wrap">
+        <div class="battle-board-box">
+          <div class="battle-grid">${gridHtml}</div>
+          ${overlaySvg}
+          ${
+            b.skillCutin
+              ? `
+            <div class="skill-cutin-banner">
+              <div class="sc-title">${this.escapeHtml(b.skillCutin.title)}</div>
+              <div class="sc-sub">${this.escapeHtml(b.skillCutin.subtitle)}</div>
+            </div>
+          `
+              : ""
+          }
+        </div>
+      </div>
+
+      <div class="battle-unit-card">${activeUnitDetail}</div>
+      <div class="battle-log-strip">${this.escapeHtml(b.battleLogs[0] || "")}</div>
+
+      ${
+        b.battleEnded
+          ? `
+        <div class="battle-end-box">
+          <div class="battle-end-msg">${this.escapeHtml(b.endReason)}</div>
+          <button class="btn-primary full-w" id="btn-battle-conclude">⚔ 戦後論功行賞へ進む</button>
+        </div>
+      `
+          : b.deploymentPhase
+          ? `
+        <div class="battle-deck">
+          <div class="deploy-unit-strip">
+            ${b.playerUnits
+              .map(
+                (u) => `
+              <button class="dep-u-btn ${u.id === b.selectedUnitId ? "active" : ""}" data-dep-uid="${u.id}">
+                ${u.id}:${u.leader.slice(0, 3)}(${u.formation[0]})
+              </button>
+            `
+              )
+              .join("")}
+          </div>
+          <div class="inline-row">
+            <button class="btn-secondary half-col" id="btn-dep-form">陣形変更 (魚鱗/鶴翼/方円)</button>
+            <button class="btn-primary half-col" id="btn-dep-start">⚔ 布陣完了・開戦！</button>
+          </div>
+        </div>
+      `
+          : `
+        <div class="battle-deck">
+          <!-- 5部隊クイック切替バー -->
+          <div class="deploy-unit-strip">
+            ${b.playerUnits
+              .map((u) => {
+                if (!u.alive) {
+                  return `<button class="dep-u-btn" disabled>${u.id}:壊滅</button>`;
+                }
+                const ready = u.gauge >= 100;
+                return `
+                  <button class="dep-u-btn ${u.id === selU?.id ? "active" : ""} ${ready ? "gauge-full" : ""}" data-sel-uid="${u.id}">
+                    ${ready ? "⚡" : ""}${u.leader.slice(0, 3)}(${u.count})
+                  </button>
+                `;
+              })
+              .join("")}
+          </div>
+
+          <!-- 軍配進行・一時停止・倍速・ステップ -->
+          <div class="b-cmd-grid">
+            <button class="b-cmd ${!b.paused ? "btn-running" : "btn-paused"}" id="btn-b-playpause">
+              ${b.paused ? "▶ 軍配進行" : "⏸ 一時停止"}
+            </button>
+            <button class="b-cmd" id="btn-b-speed">速度: ${b.speed}x</button>
+            <button class="b-cmd" id="btn-b-step">⏭ 1刻進める</button>
+
+            <button class="b-cmd" id="btn-b-stance">方針:${selU ? selU.stance : ""}</button>
+            <button class="b-cmd" id="btn-b-form">陣形:${selU ? selU.formation : ""}</button>
+            <button class="b-cmd b-skill ${canSkill ? "skill-ready" : ""}" id="btn-b-skill" ${
+              !canSkill ? "disabled" : ""
+            }>⚡${skill ? skill.name.slice(0, 4) : "戦法"}${comboReadyCnt > 0 ? `+${comboReadyCnt}連係` : ""}</button>
+          </div>
+          <button class="b-cmd b-retreat full-w" id="btn-b-retreat">全軍退却</button>
+        </div>
+      `
+      }
+    `;
+
+    // 戦場マスのタップ操作
+    container.querySelectorAll(".b-cell").forEach((cell) => {
+      cell.addEventListener("click", () => {
+        const y = Number(cell.dataset.by);
+        const x = Number(cell.dataset.bx);
+        const res = battleCommandCell(b, y, x);
+        if (!res.ok && res.msg) {
+          this.showToast(res.msg, true);
+          return;
+        }
+        this.renderAll();
+      });
+    });
+
+    if (b.battleEnded) {
+      document.getElementById("btn-battle-conclude").addEventListener("click", () => {
+        this.concludeBattle();
+      });
+      return;
+    }
+
+    if (b.deploymentPhase) {
+      container.querySelectorAll("[data-dep-uid]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          battleSelectUnit(b, Number(btn.dataset.depUid));
+          this.renderAll();
+        });
+      });
+      document.getElementById("btn-dep-form").addEventListener("click", () => {
+        battleCycleUnitFormation(b);
+        this.renderAll();
+      });
+      document.getElementById("btn-dep-start").addEventListener("click", () => {
+        battleStartFromDeployment(b);
+        this.renderAll();
+        this.syncBattleLoop();
+      });
+    } else {
+      container.querySelectorAll("[data-sel-uid]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          battleSelectUnit(b, Number(btn.dataset.selUid));
+          this.renderAll();
+        });
+      });
+      document.getElementById("btn-b-playpause").addEventListener("click", () => {
+        b.paused = !b.paused;
+        this.renderAll();
+        this.syncBattleLoop();
+      });
+      document.getElementById("btn-b-speed").addEventListener("click", () => {
+        b.speed = b.speed === 1 ? 2 : 1;
+        this.renderAll();
+        this.syncBattleLoop();
+      });
+      document.getElementById("btn-b-step").addEventListener("click", () => {
+        b.paused = true;
+        stepRealtimeBattleTick(s, b);
+        this.renderAll();
+      });
+      document.getElementById("btn-b-stance").addEventListener("click", () => {
+        battleCycleUnitStance(b);
+        this.renderAll();
+      });
+      document.getElementById("btn-b-form").addEventListener("click", () => {
+        battleCycleUnitFormation(b);
+        this.renderAll();
+      });
+      document.getElementById("btn-b-skill").addEventListener("click", () => {
+        const res = battleTriggerUnitSkill(s, b);
+        if (!res.ok && res.msg) {
+          this.showToast(res.msg, true);
+          return;
+        }
+        this.renderAll();
+      });
+      document.getElementById("btn-b-retreat").addEventListener("click", () => {
+        battleRetreat(b);
+        this.renderAll();
+        this.syncBattleLoop();
+      });
+    }
+  }
+
+  concludeBattle() {
+    clearInterval(this.battleInterval);
+    this.battleInterval = null;
+    const finishedBattle = this.battle;
+    this.battle = null;
     const outcome = applyBattleOutcomeToWorld(this.state, finishedBattle);
     this.renderAll();
 
