@@ -1,6 +1,6 @@
 // ============================================================
-// 信長の野望 - 戦国群雄伝 マスターデータ (新生システム統合版)
-// 全186武将・全20か国・全16勢力・知行身分・政策8種・城下施設5種
+// 信長の野望 - 戦国群雄伝 天下創世×天道 マスターデータ
+// 全186武将・全20か国・箱庭城下町7種・天守4段階・装備編成5兵科
 // ============================================================
 
 export const MAP_WIDTH = 1280;
@@ -9,16 +9,195 @@ export const MAX_CASTLE = 600;
 export const MAX_FORT = 5;
 export const BASE_MAX_MINE_LV = 30;
 export const BASE_MAX_PORT_LV = 30;
-export const BATTLE_SIZE = 8;
-export const MAX_ROUNDS = 14;
+export const DAYS_PER_MONTH = 30;
 
-export const MAP_TYPE_NAMES = {
-  mountain: "山岳要害戦",
-  river: "大河渡河戦",
-  coast: "海城湾岸戦",
-  fortress: "惣構迷宮戦",
-  plain: "広域野戦場",
-};
+export const CASTLE_TOWN_BUILDINGS = [
+  {
+    "id": "paddy",
+    "name": "水田",
+    "icon": "🌾",
+    "maxLv": 3,
+    "costGold": 240,
+    "adjTarget": [
+      "paddy"
+    ],
+    "adjLabel": "水田隣接:収穫+35%",
+    "desc": "秋収・麦秋の兵糧生産UP＆人口増加加速"
+  },
+  {
+    "id": "town",
+    "name": "町並",
+    "icon": "🏮",
+    "maxLv": 3,
+    "costGold": 260,
+    "adjTarget": [
+      "town",
+      "nanban"
+    ],
+    "adjLabel": "町並/南蛮隣接:金収+25%",
+    "desc": "毎月の商業金収入UP＆町発展"
+  },
+  {
+    "id": "smith",
+    "name": "鍛冶屋",
+    "icon": "⚒",
+    "maxLv": 3,
+    "costGold": 340,
+    "adjTarget": [
+      "town",
+      "nanban"
+    ],
+    "adjLabel": "町並隣接:鉄砲生産+30%",
+    "desc": "毎月 鉄砲+18/Lv・Lv2以上で 大筒+2/Lv 生産"
+  },
+  {
+    "id": "ranch",
+    "name": "牧場",
+    "icon": "🐎",
+    "maxLv": 3,
+    "costGold": 320,
+    "adjTarget": [
+      "paddy"
+    ],
+    "adjLabel": "水田隣接:軍馬生産+30%",
+    "desc": "毎月 軍馬+18/Lv 生産（騎馬隊・騎馬鉄砲隊の装備）"
+  },
+  {
+    "id": "barracks",
+    "name": "兵舎",
+    "icon": "🏯",
+    "maxLv": 3,
+    "costGold": 350,
+    "adjTarget": [
+      "smith",
+      "ranch"
+    ],
+    "adjLabel": "鍛冶/牧場隣接:武装+2/Lv",
+    "desc": "毎月 自動募兵+35/Lv・練度+3/Lv"
+  },
+  {
+    "id": "temple",
+    "name": "寺社",
+    "icon": "⛩",
+    "maxLv": 3,
+    "costGold": 300,
+    "adjTarget": [
+      "town"
+    ],
+    "adjLabel": "町並隣接:文化+1/Lv",
+    "desc": "毎月 民忠+3/Lv・文化+2/Lv・威信+10/Lv"
+  },
+  {
+    "id": "nanban",
+    "name": "南蛮館",
+    "icon": "⛵",
+    "maxLv": 3,
+    "costGold": 480,
+    "adjTarget": [
+      "town"
+    ],
+    "adjLabel": "町並隣接:貿易金+30%",
+    "desc": "毎月 鉄砲+12/Lv・大筒+3/Lv・文化+3/Lv・金+50/Lv"
+  }
+];
+
+export const CASTLE_KEEP_TIERS = [
+  {
+    "tier": 1,
+    "name": "砦",
+    "minDef": 0,
+    "slots": 8,
+    "upgCost": 450,
+    "nextDef": 150
+  },
+  {
+    "tier": 2,
+    "name": "平城",
+    "minDef": 150,
+    "slots": 12,
+    "upgCost": 850,
+    "nextDef": 260
+  },
+  {
+    "tier": 3,
+    "name": "平山城",
+    "minDef": 260,
+    "slots": 14,
+    "upgCost": 1450,
+    "nextDef": 360
+  },
+  {
+    "tier": 4,
+    "name": "巨城天守",
+    "minDef": 360,
+    "slots": 16,
+    "upgCost": 0,
+    "nextDef": 600
+  }
+];
+
+export const UNIT_CLASSES = [
+  {
+    "id": "足軽隊",
+    "icon": "🛡",
+    "reqHorse": 0,
+    "reqGun": 0,
+    "reqCannon": 0,
+    "speed": 0.145,
+    "fieldMult": 1.0,
+    "siegeMult": 1.05,
+    "wallDmg": 1.0,
+    "desc": "装備不要・白兵と包囲の基本兵科（騎馬に強い）"
+  },
+  {
+    "id": "騎馬隊",
+    "icon": "🐎",
+    "reqHorse": 1.0,
+    "reqGun": 0,
+    "reqCannon": 0,
+    "speed": 0.215,
+    "fieldMult": 1.38,
+    "siegeMult": 0.92,
+    "wallDmg": 0.75,
+    "desc": "軍馬1/兵・高速進軍＆野戦突撃最強（鉄砲に強い）"
+  },
+  {
+    "id": "鉄砲隊",
+    "icon": "🔫",
+    "reqHorse": 0,
+    "reqGun": 1.0,
+    "reqCannon": 0,
+    "speed": 0.135,
+    "fieldMult": 1.36,
+    "siegeMult": 1.25,
+    "wallDmg": 0.85,
+    "desc": "鉄砲1/兵・遠距離斉射＆守備兵制圧（足軽に強い）"
+  },
+  {
+    "id": "騎馬鉄砲",
+    "icon": "⚡",
+    "reqHorse": 1.0,
+    "reqGun": 1.0,
+    "reqCannon": 0,
+    "speed": 0.205,
+    "fieldMult": 1.65,
+    "siegeMult": 1.35,
+    "wallDmg": 0.95,
+    "desc": "軍馬1+鉄砲1/兵・高速移動と斉射を兼ね備える最強精鋭"
+  },
+  {
+    "id": "大筒隊",
+    "icon": "💣",
+    "reqHorse": 0,
+    "reqGun": 0,
+    "reqCannon": 0.1,
+    "speed": 0.115,
+    "fieldMult": 1.15,
+    "siegeMult": 1.65,
+    "wallDmg": 3.4,
+    "desc": "大筒1門/10兵・城壁と櫓を粉砕する攻城決戦兵器"
+  }
+];
 
 export const OFFICER_RANKS = [
   {
@@ -241,49 +420,6 @@ export const SHINSEI_POLICIES = [
       300
     ],
     "desc": "威信大幅UP・全軍攻撃 +12%/Lv・会戦勝利時の威風発生を強力化！"
-  }
-];
-
-export const CASTLE_FACILITIES = [
-  {
-    "id": "market",
-    "name": "商人町",
-    "icon": "🏮",
-    "maxLv": 3,
-    "costGold": 350,
-    "desc": "月次金収 +45/Lv・商業自然成長"
-  },
-  {
-    "id": "farm",
-    "name": "大農村",
-    "icon": "🌾",
-    "maxLv": 3,
-    "costGold": 320,
-    "desc": "秋収米 +180/Lv・人口増加+120/月"
-  },
-  {
-    "id": "smith",
-    "name": "鍛冶町",
-    "icon": "⚒",
-    "maxLv": 3,
-    "costGold": 400,
-    "desc": "毎月武装 +3/Lv・鉄砲維持費軽減"
-  },
-  {
-    "id": "barracks",
-    "name": "武家町",
-    "icon": "🏯",
-    "maxLv": 3,
-    "costGold": 420,
-    "desc": "毎月自動募兵(足軽+25/Lv)・練度+3/Lv"
-  },
-  {
-    "id": "temple",
-    "name": "大寺社",
-    "icon": "⛩",
-    "maxLv": 3,
-    "costGold": 380,
-    "desc": "毎月民忠 +3/Lv・文化 +2/Lv・威信+8/Lv"
   }
 ];
 
@@ -2503,10 +2639,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "coast",
     "gold": 3200,
     "rice": 4800,
-    "ash": 650,
-    "cav": 120,
-    "gun": 550,
-    "drg": 200,
+    "ash": 1520,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 94,
     "ar": 94,
     "mine": 0,
@@ -2579,7 +2715,58 @@ export const INITIAL_PROVINCES = {
       "smith": 1,
       "barracks": 1,
       "temple": 1
-    }
+    },
+    "horses": 440,
+    "guns": 870,
+    "cannons": 18,
+    "townGrid": [
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "smith",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "smith",
+        "lv": 2
+      },
+      null,
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "ranch",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "temple",
+        "lv": 1
+      },
+      null,
+      null,
+      null
+    ]
   },
   "2": {
     "name": "山城",
@@ -2604,10 +2791,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "fortress",
     "gold": 2000,
     "rice": 3000,
-    "ash": 500,
-    "cav": 180,
-    "gun": 220,
-    "drg": 100,
+    "ash": 1000,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 84,
     "ar": 84,
     "mine": 0,
@@ -2671,7 +2858,52 @@ export const INITIAL_PROVINCES = {
       "smith": 0,
       "barracks": 0,
       "temple": 1
-    }
+    },
+    "horses": 400,
+    "guns": 440,
+    "cannons": 8,
+    "townGrid": [
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      null,
+      null,
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "temple",
+        "lv": 1
+      },
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
   },
   "3": {
     "name": "和泉",
@@ -2695,10 +2927,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "coast",
     "gold": 4500,
     "rice": 2500,
-    "ash": 400,
-    "cav": 100,
-    "gun": 450,
-    "drg": 160,
+    "ash": 1110,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 80,
     "ar": 92,
     "mine": 0,
@@ -2764,7 +2996,52 @@ export const INITIAL_PROVINCES = {
       "smith": 1,
       "barracks": 0,
       "temple": 1
-    }
+    },
+    "horses": 380,
+    "guns": 730,
+    "cannons": 18,
+    "townGrid": [
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      null,
+      null,
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "smith",
+        "lv": 2
+      },
+      null,
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "ranch",
+        "lv": 1
+      },
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
   },
   "4": {
     "name": "伊賀",
@@ -2789,10 +3066,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "fortress",
     "gold": 1200,
     "rice": 1800,
-    "ash": 460,
-    "cav": 100,
-    "gun": 280,
-    "drg": 120,
+    "ash": 960,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 95,
     "ar": 88,
     "mine": 0,
@@ -2858,7 +3135,52 @@ export const INITIAL_PROVINCES = {
       "smith": 0,
       "barracks": 0,
       "temple": 0
-    }
+    },
+    "horses": 340,
+    "guns": 520,
+    "cannons": 8,
+    "townGrid": [
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      null,
+      null,
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "smith",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "ranch",
+        "lv": 1
+      },
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
   },
   "5": {
     "name": "近江",
@@ -2884,10 +3206,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "river",
     "gold": 1800,
     "rice": 3400,
-    "ash": 560,
-    "cav": 240,
-    "gun": 250,
-    "drg": 100,
+    "ash": 1150,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 86,
     "ar": 84,
     "mine": 0,
@@ -2952,7 +3274,52 @@ export const INITIAL_PROVINCES = {
       "smith": 0,
       "barracks": 1,
       "temple": 0
-    }
+    },
+    "horses": 460,
+    "guns": 470,
+    "cannons": 8,
+    "townGrid": [
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      null,
+      null,
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "temple",
+        "lv": 1
+      },
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
   },
   "6": {
     "name": "伊勢",
@@ -2977,10 +3344,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "coast",
     "gold": 1400,
     "rice": 2500,
-    "ash": 500,
-    "cav": 180,
-    "gun": 200,
-    "drg": 80,
+    "ash": 960,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 82,
     "ar": 80,
     "mine": 0,
@@ -3068,7 +3435,52 @@ export const INITIAL_PROVINCES = {
       "smith": 0,
       "barracks": 0,
       "temple": 0
-    }
+    },
+    "horses": 380,
+    "guns": 400,
+    "cannons": 8,
+    "townGrid": [
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      null,
+      null,
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "temple",
+        "lv": 1
+      },
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
   },
   "7": {
     "name": "越前",
@@ -3092,10 +3504,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "river",
     "gold": 1900,
     "rice": 3200,
-    "ash": 580,
-    "cav": 220,
-    "gun": 240,
-    "drg": 100,
+    "ash": 1140,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 88,
     "ar": 85,
     "mine": 1,
@@ -3171,7 +3583,52 @@ export const INITIAL_PROVINCES = {
       "smith": 0,
       "barracks": 1,
       "temple": 1
-    }
+    },
+    "horses": 440,
+    "guns": 460,
+    "cannons": 8,
+    "townGrid": [
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      null,
+      null,
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "temple",
+        "lv": 1
+      },
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
   },
   "8": {
     "name": "美濃",
@@ -3200,10 +3657,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "mountain",
     "gold": 2800,
     "rice": 4500,
-    "ash": 700,
-    "cav": 340,
-    "gun": 320,
-    "drg": 160,
+    "ash": 1520,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 92,
     "ar": 88,
     "mine": 0,
@@ -3287,7 +3744,58 @@ export const INITIAL_PROVINCES = {
       "smith": 1,
       "barracks": 1,
       "temple": 0
-    }
+    },
+    "horses": 620,
+    "guns": 600,
+    "cannons": 8,
+    "townGrid": [
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "smith",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "smith",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "ranch",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "temple",
+        "lv": 1
+      },
+      null,
+      null,
+      null
+    ]
   },
   "9": {
     "name": "尾張",
@@ -3311,10 +3819,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "river",
     "gold": 2400,
     "rice": 4500,
-    "ash": 500,
-    "cav": 200,
-    "gun": 300,
-    "drg": 100,
+    "ash": 1100,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 82,
     "ar": 82,
     "mine": 0,
@@ -3402,7 +3910,52 @@ export const INITIAL_PROVINCES = {
       "smith": 1,
       "barracks": 1,
       "temple": 1
-    }
+    },
+    "horses": 420,
+    "guns": 520,
+    "cannons": 18,
+    "townGrid": [
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      null,
+      null,
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "smith",
+        "lv": 2
+      },
+      null,
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "ranch",
+        "lv": 1
+      },
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
   },
   "10": {
     "name": "三河",
@@ -3427,10 +3980,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "plain",
     "gold": 1500,
     "rice": 3000,
-    "ash": 520,
-    "cav": 280,
-    "gun": 180,
-    "drg": 100,
+    "ash": 1080,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 88,
     "ar": 84,
     "mine": 0,
@@ -3513,7 +4066,52 @@ export const INITIAL_PROVINCES = {
       "smith": 0,
       "barracks": 1,
       "temple": 0
-    }
+    },
+    "horses": 500,
+    "guns": 400,
+    "cannons": 8,
+    "townGrid": [
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      null,
+      null,
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "ranch",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "smith",
+        "lv": 1
+      },
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
   },
   "11": {
     "name": "遠江",
@@ -3537,10 +4135,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "coast",
     "gold": 1600,
     "rice": 3000,
-    "ash": 500,
-    "cav": 250,
-    "gun": 180,
-    "drg": 80,
+    "ash": 1010,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 86,
     "ar": 84,
     "mine": 0,
@@ -3612,7 +4210,52 @@ export const INITIAL_PROVINCES = {
       "smith": 0,
       "barracks": 1,
       "temple": 0
-    }
+    },
+    "horses": 450,
+    "guns": 380,
+    "cannons": 8,
+    "townGrid": [
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      null,
+      null,
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "ranch",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "smith",
+        "lv": 1
+      },
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
   },
   "12": {
     "name": "加賀",
@@ -3636,10 +4279,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "fortress",
     "gold": 2200,
     "rice": 3800,
-    "ash": 680,
-    "cav": 140,
-    "gun": 360,
-    "drg": 120,
+    "ash": 1300,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 88,
     "ar": 86,
     "mine": 0,
@@ -3701,7 +4344,58 @@ export const INITIAL_PROVINCES = {
       "smith": 1,
       "barracks": 1,
       "temple": 0
-    }
+    },
+    "horses": 380,
+    "guns": 600,
+    "cannons": 18,
+    "townGrid": [
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "smith",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "smith",
+        "lv": 2
+      },
+      null,
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "ranch",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "temple",
+        "lv": 1
+      },
+      null,
+      null,
+      null
+    ]
   },
   "13": {
     "name": "能登",
@@ -3725,10 +4419,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "coast",
     "gold": 1400,
     "rice": 2600,
-    "ash": 460,
-    "cav": 160,
-    "gun": 170,
-    "drg": 60,
+    "ash": 850,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 82,
     "ar": 78,
     "mine": 0,
@@ -3846,7 +4540,58 @@ export const INITIAL_PROVINCES = {
       "smith": 0,
       "barracks": 0,
       "temple": 0
-    }
+    },
+    "horses": 340,
+    "guns": 350,
+    "cannons": 8,
+    "townGrid": [
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "smith",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "temple",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "temple",
+        "lv": 1
+      },
+      null,
+      null,
+      null
+    ]
   },
   "14": {
     "name": "南信濃",
@@ -3873,10 +4618,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "mountain",
     "gold": 1800,
     "rice": 3400,
-    "ash": 550,
-    "cav": 550,
-    "gun": 160,
-    "drg": 150,
+    "ash": 1410,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 95,
     "ar": 88,
     "mine": 0,
@@ -3949,7 +4694,52 @@ export const INITIAL_PROVINCES = {
       "smith": 0,
       "barracks": 1,
       "temple": 0
-    }
+    },
+    "horses": 820,
+    "guns": 430,
+    "cannons": 18,
+    "townGrid": [
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      null,
+      null,
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "ranch",
+        "lv": 2
+      },
+      null,
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "smith",
+        "lv": 1
+      },
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
   },
   "15": {
     "name": "北信濃",
@@ -3976,10 +4766,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "mountain",
     "gold": 2000,
     "rice": 3800,
-    "ash": 580,
-    "cav": 580,
-    "gun": 200,
-    "drg": 160,
+    "ash": 1520,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 96,
     "ar": 90,
     "mine": 0,
@@ -4058,7 +4848,58 @@ export const INITIAL_PROVINCES = {
       "smith": 0,
       "barracks": 1,
       "temple": 0
-    }
+    },
+    "horses": 860,
+    "guns": 480,
+    "cannons": 18,
+    "townGrid": [
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "smith",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "ranch",
+        "lv": 2
+      },
+      null,
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "smith",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "temple",
+        "lv": 1
+      },
+      null,
+      null,
+      null
+    ]
   },
   "16": {
     "name": "駿河",
@@ -4083,10 +4924,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "coast",
     "gold": 2600,
     "rice": 4200,
-    "ash": 620,
-    "cav": 340,
-    "gun": 250,
-    "drg": 120,
+    "ash": 1330,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 88,
     "ar": 86,
     "mine": 1,
@@ -4192,7 +5033,58 @@ export const INITIAL_PROVINCES = {
       "smith": 0,
       "barracks": 1,
       "temple": 1
-    }
+    },
+    "horses": 580,
+    "guns": 490,
+    "cannons": 8,
+    "townGrid": [
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "smith",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "ranch",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "smith",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "temple",
+        "lv": 1
+      },
+      null,
+      null,
+      null
+    ]
   },
   "17": {
     "name": "甲斐",
@@ -4218,10 +5110,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "mountain",
     "gold": 4500,
     "rice": 7200,
-    "ash": 850,
-    "cav": 1050,
-    "gun": 350,
-    "drg": 280,
+    "ash": 2530,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 100,
     "ar": 96,
     "mine": 3,
@@ -4295,7 +5187,58 @@ export const INITIAL_PROVINCES = {
       "smith": 1,
       "barracks": 1,
       "temple": 1
-    }
+    },
+    "horses": 1450,
+    "guns": 750,
+    "cannons": 18,
+    "townGrid": [
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "smith",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "ranch",
+        "lv": 2
+      },
+      null,
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "smith",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "temple",
+        "lv": 1
+      },
+      null,
+      null,
+      null
+    ]
   },
   "18": {
     "name": "相模",
@@ -4319,10 +5262,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "coast",
     "gold": 3800,
     "rice": 6800,
-    "ash": 900,
-    "cav": 560,
-    "gun": 400,
-    "drg": 220,
+    "ash": 2080,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 96,
     "ar": 94,
     "mine": 0,
@@ -4437,7 +5380,64 @@ export const INITIAL_PROVINCES = {
       "smith": 1,
       "barracks": 1,
       "temple": 1
-    }
+    },
+    "horses": 900,
+    "guns": 740,
+    "cannons": 18,
+    "townGrid": [
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "smith",
+        "lv": 1
+      },
+      {
+        "type": "nanban",
+        "lv": 1
+      },
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "ranch",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "smith",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "temple",
+        "lv": 1
+      },
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      null,
+      null
+    ]
   },
   "19": {
     "name": "上野",
@@ -4462,10 +5462,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "mountain",
     "gold": 1600,
     "rice": 3000,
-    "ash": 560,
-    "cav": 320,
-    "gun": 200,
-    "drg": 120,
+    "ash": 1200,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 92,
     "ar": 86,
     "mine": 1,
@@ -4543,7 +5543,58 @@ export const INITIAL_PROVINCES = {
       "smith": 0,
       "barracks": 1,
       "temple": 0
-    }
+    },
+    "horses": 560,
+    "guns": 440,
+    "cannons": 8,
+    "townGrid": [
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "smith",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "temple",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "temple",
+        "lv": 1
+      },
+      null,
+      null,
+      null
+    ]
   },
   "20": {
     "name": "越後",
@@ -4567,10 +5618,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "river",
     "gold": 4800,
     "rice": 7800,
-    "ash": 1000,
-    "cav": 900,
-    "gun": 550,
-    "drg": 300,
+    "ash": 2750,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 100,
     "ar": 98,
     "mine": 2,
@@ -4663,7 +5714,64 @@ export const INITIAL_PROVINCES = {
       "smith": 1,
       "barracks": 1,
       "temple": 1
-    }
+    },
+    "horses": 1320,
+    "guns": 970,
+    "cannons": 18,
+    "townGrid": [
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "smith",
+        "lv": 1
+      },
+      {
+        "type": "nanban",
+        "lv": 1
+      },
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "ranch",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "smith",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "temple",
+        "lv": 1
+      },
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      null,
+      null
+    ]
   }
 };
 

@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>信長の野望 - 戦国群雄伝 新生版</title>
+  <title>信長の野望 - 戦国群雄伝 天下創世×天道</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
@@ -15,19 +15,19 @@
 </head>
 <body>
   <div id="app">
-    <!-- 上部固定ヘッダー（新生風：金箔進行オーブ＋和風ステータス帯：年月・金・兵糧・威信・労力） -->
+    <!-- 上部固定ヘッダー（金箔進行オーブ＋年月日・金・兵糧・威信・労力） -->
     <header class="top-header">
-      <button id="btn-hdr-next-turn" class="turn-orb-btn" title="翌月へ進める" aria-label="翌月へ進める">
+      <button id="btn-hdr-next-turn" class="turn-orb-btn" title="月末まで一括進行" aria-label="月末まで一括進行">
         <span class="orb-arrows">»</span>
         <span class="orb-sub">翌月</span>
       </button>
       <div class="hdr-center">
         <div class="hdr-row-1">
-          <span id="hdr-date" class="hdr-date">1551年 1月</span>
+          <span id="hdr-date" class="hdr-date">1551年 1月 1日</span>
           <span id="hdr-treasury" class="hdr-treasury">💰0 🌾0</span>
         </div>
         <div class="hdr-row-2">
-          <span id="hdr-daimyo" class="hdr-daimyo">織田信長</span>
+          <span id="hdr-daimyo" class="hdr-daimyo">🌸織田信長</span>
           <div class="hdr-metrics">
             <span id="hdr-prestige" class="badge badge-prestige">👑威信 150</span>
             <span id="hdr-ap" class="badge badge-ap">🔨労力 13/13</span>
@@ -39,19 +39,16 @@
       </div>
     </header>
 
-    <!-- メイン戦略ビュー（下部タブで切替） -->
+    <!-- メイン戦略・リアルタイム全国マップビュー -->
     <main id="strategy-view"></main>
-
-    <!-- 8x8 会戦ビュー（合戦中のみ表示） -->
-    <section id="battle-view" style="display:none;"></section>
 
     <!-- 下部固定5タブバー -->
     <nav id="bottom-tab-bar" aria-label="メインナビゲーション">
       <button class="tab-btn active" data-tab="map"><span class="t-ico">🗾</span><span>全国図</span></button>
-      <button class="tab-btn" data-tab="provinces"><span class="t-ico">🏯</span><span>知行・城</span></button>
+      <button class="tab-btn" data-tab="town"><span class="t-ico">🏘</span><span>城下町</span></button>
       <button class="tab-btn" data-tab="officers"><span class="t-ico">⚔</span><span>家臣団</span></button>
       <button class="tab-btn" data-tab="factions"><span class="t-ico">📜</span><span>政策・勢力</span></button>
-      <button class="tab-btn" data-tab="turn"><span class="t-ico">⏳</span><span>進行・史</span></button>
+      <button class="tab-btn" data-tab="turn"><span class="t-ico">⏳</span><span>戦況・史</span></button>
     </nav>
   </div>
 

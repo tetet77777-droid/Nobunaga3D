@@ -1,5 +1,5 @@
 /* ============================================================
-   信長の野望 - 戦国群雄伝 新生版 スタイルシート（和紙×黒漆×金箔HUD）
+   信長の野望 - 戦国群雄伝 天下創世×天道 スタイルシート
    ============================================================ */
 
 :root {
@@ -44,7 +44,7 @@ body {
   border-right: 1px solid #2c251d;
 }
 
-/* 上部固定ヘッダー（新生風：金箔進行オーブ＋年月・金・兵糧・威信・労力） */
+/* 上部固定ヘッダー */
 .top-header {
   display: flex;
   align-items: center;
@@ -103,13 +103,13 @@ body {
 
 .hdr-date {
   font-weight: 900;
-  font-size: 13.5px;
+  font-size: 13px;
   color: var(--gold-bright);
   white-space: nowrap;
 }
 
 .hdr-treasury {
-  font-size: 10.5px;
+  font-size: 10px;
   color: #f3ecd9;
   font-weight: 700;
   white-space: nowrap;
@@ -192,7 +192,7 @@ body {
   gap: 6px;
 }
 
-/* 3D立体マップステージ（新生風フローティング具申・ズーム・戦国速報） */
+/* 3D立体マップステージ（『天道』全国1枚マップ上シームレス進軍） */
 .map-stage {
   position: relative;
   border: 1.5px solid #6b5738;
@@ -228,7 +228,7 @@ body {
   cursor: pointer;
 }
 
-/* 左側フローティング：新生風「行動（具申）」パネル */
+/* 左側フローティング：具申パネル */
 .gushin-dock {
   position: absolute;
   top: 7px;
@@ -275,10 +275,6 @@ body {
   cursor: pointer;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
 }
-.gushin-item-btn:active {
-  background: rgba(202, 138, 4, 0.9);
-  color: #111;
-}
 .g-ico {
   font-size: 13px;
   flex-shrink: 0;
@@ -310,7 +306,7 @@ body {
   text-align: center;
 }
 
-/* 右上フローティング：モード＆ズーム */
+/* 右上フローティング：時間進行・モード・ズーム */
 .map-float-right {
   position: absolute;
   top: 7px;
@@ -320,6 +316,34 @@ body {
   flex-direction: column;
   align-items: flex-end;
   gap: 4px;
+}
+
+.time-ctrl-row {
+  display: flex;
+  gap: 3px;
+}
+
+.time-btn {
+  height: 26px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 900;
+  padding: 0 7px;
+  cursor: pointer;
+  border: 1px solid #fef08a;
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+.time-btn.paused {
+  background: linear-gradient(180deg, #16a34a 0%, #15803d 100%);
+}
+.time-btn.running {
+  background: linear-gradient(180deg, #d97706 0%, #b45309 100%);
+}
+.time-btn.speed-btn {
+  background: rgba(18, 20, 24, 0.88);
+  color: #fef08a;
+  border-color: rgba(234, 179, 8, 0.65);
 }
 
 .glass-bar {
@@ -340,7 +364,7 @@ body {
 
 .map-ctrl-btn {
   min-width: 30px;
-  height: 26px;
+  height: 25px;
   background: rgba(18, 20, 24, 0.84);
   color: #fef08a;
   border: 1px solid rgba(234, 179, 8, 0.55);
@@ -351,13 +375,39 @@ body {
   cursor: pointer;
 }
 
-/* 右下フローティング：新生風「戦国速報ティッカー」 */
+/* マップ上戦法カットイン */
+.map-cutin-box {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 40%;
+  z-index: 15;
+  background: linear-gradient(90deg, rgba(17, 14, 10, 0.94), rgba(120, 53, 15, 0.95), rgba(17, 14, 10, 0.94));
+  border-top: 2px solid #fef08a;
+  border-bottom: 2px solid #fef08a;
+  padding: 6px 8px;
+  text-align: center;
+  pointer-events: none;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.85);
+}
+.mc-title {
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #fef08a;
+}
+.mc-sub {
+  font-size: 10px;
+  color: #fde68a;
+  margin-top: 2px;
+}
+
+/* 右下フローティング：戦国速報ティッカー */
 .ticker-dock {
   position: absolute;
   right: 6px;
   bottom: 6px;
   z-index: 11;
-  max-width: 72%;
+  max-width: 76%;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -418,9 +468,14 @@ body {
   color: #fef3c7;
 }
 
-.prov-subname {
-  font-size: 11px;
-  color: #d6cbb8;
+.keep-chip {
+  background: #3f2e17;
+  color: #fde047;
+  border: 1px solid #ca8a04;
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 10px;
+  font-weight: 800;
 }
 
 .prov-nav-btns {
@@ -498,15 +553,23 @@ body {
   color: #fcd34d;
 }
 
-.troop-bar {
-  background: #141b29;
-  border: 1px solid #2b4570;
+/* 『天下創世』装備在庫バー（軍馬・鉄砲・大筒） */
+.equip-bar {
+  background: #151c28;
+  border: 1px solid #334e7a;
   border-radius: 6px;
   padding: 4px 7px;
   display: flex;
   justify-content: space-between;
-  font-size: 10.8px;
+  font-size: 10.5px;
   color: #dbeafe;
+}
+.equip-bar b {
+  color: #fef08a;
+}
+.equip-bar small {
+  color: #86efac;
+  margin-left: 2px;
 }
 
 /* 12コマンドグリッド */
@@ -541,6 +604,127 @@ body {
 .cmd-nin    { background: #cbd5e1; }
 .cmd-mer    { background: #fdba74; }
 .cmd-trn    { background: #e2e8f0; }
+
+/* ------------------------------------------------------------
+   『天下創世』4x4 箱庭城下町ビュー
+   ------------------------------------------------------------ */
+.town-view-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.keep-upgrade-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 9px;
+}
+
+.town-prod-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  background: #141a24;
+  border: 1px solid #2e456b;
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #e0f2fe;
+  text-align: center;
+}
+
+.town-grid-4x4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  background: linear-gradient(180deg, #2d3b22 0%, #1d2616 100%);
+  border: 2px solid #8c6a2b;
+  border-radius: 10px;
+  padding: 8px;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.55);
+}
+
+.town-plot {
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  border: 1.5px solid #4a5d3b;
+  color: #f8fafc;
+}
+.town-plot.locked {
+  background: rgba(15, 18, 22, 0.72);
+  border-style: dashed;
+  border-color: #475569;
+  color: #64748b;
+  cursor: not-allowed;
+  font-size: 9.5px;
+}
+.town-plot.empty {
+  background: rgba(54, 74, 39, 0.65);
+  border-style: dashed;
+  border-color: #84cc16;
+  color: #d9f99d;
+}
+.tp-plus {
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1;
+}
+.town-plot.built {
+  background: linear-gradient(180deg, #3b3124 0%, #241d15 100%);
+  border-color: #ca8a04;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+.town-plot.built.synergy {
+  border-color: #4ade80;
+  box-shadow: 0 0 8px rgba(74, 222, 128, 0.45);
+}
+.tp-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 2px;
+}
+.tp-ico {
+  font-size: 16px;
+}
+.tp-lv {
+  background: #422006;
+  color: #fde047;
+  font-size: 9px;
+  font-weight: 900;
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+.tp-name {
+  font-size: 11px;
+  font-weight: 900;
+  color: #fef3c7;
+}
+.tp-syn {
+  font-size: 8.8px;
+  font-weight: 800;
+  color: #4ade80;
+}
+.tp-sub {
+  font-size: 8.8px;
+  color: #a89f91;
+}
 
 /* 具申対話ボックス */
 .gushin-dialogue-box {
@@ -639,17 +823,12 @@ body {
   border-radius: 8px;
   padding: 8px 10px;
 }
-.selected-card {
-  border-color: var(--gold);
-  box-shadow: 0 0 0 1px var(--gold);
-}
 .list-card-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 4px;
 }
-.list-card-mid,
 .list-card-bot {
   display: flex;
   justify-content: space-between;
@@ -753,7 +932,7 @@ body {
   border: 2px solid #fca5a5;
   border-radius: 10px;
   padding: 14px 10px;
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 800;
   cursor: pointer;
   display: flex;
@@ -909,12 +1088,12 @@ body {
   font-weight: 700;
 }
 .res-val {
-  font-size: 12.5px;
+  font-size: 12px;
   color: #f8fafc;
   margin-top: 2px;
 }
 .res-val b {
-  font-size: 14px;
+  font-size: 13.5px;
   color: #fde047;
 }
 .res-cell.res-warn .res-val b {
@@ -934,22 +1113,6 @@ body {
   color: #fca5a5;
 }
 
-.quick-btns {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 5px;
-  margin-top: 4px;
-}
-.q-btn {
-  background: #2b241c;
-  color: #f5f1e6;
-  border: 1px solid #594b38;
-  border-radius: 6px;
-  padding: 5px 4px;
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-}
 .sheet-note {
   background: #12100d;
   border-radius: 6px;
@@ -957,15 +1120,6 @@ body {
   font-size: 11.5px;
   line-height: 1.45;
   color: #d6cbb8;
-}
-.alert-banner {
-  background: #450a0a;
-  border: 1px solid #f87171;
-  color: #fecaca;
-  border-radius: 8px;
-  padding: 8px 10px;
-  font-size: 11.5px;
-  line-height: 1.45;
 }
 .alert-body {
   font-size: 13px;
@@ -1022,12 +1176,12 @@ body {
   font-size: 12px;
 }
 .xs-sel {
-  width: 64px;
+  width: 78px;
   padding: 6px 2px;
-  font-size: 11.5px;
+  font-size: 11px;
 }
 .xs-inp {
-  width: 64px;
+  width: 62px;
   padding: 6px 4px;
   font-size: 12px;
   text-align: right;
@@ -1063,7 +1217,7 @@ body {
 }
 .btn-sm {
   min-height: 34px;
-  font-size: 12px;
+  font-size: 11.5px;
 }
 .btn-save {
   background: #2563eb;
@@ -1097,288 +1251,6 @@ button:disabled {
 .slot-btns {
   display: flex;
   gap: 5px;
-}
-
-/* 8x8 リアルタイム連係会戦画面 */
-#battle-view {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  padding: 5px 8px calc(8px + env(safe-area-inset-bottom));
-  gap: 4px;
-  overflow: hidden;
-}
-.battle-top-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 11.5px;
-  background: var(--bg-card);
-  padding: 4px 8px;
-  border-radius: 6px;
-}
-
-/* 戦況優勢ゲージ */
-.adv-gauge-wrap {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 10.5px;
-  font-weight: 800;
-}
-.adv-lbl-oda { color: #38bdf8; white-space: nowrap; }
-.adv-lbl-ene { color: #fb7185; white-space: nowrap; }
-.adv-bar-track {
-  position: relative;
-  flex: 1;
-  height: 16px;
-  border-radius: 999px;
-  overflow: hidden;
-  display: flex;
-  border: 1px solid #64748b;
-  background: #0f172a;
-}
-.adv-bar-oda { background: linear-gradient(90deg, #0284c7, #38bdf8); height: 100%; transition: width 0.25s; }
-.adv-bar-ene { background: linear-gradient(90deg, #fb7185, #be123c); height: 100%; transition: width 0.25s; }
-.adv-center-txt {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 9.5px;
-  font-weight: 900;
-  color: #ffffff;
-  text-shadow: 0 1px 2px #000;
-}
-
-.battle-status-banner {
-  background: #2b1d0e;
-  border: 1px solid #eab308;
-  color: #fef08a;
-  font-weight: 800;
-  font-size: 11px;
-  text-align: center;
-  padding: 4px;
-  border-radius: 6px;
-}
-.battle-grid-wrap {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 0;
-}
-.battle-board-box {
-  position: relative;
-  width: min(100%, 42dvh);
-  aspect-ratio: 1 / 1;
-}
-.battle-grid {
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  grid-template-rows: repeat(8, 1fr);
-  gap: 2px;
-  width: 100%;
-  height: 100%;
-  background: #111827;
-  padding: 3px;
-  border: 2px solid var(--gold);
-  border-radius: 8px;
-}
-.battle-fx-svg {
-  position: absolute;
-  inset: 3px;
-  width: calc(100% - 6px);
-  height: calc(100% - 6px);
-  pointer-events: none;
-  z-index: 6;
-}
-.skill-cutin-banner {
-  position: absolute;
-  left: 6%;
-  right: 6%;
-  top: 38%;
-  z-index: 12;
-  background: linear-gradient(90deg, rgba(17, 14, 10, 0.94), rgba(120, 53, 15, 0.95), rgba(17, 14, 10, 0.94));
-  border-top: 2px solid #fef08a;
-  border-bottom: 2px solid #fef08a;
-  padding: 7px 8px;
-  text-align: center;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.8);
-  pointer-events: none;
-}
-.sc-title {
-  font-size: 13px;
-  font-weight: 900;
-  color: #fef08a;
-}
-.sc-sub {
-  font-size: 10.5px;
-  color: #fde68a;
-  margin-top: 2px;
-}
-
-.b-cell {
-  border: 1px solid rgba(0, 0, 0, 0.35);
-  border-radius: 4px;
-  padding: 1px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  font-size: 9px;
-  line-height: 1.05;
-  cursor: pointer;
-  overflow: hidden;
-}
-.t-plain    { background: #81c784; color: #1b5e20; }
-.t-forest   { background: #2e7d32; color: #e8f5e9; }
-.t-water    { background: #29b6f6; color: #01579b; }
-.t-castle   { background: #4e342e; color: #ffd54f; }
-.t-mountain { background: #5d4037; color: #d7ccc8; }
-.t-bridge   { background: #d7ccc8; color: #3e2723; }
-.t-fort     { background: #6d4c41; color: #ffd54f; }
-
-.kp-neutral { box-shadow: inset 0 0 0 2px #facc15; background: #713f12 !important; color: #fef08a !important; }
-.kp-oda     { box-shadow: inset 0 0 0 2.5px #38bdf8; }
-.kp-enemy   { box-shadow: inset 0 0 0 2.5px #fb7185; }
-.kp-gate    { box-shadow: inset 0 0 0 2.5px #f97316; background: #431407 !important; color: #fed7aa !important; }
-
-.u-oda {
-  background: #38bdf8 !important;
-  color: #090d16 !important;
-  font-weight: 800;
-}
-.u-enemy {
-  background: #fb7185 !important;
-  color: #090d16 !important;
-  font-weight: 800;
-}
-.u-active {
-  outline: 2.5px solid #fef08a;
-  z-index: 2;
-}
-.dest-hl {
-  box-shadow: inset 0 0 0 2.5px #fef08a;
-}
-.target-locked {
-  outline: 3px solid #ef4444;
-  z-index: 3;
-}
-.u-name { font-size: 8px; white-space: nowrap; }
-.u-cnt  { font-size: 8.5px; }
-.u-gauge-bg {
-  width: 86%;
-  height: 3px;
-  background: rgba(0, 0, 0, 0.45);
-  border-radius: 2px;
-  margin-top: 1px;
-  overflow: hidden;
-}
-.u-gauge-fill {
-  height: 100%;
-  background: #1e293b;
-}
-.u-gauge-fill.ready {
-  background: #fef08a;
-}
-
-.battle-unit-card {
-  background: var(--bg-card);
-  border-radius: 6px;
-  padding: 4px 8px;
-  font-size: 11px;
-  color: #e7e0d0;
-}
-.battle-log-strip {
-  background: #0d0b09;
-  border-radius: 5px;
-  padding: 4px 8px;
-  font-size: 10.5px;
-  color: #93c5fd;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.battle-deck {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.deploy-unit-strip {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 3px;
-}
-.dep-u-btn {
-  background: var(--bg-elev);
-  color: #fff;
-  border: 1px solid var(--border);
-  border-radius: 5px;
-  padding: 5px 2px;
-  font-size: 9.5px;
-  font-weight: 700;
-}
-.dep-u-btn.active {
-  background: var(--gold);
-  color: #111827;
-}
-.dep-u-btn.gauge-full {
-  border-color: #fef08a;
-  box-shadow: 0 0 6px rgba(250, 204, 21, 0.65);
-}
-.b-cmd-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
-}
-.b-cmd {
-  min-height: 35px;
-  background: var(--bg-elev);
-  color: #fff;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  font-size: 11px;
-  font-weight: 800;
-}
-.btn-paused {
-  background: linear-gradient(180deg, #16a34a 0%, #15803d 100%);
-  border-color: #86efac;
-}
-.btn-running {
-  background: linear-gradient(180deg, #d97706 0%, #b45309 100%);
-  border-color: #fde047;
-}
-.b-skill {
-  background: #27221d;
-  color: #94a3b8;
-}
-.b-skill.skill-ready {
-  background: linear-gradient(135deg, #ca8a04 0%, #b91c1c 100%);
-  border-color: #fef08a;
-  color: #fef08a;
-  box-shadow: 0 0 8px rgba(250, 204, 21, 0.7);
-}
-.b-retreat {
-  min-height: 29px;
-  background: #7f1d1d;
-  color: #fecaca;
-}
-.battle-end-box {
-  background: #1b1917;
-  border: 1.5px solid var(--gold);
-  border-radius: 8px;
-  padding: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.battle-end-msg {
-  font-size: 12px;
-  font-weight: 800;
-  color: #fef08a;
-  text-align: center;
 }
 
 /* トースト */
