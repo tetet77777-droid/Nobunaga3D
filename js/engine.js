@@ -1,7 +1,9 @@
 // ============================================================
-// 信長の野望 - 戦国群雄伝 天下創世×天道 統合エンジン
-// 『天下創世』4x4箱庭城下町・隣接ボーナス・天守増築・軍馬/鉄砲/大筒生産
-// 『天道』全国1枚マップ上シームレス進軍・街道野戦・包囲攻城戦（完全自動・放置観戦型）
+// 信長の野望 - 戦国群雄伝 大志×天下創世 統合エンジン
+// ・全28か国・全267武将・全23勢力対応（越中・飛騨・大和・紀伊・若狭・武蔵・上総安房・常陸）
+// ・軍団兵種の前回設定記憶＆未設定時「足軽」自動適用
+// ・『天下創世』4x4箱庭城下町・隣接ボーナス・天守増築
+// ・『信長の野望・大志』流 決戦システム（作戦選択・陣形・自動進行観戦・戦況ゲージ）
 // ============================================================
 
 import {
@@ -9,10 +11,13 @@ import {
   MAX_FORT,
   BASE_MAX_MINE_LV,
   BASE_MAX_PORT_LV,
-  DAYS_PER_MONTH,
+  BATTLE_SIZE,
+  MAX_KESSEN_TICKS,
+  MAP_TYPE_NAMES,
+  UNIT_TYPE_LIST,
+  TAISHI_TACTICS,
   CASTLE_TOWN_BUILDINGS,
   CASTLE_KEEP_TIERS,
-  UNIT_CLASSES,
   OFFICER_RANKS,
   SHINSEI_POLICIES,
   TACTICAL_SKILLS,
@@ -20,7 +25,7 @@ import {
   INITIAL_OFFICER_DB,
   INITIAL_PROVINCES,
   INITIAL_DAIMYO_STATS,
-} from "./data.js";
+} from "./data.js?v=9";
 
 // ------------------------------------------------------------
 // 乱数ヘルパー
@@ -47,7 +52,52 @@ export function shuffleArray(arr) {
 }
 
 // ------------------------------------------------------------
-// 天下創世×天道 ステート補完（旧セーブ自動マイグレーション）
+// 軍団兵種の記憶＆フォールバック（「前に設定したのを残す・なければ足軽」）
+// ------------------------------------------------------------
+export function normalizeUnitType(t) {
+  if (!t || typeof t !== "string") return "足軽";
+  const trimmed = t.trim();
+  if (UNIT_TYPE_LIST.includes(trimmed)) return trimmed;
+  if (trimmed.startsWith("騎馬鉄砲") || trimmed.startsWith("鉄騎")) return "鉄騎";
+  if (trimmed.startsWith("騎馬")) return "騎馬";
+  if (trimmed.startsWith("鉄砲")) return "鉄砲";
+  return "足軽";
+}
+
+export function getSavedMarchSetup(state, pid) {
+  const p = state.provinces?.[pid];
+  const raw =
+    (p && Array.isArray(p.lastMarchSetup) && p.lastMarchSetup.length > 0 && p.lastMarchSetup) ||
+    (Array.isArray(state.savedMarchSetup) && state.savedMarchSetup.length > 0 && state.savedMarchSetup) ||
+    [];
+
+  return [0, 1, 2, 3, 4].map((i) => {
+    const item = raw[i] || {};
+    return {
+      type: normalizeUnitType(item.type),
+      leader: item.leader || null,
+      formation: item.formation || (i === 0 ? "鶴翼" : "魚鱗"),
+    };
+  });
+}
+
+export function saveMarchSetup(state, pid, configs) {
+  const normalized = [0, 1, 2, 3, 4].map((i) => {
+    const c = configs[i] || {};
+    return {
+      type: normalizeUnitType(c.type),
+      leader: c.leader || null,
+      formation: c.formation || (i === 0 ? "鶴翼" : "魚鱗"),
+    };
+  });
+  state.savedMarchSetup = normalized;
+  if (state.provinces?.[pid]) {
+    state.provinces[pid].lastMarchSetup = structuredClone(normalized);
+  }
+}
+
+// ------------------------------------------------------------
+// ステート初期化＆旧セーブマイグレーション（28か国・4兵種・箱庭対応）
 // ------------------------------------------------------------
 const UNLOCK_ORDER = [4, 5, 6, 7, 8, 9, 10, 11, 0, 1, 2, 3, 12, 13, 14, 15];
 
@@ -70,43 +120,70 @@ export function ensureShinseiFields(state) {
   if (!state.policies) state.policies = {};
   if (typeof state.prestigeBonus !== "number") state.prestigeBonus = 0;
   if (!Array.isArray(state.gushin)) state.gushin = [];
-  if (!Array.isArray(state.armies)) state.armies = [];
-  if (!Array.isArray(state.mapFx)) state.mapFx = [];
-  if (typeof state.day !== "number") state.day = 1;
-  if (typeof state.simPaused !== "boolean") state.simPaused = true;
-  if (typeof state.simSpeed !== "number") state.simSpeed = 1;
-  if (typeof state.nextArmyId !== "number") state.nextArmyId = 1;
+  if (!state.savedTactic) state.savedTactic = "breakthrough";
+  if (!Array.isArray(state.savedMarchSetup)) {
+    state.savedMarchSetup = [
+      { type: "足軽", leader: null, formation: "鶴翼" },
+      { type: "足軽", leader: null, formation: "魚鱗" },
+      { type: "足軽", leader: null, formation: "魚鱗" },
+      { type: "足軽", leader: null, formation: "鶴翼" },
+      { type: "足軽", leader: null, formation: "鶴翼" },
+    ];
+  }
   if (!Array.isArray(state.tickerEvents)) {
     state.tickerEvents = [
       { icon: "🏯", text: "織田信長、清洲城にて天下布武を掲ぐ" },
-      { icon: "📜", text: "城下町を整備し、軍馬・鉄砲・大筒を生産せよ" },
+      { icon: "⚔", text: "全28か国・267武将の群雄割拠が開幕！" },
     ];
   }
-  for (const [, st] of Object.entries(state.officers || {})) {
-    if (typeof st.merit !== "number") {
+
+  // 新規武将・大名データを補完
+  for (const [name, st] of Object.entries(INITIAL_OFFICER_DB)) {
+    if (!state.officers[name]) {
+      state.officers[name] = structuredClone(st);
+    } else if (typeof state.officers[name].merit !== "number") {
       const tot = (st.統率 || 75) + (st.武勇 || 75) + (st.知略 || 75) + (st.政道 || 75);
-      st.merit = tot >= 355 ? 700 : tot >= 330 ? 380 : tot >= 305 ? 180 : 60;
+      state.officers[name].merit = tot >= 355 ? 700 : tot >= 330 ? 380 : tot >= 305 ? 180 : 60;
     }
   }
-  for (const [pid, p] of Object.entries(state.provinces || {})) {
-    if (!p.lord || !p.officers.includes(p.lord)) {
-      p.lord = p.officers[0] || p.daimyo;
-    }
-    if (typeof p.control !== "number") p.control = 65;
-    if (typeof p.horses !== "number") p.horses = (p.cav || 0) + (p.drg || 0) + 120;
-    if (typeof p.guns !== "number") p.guns = (p.gun || 0) + (p.drg || 0) + 120;
-    if (typeof p.cannons !== "number") p.cannons = 12;
-    if ((p.cav || 0) > 0 || (p.gun || 0) > 0 || (p.drg || 0) > 0) {
-      p.ash = (p.ash || 0) + (p.cav || 0) + (p.gun || 0) + (p.drg || 0);
-      p.cav = 0;
-      p.gun = 0;
-      p.drg = 0;
-    }
-    if (!Array.isArray(p.townGrid) || p.townGrid.length !== 16) {
-      const baseP = INITIAL_PROVINCES[pid];
-      p.townGrid = baseP?.townGrid ? structuredClone(baseP.townGrid) : Array(16).fill(null);
+  for (const [fac, dst] of Object.entries(INITIAL_DAIMYO_STATS)) {
+    if (!state.daimyoStats[fac]) {
+      state.daimyoStats[fac] = structuredClone(dst);
     }
   }
+
+  // 全28か国補完＆座標・隣接同期
+  for (const [pidStr, baseP] of Object.entries(INITIAL_PROVINCES)) {
+    if (!state.provinces[pidStr]) {
+      state.provinces[pidStr] = structuredClone(baseP);
+    } else {
+      const p = state.provinces[pidStr];
+      p.center = structuredClone(baseP.center);
+      p.poly = structuredClone(baseP.poly);
+      p.adj = structuredClone(baseP.adj);
+      p.castle = baseP.castle;
+      p.name = baseP.name;
+      if (!p.lord || !p.officers.includes(p.lord)) {
+        p.lord = p.officers[0] || p.daimyo;
+      }
+      if (typeof p.control !== "number") p.control = 65;
+      // 前バージョンの装備在庫形式からの復元
+      if ((p.cav === 0 && p.gun === 0 && p.drg === 0) && ((p.horses || 0) > 0 || (p.guns || 0) > 0)) {
+        const tot = p.ash || 600;
+        const moveCav = Math.min(Math.floor(tot * 0.25), p.horses || 0);
+        const moveGun = Math.min(Math.floor(tot * 0.25), p.guns || 0);
+        const moveDrg = Math.min(Math.floor(tot * 0.1), Math.floor((p.horses || 0) / 2));
+        p.ash = Math.max(100, tot - moveCav - moveGun - moveDrg);
+        p.cav = moveCav;
+        p.gun = moveGun;
+        p.drg = moveDrg;
+      }
+      if (!Array.isArray(p.townGrid) || p.townGrid.length !== 16) {
+        p.townGrid = structuredClone(baseP.townGrid);
+      }
+    }
+  }
+
   if (typeof state.maxAp !== "number") {
     state.maxAp = calcMaxLabor(state);
   }
@@ -125,10 +202,6 @@ export function createInitialState() {
     mapViewMode: "military",
     year: 1551,
     month: 1,
-    day: 1,
-    simPaused: true,
-    simSpeed: 1,
-    nextArmyId: 1,
     merchantPresent: true,
     riceRate: 1.0,
     alliances: ["松平"],
@@ -137,19 +210,24 @@ export function createInitialState() {
     maxAp: provinces[9].officers.length,
     policies: {},
     prestigeBonus: 0,
+    savedTactic: "breakthrough",
+    savedMarchSetup: [
+      { type: "足軽", leader: null, formation: "鶴翼" },
+      { type: "足軽", leader: null, formation: "魚鱗" },
+      { type: "足軽", leader: null, formation: "魚鱗" },
+      { type: "足軽", leader: null, formation: "鶴翼" },
+      { type: "足軽", leader: null, formation: "鶴翼" },
+    ],
     gushin: [],
-    armies: [],
-    mapFx: [],
-    mapCutin: null,
     tickerEvents: [
-      { icon: "🏯", text: "1551年1月 織田信長、尾張・清洲城より天下統一へ出立" },
+      { icon: "🏯", text: "1551年1月 織田信長、尾張・清洲城より出立" },
       { icon: "🤝", text: "松平広忠（岡崎城）と同盟中" },
     ],
     provinces,
     officers,
     daimyoStats,
     logs: [
-      "[1551年1月] 織田信長、尾張・清洲城より出立。城下町を育て、街道を進軍し天下統一を目指せ！",
+      "[1551年1月] 織田信長、尾張・清洲城より天下布武の第一歩を踏み出す（全28か国・267武将）。",
     ],
     gameOver: null,
   };
@@ -158,7 +236,7 @@ export function createInitialState() {
 }
 
 export function appendLog(state, text) {
-  state.logs.unshift(`[${state.year}年${state.month}月${state.day || 1}日] ${text}`);
+  state.logs.unshift(`[${state.year}年${state.month}月] ${text}`);
   if (state.logs.length > 260) {
     state.logs.length = 260;
   }
@@ -179,10 +257,12 @@ export function calcTownGridOutput(state, p) {
   const grid = p.townGrid || Array(16).fill(null);
   let goldIncome = 0;
   let riceHarvestBonus = 0;
-  let horsesPerMonth = 0;
-  let gunsPerMonth = 0;
-  let cannonsPerMonth = 0;
-  let autoRecruitPerMonth = 0;
+  let autoAsh = 0;
+  let autoCav = 0;
+  let autoGun = 0;
+  let autoDrg = 0;
+  let cavDiscount = 0;
+  let gunDiscount = 0;
   let trainBonus = 0;
   let armsBonus = 0;
   let loyaltyBonus = 0;
@@ -226,16 +306,18 @@ export function calcTownGridOutput(state, p) {
         : 1.0 + adjMatches * 0.3;
 
     if (cell.type === "paddy") {
-      riceHarvestBonus += Math.floor(160 * lv * synMult);
+      riceHarvestBonus += Math.floor(170 * lv * synMult);
     } else if (cell.type === "town") {
       goldIncome += Math.floor(55 * lv * synMult);
     } else if (cell.type === "smith") {
-      gunsPerMonth += Math.floor(18 * lv * synMult);
-      if (lv >= 2) cannonsPerMonth += Math.floor(2 * (lv - 1) * synMult);
+      autoGun += Math.floor(14 * lv * synMult);
+      if (lv >= 2) autoDrg += Math.floor(5 * (lv - 1) * synMult);
+      gunDiscount += 1;
     } else if (cell.type === "ranch") {
-      horsesPerMonth += Math.floor(18 * lv * synMult);
+      autoCav += Math.floor(14 * lv * synMult);
+      cavDiscount += 1;
     } else if (cell.type === "barracks") {
-      autoRecruitPerMonth += Math.floor(35 * lv * synMult);
+      autoAsh += Math.floor(28 * lv * synMult);
       trainBonus += 2 * lv;
       if (adjMatches > 0) armsBonus += 2 * lv;
     } else if (cell.type === "temple") {
@@ -243,8 +325,8 @@ export function calcTownGridOutput(state, p) {
       cultureBonus += 2 * lv + (adjMatches > 0 ? lv : 0);
       prestigeBonus += 10 * lv;
     } else if (cell.type === "nanban") {
-      gunsPerMonth += Math.floor(12 * lv * synMult);
-      cannonsPerMonth += Math.floor(3 * lv * synMult);
+      autoGun += Math.floor(10 * lv * synMult);
+      autoDrg += Math.floor(6 * lv * synMult);
       cultureBonus += 3 * lv;
       goldIncome += Math.floor(50 * lv * synMult);
     }
@@ -260,10 +342,12 @@ export function calcTownGridOutput(state, p) {
   return {
     goldIncome,
     riceHarvestBonus,
-    horsesPerMonth,
-    gunsPerMonth,
-    cannonsPerMonth,
-    autoRecruitPerMonth,
+    autoAsh,
+    autoCav,
+    autoGun,
+    autoDrg,
+    cavDiscount: Math.min(1, cavDiscount > 0 ? 1 : 0),
+    gunDiscount: Math.min(1, gunDiscount > 0 ? 1 : 0),
     trainBonus,
     armsBonus,
     loyaltyBonus,
@@ -403,7 +487,7 @@ export function getTotalPolicyUpkeep(state) {
 
 export function calcOdaPrestige(state) {
   const odaLands = Object.values(state.provinces).filter((p) => p.owner === "織田");
-  let score = 50 + odaLands.length * 35 + state.courtRankIdx * 45 + (state.prestigeBonus || 0);
+  let score = 50 + odaLands.length * 30 + state.courtRankIdx * 45 + (state.prestigeBonus || 0);
   if (state.provinces[2]?.owner === "織田") score += 120;
   for (const p of odaLands) {
     const tOut = calcTownGridOutput(state, p);
@@ -427,6 +511,13 @@ export function getTotalSoldiers(p) {
   return (p.ash || 0) + (p.cav || 0) + (p.gun || 0) + (p.drg || 0);
 }
 
+export function calcEffectivePower(ash, cav, gun, drg, tr, ar, leadVal, defVal = 0, fortVal = 0) {
+  const unitScore = ash * 1.0 + cav * 1.45 + gun * 1.45 + drg * 1.9;
+  const quality = (0.8 + tr / 200.0 + ar / 250.0) * (leadVal / 85.0);
+  const castleMult = 1.0 + defVal / 650.0 + fortVal * 0.06;
+  return unitScore * quality * castleMult;
+}
+
 export function calcMonthlyNetGoldForProvince(state, p) {
   const rakuichiMult = p.owner === "織田" ? 1.0 + getPolicyLv(state, "rakuichi") * 0.2 : 1.0;
   const controlMult = 0.75 + ((p.control ?? 65) / 100.0) * 0.45;
@@ -435,14 +526,16 @@ export function calcMonthlyNetGoldForProvince(state, p) {
   const monthlyTax = Math.floor(
     p.town * 0.24 * (1.0 + p.culture / 300.0) * Math.min(1.45, 0.85 + p.pop / 240000.0) * rakuichiMult * controlMult
   );
-  const upkeepGold = Math.floor(p.fort * 6);
+  const upkeepGold = Math.floor(
+    (p.cav || 0) * 0.02 + (p.gun || 0) * 0.03 + (p.drg || 0) * 0.045 + (p.fort || 0) * 6
+  );
   return monthlyTax - upkeepGold + p.mine * 75 + p.port * 60 + tOut.goldIncome;
 }
 
 export function calcMonthlyRiceEatForProvince(p) {
   const tot = getTotalSoldiers(p);
   if (tot <= 0) return 0;
-  return Math.max(3, Math.floor(tot / 42.0));
+  return Math.max(3, Math.floor(((p.ash || 0) + (p.gun || 0) + ((p.cav || 0) + (p.drg || 0)) * 1.25) / 42.0));
 }
 
 export function calcHarvestForProvince(state, p, seasonMult = 3.1) {
@@ -461,17 +554,11 @@ export function calcOdaMonthlyEstimates(state) {
   const polUpkeep = getTotalPolicyUpkeep(state);
   const monthlyRiceEat = odaLands.reduce((a, p) => a + calcMonthlyRiceEatForProvince(p), 0);
   const estAutumnHarvest = odaLands.reduce((a, p) => a + calcHarvestForProvince(state, p, 3.1), 0);
-  const horsesProd = odaLands.reduce((a, p) => a + calcTownGridOutput(state, p).horsesPerMonth, 0);
-  const gunsProd = odaLands.reduce((a, p) => a + calcTownGridOutput(state, p).gunsPerMonth, 0);
-  const cannonsProd = odaLands.reduce((a, p) => a + calcTownGridOutput(state, p).cannonsPerMonth, 0);
   return {
     netGold: grossGold - polUpkeep,
     policyUpkeep: polUpkeep,
     monthlyRiceEat,
     estAutumnHarvest,
-    horsesProd,
-    gunsProd,
-    cannonsProd,
   };
 }
 
@@ -518,27 +605,43 @@ export function getBestPolOfficer(state, p) {
   return [best, bestVal];
 }
 
+export function getAttackDirection(srcP, dstP) {
+  const vx = srcP.center[0] - dstP.center[0];
+  const vy = srcP.center[1] - dstP.center[1];
+  if (Math.abs(vx) > Math.abs(vy)) {
+    return vx > 0 ? { code: "east", name: "東大手口" } : { code: "west", name: "西搦手口" };
+  }
+  return vy > 0 ? { code: "south", name: "南表街道口" } : { code: "north", name: "北山道口" };
+}
+
 export function getCastleGradeInfo(defenseVal, fortCnt) {
-  let gradeName, tileLabel;
+  let gradeName, tileLabel, baseMult;
   if (defenseVal >= 360) {
     gradeName = "巨城天守";
     tileLabel = "巨城";
+    baseMult = 2.15;
   } else if (defenseVal >= 260) {
     gradeName = "平山城";
     tileLabel = "山城";
+    baseMult = 1.85;
   } else if (defenseVal >= 150) {
     gradeName = "平城";
     tileLabel = "平城";
+    baseMult = 1.5;
   } else if (defenseVal > 0) {
     gradeName = "砦・土塁";
     tileLabel = "砦";
+    baseMult = 1.25;
   } else {
     gradeName = "防壁崩壊";
     tileLabel = "崩壊";
+    baseMult = 1.0;
   }
-  const mult = 1.0 + defenseVal / 320.0 + fortCnt * 0.1;
-  const cutPct = Math.floor((1.0 - 1.0 / mult) * 100);
-  return { gradeName, tileLabel, mult, cutPct };
+  const totalCastleMult = baseMult + defenseVal / 520.0 + fortCnt * 0.1;
+  const dmgCutPct = Math.floor((1.0 - 1.0 / totalCastleMult) * 100);
+  const barragePwr =
+    defenseVal > 0 || fortCnt > 0 ? Math.floor(defenseVal * 0.12 + fortCnt * 15) : 0;
+  return { gradeName, tileLabel, mult: totalCastleMult, cutPct: dmgCutPct, barrage: barragePwr };
 }
 
 export function getCurrentRankData(state) {
@@ -635,7 +738,7 @@ export function checkAutoCourtPromotion(state) {
 }
 
 // ------------------------------------------------------------
-// 城主任命・政策発令/撤廃
+// 戦略コマンド群（4兵種徴兵・城主任命・政策・具申・内政・外交・調略・商人・輸送）
 // ------------------------------------------------------------
 export function cmdAppointLord(state, pid, officerName) {
   const p = state.provinces[pid];
@@ -691,9 +794,6 @@ export function cmdRevokePolicy(state, policyId) {
   return { ok: true, msg };
 }
 
-// ------------------------------------------------------------
-// 家臣からの「具申（Gushin）」
-// ------------------------------------------------------------
 export function generateGushinProposals(state) {
   const odaPids = Object.keys(state.provinces)
     .map(Number)
@@ -721,21 +821,21 @@ export function generateGushinProposals(state) {
     quote: `「殿！${econP.castle || econP.name}の城下に市を広げれば、商業が大きく伸びまする！」`,
   });
 
-  const equipPid = randChoice(odaPids);
-  const eqP = state.provinces[equipPid];
-  const eqOff = eqP.lord || eqP.officers[0] || "織田家臣";
-  const addEq = Math.floor(90 * sairyoMult);
+  const farmPid = randChoice(odaPids);
+  const farmP = state.provinces[farmPid];
+  const farmOff = farmP.lord || farmP.officers[0] || "織田家臣";
+  const kokuGain = Math.floor(60 * sairyoMult);
   proposals.push({
-    id: `g_equip_${state.year}_${state.month}_${equipPid}`,
-    type: "equip_boost",
-    icon: "⚒",
-    shortLabel: "軍備増産",
-    officer: eqOff,
-    pid: equipPid,
-    costGold: 260,
+    id: `g_farm_${state.year}_${state.month}_${farmPid}`,
+    type: "farm",
+    icon: "🌾",
+    shortLabel: "新田開発",
+    officer: farmOff,
+    pid: farmPid,
+    costGold: 220,
     costAp: 1,
-    summary: `${eqP.castle || eqP.name}に軍馬+${addEq}・鉄砲+${addEq}・大筒+6を緊急調達`,
-    quote: `「鍛冶と牧場に褒美を与え、軍馬と鉄砲・大筒を一気に揃えましょうぞ！」`,
+    summary: `${farmP.castle || farmP.name}の石高 +${kokuGain}・人口 +1,800`,
+    quote: `「${farmP.name}の荒地を開墾し、秋収の兵糧を増やしましょうぞ！」`,
   });
 
   const adjEnemyPids = [];
@@ -818,7 +918,7 @@ export function generateGushinProposals(state) {
       pid: milPid,
       costGold: 260,
       costAp: 1,
-      summary: `${mp.castle || mp.name}に兵士+${addTroops}名・練度+8（民忠低下なし）`,
+      summary: `${mp.castle || mp.name}に足軽+${addTroops}・練度+8（民忠低下なし）`,
       quote: `「諸国の兵が集まっております。${mp.castle || mp.name}で精兵を募りましょう！」`,
     });
   }
@@ -855,13 +955,13 @@ export function cmdExecuteGushin(state, proposalId) {
     p.town = Math.min(getMaxTown(p), p.town + gain);
     p.control = Math.min(100, (p.control ?? 65) + 8);
     resultMsg = `🏮【具申採用：市場拡張】${g.officer}の献策により${p.castle || p.name}の商業 +${gain}・掌握 +8%！`;
-  } else if (g.type === "equip_boost") {
+  } else if (g.type === "farm") {
     const p = state.provinces[g.pid];
-    const addEq = Math.floor(90 * sairyoMult);
-    p.horses = (p.horses || 0) + addEq;
-    p.guns = (p.guns || 0) + addEq;
-    p.cannons = (p.cannons || 0) + 6;
-    resultMsg = `⚒【具申採用：軍備増産】${p.castle || p.name}に軍馬+${addEq}・鉄砲+${addEq}・大筒+6を配備！`;
+    const gain = Math.floor(60 * sairyoMult);
+    p.kokudaka = Math.min(getMaxKokudaka(p), p.kokudaka + gain);
+    p.pop = Math.min(getMaxPopCap(p), p.pop + 1800);
+    p.control = Math.min(100, (p.control ?? 65) + 6);
+    resultMsg = `🌾【具申採用：新田開発】${g.officer}の献策により${p.castle || p.name}の石高 +${gain}・人口 +1,800！`;
   } else if (g.type === "pull") {
     const tgt = state.provinces[g.targetPid];
     const dst = state.provinces[g.pid];
@@ -884,7 +984,7 @@ export function cmdExecuteGushin(state, proposalId) {
     tgt.rice = Math.max(0, tgt.rice - lr);
     tgt.defense = Math.max(0, tgt.defense - ld);
     tgt.ash = Math.max(0, tgt.ash - ls);
-    resultMsg = `🔥【焼討成功！】${g.officer}の奇襲で${tgt.castle || tgt.name}の兵糧-${lr}・城壁-${ld}・兵-${ls}！`;
+    resultMsg = `🔥【焼討成功！】${g.officer}の奇襲で${tgt.castle || tgt.name}の兵糧-${lr}・城壁-${ld}・足軽-${ls}！`;
     pushTicker(state, "🔥", `${tgt.castle || tgt.name}への焼討成功`);
   } else if (g.type === "hire_ronin") {
     const p = state.provinces[g.pid];
@@ -901,7 +1001,7 @@ export function cmdExecuteGushin(state, proposalId) {
     const add = Math.floor(260 * sairyoMult);
     p.ash += add;
     p.tr = Math.min(100, p.tr + 8);
-    resultMsg = `⚔【精兵募集】${g.officer}の献策により${p.castle || p.name}に兵士 +${add}名・練度 +8！`;
+    resultMsg = `⚔【精兵募集】${g.officer}の献策により${p.castle || p.name}に足軽 +${add}名・練度 +8！`;
   }
 
   addOfficerMerit(state, g.officer, 40);
@@ -909,56 +1009,50 @@ export function cmdExecuteGushin(state, proposalId) {
   return { ok: true, msg: resultMsg };
 }
 
-// ------------------------------------------------------------
-// 軍備コマンド（募兵 ＋ 軍馬・鉄砲・大筒の緊急調達 ＋ 訓練・武装）
-// ------------------------------------------------------------
-export function cmdRecruitTroops(state, pid, cnt) {
+export function getRecruitUnitCosts(state, p, utype) {
+  const teppoLv = p.owner === "織田" ? getPolicyLv(state, "teppo") : 0;
+  const tOut = calcTownGridOutput(state, p);
+  const gunBase = p.culture >= 70 ? 3 : 4;
+  const drgBase = p.culture >= 70 ? 5 : 6;
+  const gc =
+    utype === "足軽"
+      ? 1
+      : utype === "騎馬"
+      ? Math.max(2, 3 - tOut.cavDiscount)
+      : utype === "鉄砲"
+      ? Math.max(2, gunBase - (teppoLv >= 1 ? 1 : 0) - tOut.gunDiscount)
+      : Math.max(3, drgBase - (teppoLv >= 2 ? 1 : 0) - tOut.gunDiscount);
+  const rc = utype === "騎馬" || utype === "鉄騎" ? 2 : 1;
+  return { gc, rc };
+}
+
+export function cmdRecruit(state, pid, utype, cnt) {
   const p = state.provinces[pid];
-  const popLimit = Math.max(0, Math.min(p.pop - 15000, Math.floor(p.pop / 8), 600 * state.ap));
-  const maxAfford = Math.min(p.gold, p.rice, popLimit);
+  const { gc, rc } = getRecruitUnitCosts(state, p, utype);
+  const popLimit = Math.max(0, Math.min(p.pop - 15000, Math.floor(p.pop / 8), 500 * state.ap));
+  const maxAfford = Math.min(Math.floor(p.gold / gc), Math.floor(p.rice / rc), popLimit);
   if (cnt < 1 || cnt > maxAfford) {
     return { ok: false, msg: "金・兵糧・徴兵可能人口または労力(AP)が不足しています。" };
   }
-  const apUsed = Math.max(1, Math.min(state.ap, Math.ceil(cnt / 600.0)));
-  p.gold -= cnt;
-  p.rice -= cnt;
+  const apUsed = Math.max(1, Math.min(state.ap, Math.ceil(cnt / 500.0)));
+  p.gold -= cnt * gc;
+  p.rice -= cnt * rc;
   p.pop -= cnt;
   const curTot = getTotalSoldiers(p);
-  p.tr = Math.floor((curTot * p.tr + cnt * 35) / (curTot + cnt));
-  p.ash += cnt;
+  p.tr = Math.floor((curTot * p.tr + cnt * 32) / (curTot + cnt));
+  if (utype === "足軽") p.ash += cnt;
+  else if (utype === "騎馬") p.cav += cnt;
+  else if (utype === "鉄砲") p.gun += cnt;
+  else if (utype === "鉄騎") p.drg += cnt;
 
   const heinoLv = getPolicyLv(state, "heino");
   const dropMult = heinoLv > 0 ? Math.max(0.35, 1.0 - heinoLv * 0.22) : 1.0;
-  const drop = Math.max(1, Math.floor(Math.min(30, Math.max(2, Math.floor(cnt / 40))) * dropMult));
+  const drop = Math.max(1, Math.floor(Math.min(32, Math.max(2, Math.floor(cnt / 38))) * dropMult));
   p.loyalty = Math.max(5, p.loyalty - drop);
   state.ap = Math.max(0, state.ap - apUsed);
-  const msg = `${p.castle || p.name}にて兵士 ${cnt}名 を募集！（消費: 金${cnt.toLocaleString()}・糧${cnt.toLocaleString()}・労力${apUsed} / 民忠-${drop}）`;
-  appendLog(state, msg);
-  return { ok: true, msg };
-}
-
-export function cmdProduceEquipment(state, pid, eqType, qty) {
-  const p = state.provinces[pid];
-  if (state.ap <= 0) return { ok: false, msg: "労力(AP)が不足しています。" };
-  const teppoLv = p.owner === "織田" ? getPolicyLv(state, "teppo") : 0;
-  const unitCost =
-    eqType === "horses"
-      ? 2
-      : eqType === "guns"
-      ? Math.max(2, 3 - (teppoLv >= 1 ? 1 : 0))
-      : Math.max(16, 22 - teppoLv * 2);
-  const label = eqType === "horses" ? "軍馬" : eqType === "guns" ? "鉄砲" : "大筒";
-  const unitWord = eqType === "horses" ? "頭" : eqType === "guns" ? "挺" : "門";
-
-  const maxQty = Math.floor(p.gold / unitCost);
-  if (qty < 1 || qty > maxQty) {
-    return { ok: false, msg: `資金が不足しています（単価: 金${unitCost} / 最大:${maxQty}${unitWord}）` };
-  }
-  const cost = qty * unitCost;
-  p.gold -= cost;
-  p[eqType] = (p[eqType] || 0) + qty;
-  state.ap = Math.max(0, state.ap - 1);
-  const msg = `${p.castle || p.name}にて【${label}】を ${qty}${unitWord} 緊急調達！（消費: 金${cost.toLocaleString()}・労力1）`;
+  const msg = `${p.castle || p.name}にて【${utype}】を ${cnt}名 徴兵！（消費: 金${(
+    cnt * gc
+  ).toLocaleString()}・糧${(cnt * rc).toLocaleString()}・労力${apUsed} / 民忠-${drop}）`;
   appendLog(state, msg);
   return { ok: true, msg };
 }
@@ -994,7 +1088,7 @@ export function cmdArms(state, pid, inv) {
   );
   p.ar = Math.min(100, p.ar + gain);
   state.ap = Math.max(0, state.ap - apUsed);
-  const msg = `${p.castle || p.name}で武具整備を実施：武装度 +${gain} → ${p.ar}（消費: 金${inv}・労力${apUsed}）`;
+  const msg = `${p.castle || p.name}で武具調達を実施：武装度 +${gain} → ${p.ar}（消費: 金${inv}・労力${apUsed}）`;
   appendLog(state, msg);
   return { ok: true, msg };
 }
@@ -1309,7 +1403,7 @@ export function cmdNinja(state, targetPid, type) {
       p.rice = Math.max(0, p.rice - lr);
       p.ash = Math.max(0, p.ash - ls);
       p.defense = Math.max(0, p.defense - 25);
-      const msg = `🔥 ${p.castle || p.name}への放火工作成功！兵糧 -${lr}、兵士 -${ls}、城壁 -25！（消費: 金150・労力1）`;
+      const msg = `🔥 ${p.castle || p.name}への放火工作成功！兵糧 -${lr}、足軽 -${ls}、城壁 -25！（消費: 金150・労力1）`;
       appendLog(state, msg);
       return { ok: true, msg };
     }
@@ -1395,71 +1489,10 @@ export function cmdTransport(state, srcPid, dstPid, g, r) {
   return { ok: true, msg };
 }
 
-// ============================================================
-// 『信長の野望・天道』流 全国1枚マップ上シームレス進軍＆自動合戦エンジン
-// ============================================================
-export function getUnitClassMeta(classId) {
-  return UNIT_CLASSES.find((u) => u.id === classId) || UNIT_CLASSES[0];
-}
-
-export function getArmyTotalSoldiers(army) {
-  return (army.units || []).reduce((acc, u) => acc + Math.max(0, u.count), 0);
-}
-
-export function getArmyMapCoords(state, army) {
-  const src = state.provinces[army.srcPid];
-  const dst = state.provinces[army.dstPid];
-  if (!src || !dst) return [600, 500];
-  const [x1, y1] = src.center;
-  const [x2, y2] = dst.center;
-
-  if (army.status === "besieging") {
-    // 城のすぐ手前（進軍方向側）に包囲陣を張る
-    const ang = Math.atan2(y1 - y2, x1 - x2);
-    return [x2 + Math.cos(ang) * 30, y2 + Math.sin(ang) * 30];
-  }
-
-  // 街道ベジェ曲線上の補間位置
-  const t = Math.max(0, Math.min(1, army.progress || 0));
-  const mx = (x1 + x2) / 2 + (y1 - y2) * 0.08;
-  const my = (y1 + y2) / 2 + (x2 - x1) * 0.08;
-  const bx = (1 - t) * (1 - t) * x1 + 2 * (1 - t) * t * mx + t * t * x2;
-  const by = (1 - t) * (1 - t) * y1 + 2 * (1 - t) * t * my + t * t * y2;
-  return [bx, by];
-}
-
-export function getUnitClassMatchup(attClass, defClass) {
-  const isCav = (c) => c === "騎馬隊" || c === "騎馬鉄砲";
-  const isGun = (c) => c === "鉄砲隊" || c === "騎馬鉄砲";
-  const isAsh = (c) => c === "足軽隊";
-
-  if (isCav(attClass) && isGun(defClass)) return 1.28;
-  if (isGun(attClass) && isAsh(defClass)) return 1.28;
-  if (isAsh(attClass) && isCav(defClass)) return 1.28;
-  if (isGun(attClass) && isCav(defClass)) return 0.84;
-  if (isAsh(attClass) && isGun(defClass)) return 0.84;
-  if (isCav(attClass) && isAsh(defClass)) return 0.84;
-  return 1.0;
-}
-
-export function getOfficerSkillName(state, leaderName, unitClass) {
-  for (const key of ["sandan", "akazonae", "kurumagakari", "shinsan"]) {
-    const sk = TACTICAL_SKILLS[key];
-    if (sk.officers.includes(leaderName)) return sk.name;
-  }
-  const st = getOffStat(state, leaderName);
-  if (unitClass === "鉄砲隊" || unitClass === "騎馬鉄砲") return "三段撃ち・鉄砲斉射";
-  if (unitClass === "騎馬隊") return "赤備え・疾風猛突撃";
-  if (unitClass === "大筒隊") return "国崩し・大筒轟撃";
-  if (st.知略 >= 88) return "十面埋伏・神算鬼謀";
-  if (st.武勇 >= 88) return "車懸り・八方薙ぎ";
-  return "軍配鼓舞・一斉突撃";
-}
-
 // ------------------------------------------------------------
-// 軍団出陣（装備消費チェック → 全国マップ上に軍団コマを配置）
+// 出陣準備（前回設定した兵種を記憶＆未設定は足軽）
 // ------------------------------------------------------------
-export function dispatchArmyOnMap(state, srcPid, targetPid, unitConfigs, cg, cr) {
+export function prepareMarch(state, srcPid, targetPid, unitConfigs, cg, cr) {
   const src = state.provinces[srcPid];
   const dst = state.provinces[targetPid];
   if (!src || !dst || src.owner !== "織田") return { ok: false, msg: "自領から出陣してください。" };
@@ -1472,555 +1505,957 @@ export function dispatchArmyOnMap(state, srcPid, targetPid, unitConfigs, cg, cr)
     return { ok: false, msg: "留守居役を含め2名以上の武将が必要です。" };
   }
 
-  let totTroops = 0;
-  let reqHorses = 0;
-  let reqGuns = 0;
-  let reqCannons = 0;
-  const validUnits = [];
+  let reqAsh = 0,
+    reqCav = 0,
+    reqGun = 0,
+    reqDrg = 0;
+  const normalizedConfigs = unitConfigs.map((cfg, idx) => {
+    const t = normalizeUnitType(cfg.type);
+    const cnt = Math.max(0, Number(cfg.count) || 0);
+    if (t === "足軽") reqAsh += cnt;
+    else if (t === "騎馬") reqCav += cnt;
+    else if (t === "鉄砲") reqGun += cnt;
+    else if (t === "鉄騎") reqDrg += cnt;
+    return {
+      ...cfg,
+      type: t,
+      name: `第${idx + 1}部隊(${t})`,
+      count: cnt,
+      is_general: idx === 0,
+      formation: cfg.formation || (idx === 0 ? "鶴翼" : "魚鱗"),
+    };
+  });
 
-  for (const cfg of unitConfigs) {
-    if (cfg.count < 0) return { ok: false, msg: "兵数は0以上を指定してください。" };
-    if (cfg.count === 0) continue;
-    const meta = getUnitClassMeta(cfg.unitClass);
-    const h = Math.ceil(cfg.count * meta.reqHorse);
-    const g = Math.ceil(cfg.count * meta.reqGun);
-    const c = Math.ceil(cfg.count * meta.reqCannon);
-    totTroops += cfg.count;
-    reqHorses += h;
-    reqGuns += g;
-    reqCannons += c;
-    validUnits.push({
-      leader: cfg.leader,
-      unitClass: cfg.unitClass,
-      count: cfg.count,
-      maxCount: cfg.count,
-      horses: h,
-      guns: g,
-      cannons: c,
-      gauge: 35,
-    });
-  }
-
-  if (validUnits.length === 0 || totTroops <= 0) {
-    return { ok: false, msg: "出陣する部隊の兵数を1名以上指定してください。" };
-  }
-  if (totTroops >= getTotalSoldiers(src)) {
-    return { ok: false, msg: "城の留守居兵を最低1名残す必要があります。" };
-  }
-  if (reqHorses > (src.horses || 0)) {
-    return { ok: false, msg: `軍馬が不足しています（必要:${reqHorses}頭 / 保有:${src.horses || 0}頭）` };
-  }
-  if (reqGuns > (src.guns || 0)) {
-    return { ok: false, msg: `鉄砲が不足しています（必要:${reqGuns}挺 / 保有:${src.guns || 0}挺）` };
-  }
-  if (reqCannons > (src.cannons || 0)) {
-    return { ok: false, msg: `大筒が不足しています（必要:${reqCannons}門 / 保有:${src.cannons || 0}門）` };
-  }
-  if (cr < Math.floor(totTroops * 0.5) || cg < 0 || cg > src.gold || cr > src.rice) {
-    return { ok: false, msg: "携帯金・携帯兵糧（出撃兵数の半分以上）を確認してください。" };
+  const tot = reqAsh + reqCav + reqGun + reqDrg;
+  if (
+    tot === 0 ||
+    reqAsh > src.ash ||
+    reqCav > src.cav ||
+    reqGun > src.gun ||
+    reqDrg > src.drg ||
+    tot >= getTotalSoldiers(src) ||
+    cr < tot ||
+    cg < 0 ||
+    cg > src.gold ||
+    cr > src.rice
+  ) {
+    return {
+      ok: false,
+      msg: "各兵種の保有上限・留守居兵1名以上・携帯兵糧（出撃兵数以上）を確認してください。",
+    };
   }
 
-  // 出陣武将の抽出（最低1名は城に残す）
+  // 出陣した部隊の兵種設定を記憶（次回も同じ兵種を残す）
+  saveMarchSetup(state, srcPid, normalizedConfigs);
+
+  state.ap = Math.max(0, state.ap - 1);
+
   let marchingLeaders = [];
-  for (const u of validUnits) {
-    if (!marchingLeaders.includes(u.leader)) marchingLeaders.push(u.leader);
+  for (const cfg of normalizedConfigs) {
+    if (cfg.count > 0 && !marchingLeaders.includes(cfg.leader)) {
+      marchingLeaders.push(cfg.leader);
+    }
   }
   if (marchingLeaders.length >= src.officers.length) {
     marchingLeaders = marchingLeaders.slice(0, -1);
-    for (const u of validUnits) {
-      if (!marchingLeaders.includes(u.leader)) {
-        u.leader = marchingLeaders[0];
-      }
-    }
   }
-
   src.officers = src.officers.filter((o) => !marchingLeaders.includes(o));
   if (!src.officers.includes(src.lord)) src.lord = src.officers[0] || src.daimyo;
 
-  src.ash = Math.max(0, src.ash - totTroops);
-  src.horses = Math.max(0, (src.horses || 0) - reqHorses);
-  src.guns = Math.max(0, (src.guns || 0) - reqGuns);
-  src.cannons = Math.max(0, (src.cannons || 0) - reqCannons);
+  src.ash -= reqAsh;
+  src.cav -= reqCav;
+  src.gun -= reqGun;
+  src.drg -= reqDrg;
   src.gold -= cg;
   src.rice -= cr;
-  state.ap = Math.max(0, state.ap - 1);
 
-  const avgSpeed =
-    validUnits.reduce((a, u) => a + getUnitClassMeta(u.unitClass).speed, 0) / validUnits.length;
+  if (dst.owner === "織田") {
+    dst.ash += reqAsh;
+    dst.cav += reqCav;
+    dst.gun += reqGun;
+    dst.drg += reqDrg;
+    dst.gold += cg;
+    dst.rice += cr;
+    for (const lName of marchingLeaders) {
+      if (!dst.officers.includes(lName)) dst.officers.push(lName);
+    }
+    const msg = `${src.castle || src.name}の軍勢が ${dst.castle || dst.name} へ入城・合流しました！（兵${tot}名・金${cg}・米${cr}）`;
+    appendLog(state, msg);
+    return { ok: true, mode: "reinforce", msg };
+  }
 
-  const army = {
-    id: state.nextArmyId++,
-    owner: "織田",
-    daimyo: state.daimyoStats["織田"].名前,
+  return {
+    ok: true,
+    mode: "battle",
     srcPid,
-    dstPid: targetPid,
-    progress: 0.04,
-    speedPerDay: avgSpeed,
-    units: validUnits,
+    targetPid,
+    unitConfigs: normalizedConfigs,
+    cg,
+    cr,
     marchingLeaders,
-    initialTroops: totTroops,
-    carGold: cg,
-    carRice: cr,
-    tr: src.tr,
-    ar: src.ar,
-    status: "marching",
-    combatTargetId: null,
   };
-
-  state.armies.push(army);
-  state.simPaused = false; // 出陣と同時にリアルタイム進軍開始！
-
-  const msg = `🚩 織田軍（総大将:${validUnits[0].leader} / 兵${totTroops.toLocaleString()}名）が ${src.castle || src.name} より ${dst.castle || dst.name} へ出陣！`;
-  appendLog(state, msg);
-  pushTicker(state, "🚩", `織田軍(${validUnits[0].leader}隊 ${totTroops}名)が${dst.castle || dst.name}へ進軍開始！`);
-  return { ok: true, msg, army };
 }
 
-export function cmdOrderArmyRetreat(state, armyId) {
-  const army = (state.armies || []).find((a) => a.id === armyId && a.owner === "織田");
-  if (!army) return { ok: false, msg: "対象の軍団が見つかりません。" };
-  if (army.status === "retreating") return { ok: false, msg: "すでに帰還中です。" };
-  const oldSrc = army.srcPid;
-  army.srcPid = army.dstPid;
-  army.dstPid = oldSrc;
-  army.progress = Math.max(0.05, 1.0 - army.progress);
-  army.status = "retreating";
-  army.combatTargetId = null;
-  const dstP = state.provinces[army.dstPid];
-  const msg = `↩ 織田軍（${army.units[0]?.leader}隊）に帰還命令を発令（${dstP?.castle || dstP?.name}へ撤収中）`;
-  appendLog(state, msg);
-  return { ok: true, msg };
+// ============================================================
+// 『信長の野望・大志』流 決戦（Kessen）エンジン
+// ・開戦前軍議（作戦5種・陣形・配置確認）→ 自動進行観戦（1x/2x/スキップ）
+// ・戦況ゲージ（0〜100%）＋ 作戦相性 ＋ 挟撃・釣り野伏せ奇襲・戦法カットイン
+// ============================================================
+export function getTaishiTacticMeta(tacticId) {
+  return TAISHI_TACTICS.find((t) => t.id === tacticId) || TAISHI_TACTICS[0];
 }
 
-// ------------------------------------------------------------
-// 1日（デイリー）リアルタイム進行ステップ（街道進軍・自動野戦・包囲攻城戦・AI軍進軍）
-// ------------------------------------------------------------
-export function stepCampaignDay(state) {
-  ensureShinseiFields(state);
-  if (state.gameOver) return { monthEnded: false };
-
-  state.mapFx = [];
-  state.mapCutin = null;
-
-  const tenkaMult = 1.0 + getPolicyLv(state, "tenkafubu") * 0.12;
-  const teppoMult = 1.0 + getPolicyLv(state, "teppo") * 0.14;
-  const horoMult = 1.0 + getPolicyLv(state, "horoshu") * 0.15;
-
-  // 1. 街道上の敵対軍団同士の遭遇判定（街道野戦）
-  for (let i = 0; i < state.armies.length; i++) {
-    const a = state.armies[i];
-    if (getArmyTotalSoldiers(a) <= 0) continue;
-    for (let j = i + 1; j < state.armies.length; j++) {
-      const b = state.armies[j];
-      if (getArmyTotalSoldiers(b) <= 0) continue;
-      if (a.owner === b.owner) continue;
-      if (
-        (a.owner === "織田" && state.alliances.includes(b.owner)) ||
-        (b.owner === "織田" && state.alliances.includes(a.owner))
-      ) {
-        continue;
-      }
-
-      const sameRoadOpposite = a.srcPid === b.dstPid && a.dstPid === b.srcPid;
-      const sameRoadSameDir = a.srcPid === b.srcPid && a.dstPid === b.dstPid;
-      if (sameRoadOpposite && a.progress + b.progress >= 0.86) {
-        a.status = "fighting_field";
-        b.status = "fighting_field";
-        a.combatTargetId = b.id;
-        b.combatTargetId = a.id;
-      } else if (sameRoadSameDir && Math.abs(a.progress - b.progress) <= 0.16) {
-        a.status = "fighting_field";
-        b.status = "fighting_field";
-        a.combatTargetId = b.id;
-        b.combatTargetId = a.id;
-      }
-    }
+export function getUnitTypeMatchup(attType, defType) {
+  if (attType === "鉄騎") {
+    if (defType === "鉄騎") return { mult: 1.0, label: "" };
+    return { mult: 1.18, label: "精鋭優位" };
   }
-
-  // 2. 各軍団の行動処理（街道進軍 / 街道野戦 / 包囲攻城戦）
-  const resolvedClashes = new Set();
-  for (const army of [...state.armies]) {
-    if (getArmyTotalSoldiers(army) <= 0) continue;
-
-    // 兵糧消費（1日あたり兵1000名につき約2石）
-    const curTot = getArmyTotalSoldiers(army);
-    const dailyEat = Math.max(1, Math.floor(curTot / 450));
-    army.carRice = Math.max(0, (army.carRice || 0) - dailyEat);
-
-    if (army.status === "fighting_field") {
-      const opp = state.armies.find(
-        (x) => x.id === army.combatTargetId && getArmyTotalSoldiers(x) > 0
-      );
-      if (!opp) {
-        army.status = "marching";
-        army.combatTargetId = null;
-        continue;
-      }
-      const pairKey = [Math.min(army.id, opp.id), Math.max(army.id, opp.id)].join("_");
-      if (!resolvedClashes.has(pairKey)) {
-        resolvedClashes.add(pairKey);
-        resolveFieldClashTick(state, army, opp, tenkaMult, teppoMult, horoMult);
-      }
-      continue;
-    }
-
-    if (army.status === "besieging") {
-      resolveSiegeTick(state, army, tenkaMult, teppoMult, horoMult);
-      continue;
-    }
-
-    // 街道を進軍中
-    army.progress = Math.min(1.0, army.progress + (army.speedPerDay || 0.15));
-    if (army.progress >= 1.0) {
-      const dst = state.provinces[army.dstPid];
-      if (!dst) {
-        army.units = [];
-        continue;
-      }
-      if (dst.owner === army.owner) {
-        // 自領到着・入城合流
-        mergeArmyIntoProvince(state, army, dst);
-        army.units = [];
-      } else {
-        // 敵城へ到達 -> 包囲攻城戦へ突入！
-        army.status = "besieging";
-        const msg = `🔥 ${army.owner}軍（${army.units[0]?.leader}隊 ${getArmyTotalSoldiers(army)}名）が【${
-          dst.castle || dst.name
-        }】を包囲！攻城戦開始！`;
-        appendLog(state, msg);
-        pushTicker(state, "🔥", `${army.owner}軍が${dst.castle || dst.name}を包囲！`);
-      }
-    }
+  if (defType === "鉄騎") return { mult: 0.9, label: "対鉄騎" };
+  if (
+    (attType === "騎馬" && defType === "鉄砲") ||
+    (attType === "鉄砲" && defType === "足軽") ||
+    (attType === "足軽" && defType === "騎馬")
+  ) {
+    return { mult: 1.3, label: `有利(${attType[0]}＞${defType[0]})` };
   }
-
-  // 壊滅した軍団を除去
-  state.armies = state.armies.filter((a) => getArmyTotalSoldiers(a) > 0);
-
-  // 3. 5日ごとに他大名AIの富国強兵＆進軍判断
-  if (state.day % 5 === 0) {
-    runAiStrategicPulse(state);
+  if (
+    (attType === "鉄砲" && defType === "騎馬") ||
+    (attType === "足軽" && defType === "鉄砲") ||
+    (attType === "騎馬" && defType === "足軽")
+  ) {
+    return { mult: 0.82, label: `不利(${attType[0]}＜${defType[0]})` };
   }
-
-  // 4. 日付進行＆月末決算
-  state.day += 1;
-  if (state.day > DAYS_PER_MONTH) {
-    const summary = settleMonthEnd(state);
-    return { monthEnded: true, summary };
-  }
-
-  checkWinOrLose(state);
-  return { monthEnded: false };
+  return { mult: 1.0, label: "" };
 }
 
-function resolveFieldClashTick(state, a, b, tenkaMult, teppoMult, horoMult) {
-  const [fxX, fxY] = getArmyMapCoords(state, a);
+export function getUnitTacticalSkill(state, unit) {
+  if (!unit) return TACTICAL_SKILLS.kobu;
+  for (const key of ["sandan", "akazonae", "kurumagakari", "shinsan"]) {
+    const sk = TACTICAL_SKILLS[key];
+    if (sk.officers.includes(unit.leader)) return sk;
+  }
+  const st = getOffStat(state, unit.leader);
+  if (unit.type === "鉄砲" || unit.type === "鉄騎") return TACTICAL_SKILLS.sandan;
+  if (unit.type === "騎馬") return TACTICAL_SKILLS.akazonae;
+  if (st.知略 >= 88) return TACTICAL_SKILLS.shinsan;
+  if (st.武勇 >= 88) return TACTICAL_SKILLS.kurumagakari;
+  return TACTICAL_SKILLS.kobu;
+}
 
-  const calcSideStrike = (att, dfn) => {
-    const attPol = att.owner === "織田" ? tenkaMult : 1.0;
-    let totalDmg = 0;
-    let skillTriggered = null;
+export function isPincerAttack(battle, att, dfn) {
+  const oppY = 2 * dfn.y - att.y;
+  const oppX = 2 * dfn.x - att.x;
+  if (oppY < 0 || oppY >= BATTLE_SIZE || oppX < 0 || oppX >= BATTLE_SIZE) return false;
+  const oppU = findKessenUnitAt(battle, oppY, oppX);
+  return Boolean(oppU && oppU.alive && oppU.owner === att.owner && oppU.id !== att.id);
+}
 
-    for (const u of att.units) {
-      if (u.count <= 0) continue;
-      const meta = getUnitClassMeta(u.unitClass);
-      const st = getOffStat(state, u.leader);
-      const effB = getEffectiveBuyu(state, u.leader, u.unitClass.includes("騎馬"));
-      const dfnFront = dfn.units.find((x) => x.count > 0) || dfn.units[0];
-      const matchMult = dfnFront ? getUnitClassMatchup(u.unitClass, dfnFront.unitClass) : 1.0;
-      const gunBonus =
-        att.owner === "織田" && (u.unitClass === "鉄砲隊" || u.unitClass === "騎馬鉄砲")
-          ? teppoMult
-          : 1.0;
+export function findKessenUnitAt(battle, y, x) {
+  for (const u of [...battle.playerUnits, ...battle.enemyUnits]) {
+    if (u.alive && u.y === y && u.x === x) return u;
+  }
+  return null;
+}
 
-      u.gauge = Math.min(100, (u.gauge || 0) + 28 + (att.owner === "織田" ? (horoMult - 1) * 30 : 0));
-      let skMult = 1.0;
-      if (u.gauge >= 100) {
-        u.gauge = 0;
-        skMult = 1.65 * (att.owner === "織田" ? horoMult : 1.0);
-        skillTriggered = {
-          leader: u.leader,
-          owner: att.owner,
-          skill: getOfficerSkillName(state, u.leader, u.unitClass),
-        };
-      }
+function transformCoord(y, x, dirCode) {
+  const N = BATTLE_SIZE - 1;
+  if (dirCode === "south") return [y, x];
+  if (dirCode === "north") return [N - y, N - x];
+  if (dirCode === "east") return [x, y];
+  if (dirCode === "west") return [N - x, N - y];
+  return [y, x];
+}
 
-      const raw =
-        u.count *
-        0.16 *
-        meta.fieldMult *
-        matchMult *
-        ((st.統率 + effB) / 165.0) *
-        (1.0 + (att.tr || 80) / 220.0) *
-        attPol *
-        gunBonus *
-        skMult;
-      totalDmg += Math.max(8, Math.floor(raw + randInt(6, 16)));
+function getDirectionalSpawnCoords(dirCode) {
+  const baseAtk = [
+    [7, 3],
+    [7, 1],
+    [7, 5],
+    [6, 2],
+    [6, 4],
+  ];
+  const baseDef = [
+    [0, 3],
+    [1, 1],
+    [1, 5],
+    [1, 2],
+    [1, 4],
+  ];
+  return [
+    baseAtk.map(([y, x]) => transformCoord(y, x, dirCode)),
+    baseDef.map(([y, x]) => transformCoord(y, x, dirCode)),
+  ];
+}
+
+function generateProvincialTerrain(bType, dirCode, fortCount) {
+  const baseT = Array.from({ length: BATTLE_SIZE }, () => Array(BATTLE_SIZE).fill(0));
+  for (let x = 2; x < 6; x++) {
+    baseT[0][x] = 3;
+    baseT[1][x] = 3;
+  }
+  if (bType === "mountain") {
+    for (let y = 2; y < 7; y++) {
+      baseT[y][0] = 4;
+      baseT[y][7] = 4;
     }
-    return { totalDmg, skillTriggered };
-  };
+    baseT[3][2] = 4;
+    baseT[3][5] = 4;
+    baseT[4][2] = 1;
+    baseT[4][5] = 1;
+  } else if (bType === "river") {
+    for (let x = 0; x < BATTLE_SIZE; x++) {
+      baseT[3][x] = 2;
+      baseT[4][x] = 2;
+    }
+    baseT[3][2] = 5;
+    baseT[4][2] = 5;
+    baseT[3][5] = 5;
+    baseT[4][5] = 5;
+    baseT[2][2] = 3;
+    baseT[2][5] = 3;
+  } else if (bType === "coast") {
+    for (let y = 0; y < BATTLE_SIZE; y++) {
+      baseT[y][0] = 2;
+      if ([2, 3, 4, 5].includes(y)) baseT[y][1] = 2;
+    }
+    baseT[2][6] = 4;
+    baseT[3][6] = 4;
+    baseT[4][6] = 1;
+  } else if (bType === "fortress") {
+    for (const x of [1, 2, 5, 6]) {
+      baseT[2][x] = 3;
+      baseT[4][x] = 3;
+    }
+    for (const x of [0, 3, 4, 7]) {
+      baseT[3][x] = 1;
+    }
+  } else {
+    baseT[3][1] = 1;
+    baseT[3][6] = 1;
+    baseT[4][3] = 2;
+    baseT[4][4] = 2;
+  }
 
-  const strikeA = calcSideStrike(a, b);
-  const strikeB = calcSideStrike(b, a);
+  let placed = 0;
+  for (const [fy, fx] of [
+    [2, 3],
+    [2, 4],
+    [2, 1],
+    [2, 6],
+    [3, 3],
+    [3, 4],
+  ]) {
+    if (placed >= fortCount) break;
+    if (![2, 4, 5].includes(baseT[fy][fx])) {
+      baseT[fy][fx] = 6;
+      placed += 1;
+    }
+  }
 
-  applyDamageToArmyUnits(state, b, strikeA.totalDmg);
-  applyDamageToArmyUnits(state, a, strikeB.totalDmg);
+  const rotT = Array.from({ length: BATTLE_SIZE }, () => Array(BATTLE_SIZE).fill(0));
+  for (let y = 0; y < BATTLE_SIZE; y++) {
+    for (let x = 0; x < BATTLE_SIZE; x++) {
+      const [ny, nx] = transformCoord(y, x, dirCode);
+      rotT[ny][nx] = baseT[y][x];
+    }
+  }
+  return rotT;
+}
 
-  state.mapFx.push({
-    x: fxX,
-    y: fxY,
-    text: `⚔ ${a.owner}-${strikeB.totalDmg} / ${b.owner}-${strikeA.totalDmg}`,
-    color: "#fef08a",
+function buildCustomKessenArmy(configs, owner, coords) {
+  const units = [];
+  configs.forEach((cfg, i) => {
+    const cnt = Math.max(0, Number(cfg.count) || 0);
+    if (cnt > 0 && i < coords.length) {
+      const [y, x] = coords[i];
+      const uType = normalizeUnitType(cfg.type);
+      units.push({
+        id: i + 1,
+        name: `第${i + 1}部隊(${uType})`,
+        leader: cfg.leader,
+        count: cnt,
+        max_count: cnt,
+        type: uType,
+        is_general: i === 0,
+        owner,
+        y,
+        x,
+        alive: true,
+        confused: false,
+        formation: cfg.formation || (i === 0 ? "鶴翼" : "魚鱗"),
+        morale: 100,
+        gauge: 35,
+        role: i === 0 ? "main" : i === 1 || i === 2 ? "flank" : "vanguard",
+      });
+    }
   });
-
-  const trig = strikeA.skillTriggered || strikeB.skillTriggered;
-  if (trig && (a.owner === "織田" || b.owner === "織田")) {
-    state.mapCutin = {
-      title: `⚡ 戦法発動【${trig.skill}】`,
-      subtitle: `${trig.owner}軍・${trig.leader}隊が街道野戦で猛威を振るう！`,
-    };
-  }
-
-  const remA = getArmyTotalSoldiers(a);
-  const remB = getArmyTotalSoldiers(b);
-  if (remA <= 0 || remB <= 0) {
-    const winner = remA > 0 ? a : b;
-    const loser = remA > 0 ? b : a;
-    winner.status = "marching";
-    winner.combatTargetId = null;
-    winner.carRice += loser.carRice || 0;
-    winner.carGold += loser.carGold || 0;
-    if (winner.owner === "織田") {
-      for (const u of winner.units) {
-        if (u.count > 0) addOfficerMerit(state, u.leader, 45);
-      }
-    }
-    const winMsg = `⚔【街道野戦決着】${winner.owner}軍（${winner.units[0]?.leader}隊）が${loser.owner}軍（${loser.units[0]?.leader}隊）を撃破！`;
-    appendLog(state, winMsg);
-    pushTicker(state, "⚔", `${winner.owner}軍が街道野戦で${loser.owner}軍を撃破！`);
-  }
+  return units;
 }
 
-function resolveSiegeTick(state, army, tenkaMult, teppoMult, horoMult) {
-  const dst = state.provinces[army.dstPid];
-  if (!dst) {
-    army.units = [];
+function buildAutoKessenArmy(state, owner, troops, officers, coords, isDefender) {
+  const units = [];
+  const offs =
+    officers && officers.length > 0
+      ? officers
+      : [state.daimyoStats[owner]?.名前 || "守備大将"];
+  const a = troops.ash || 0,
+    c = troops.cav || 0,
+    g = troops.gun || 0,
+    d = troops.drg || 0;
+  const u1Cnt = Math.max(25, Math.floor(a / 2));
+  const u5Cnt = Math.max(0, a - u1Cnt);
+
+  const data = [
+    ["第1部隊(本陣)", offs[0], u1Cnt, "足軽", true, isDefender ? "方円" : "鶴翼", "main"],
+    ["第2部隊(鉄騎)", offs[1 % offs.length], d, "鉄騎", false, "魚鱗", "flank"],
+    ["第3部隊(騎馬)", offs[2 % offs.length], c, "騎馬", false, "魚鱗", "flank"],
+    ["第4部隊(鉄砲)", offs[3 % offs.length], g, "鉄砲", false, "鶴翼", "vanguard"],
+    ["第5部隊(足軽)", offs[4 % offs.length], u5Cnt, "足軽", false, "鶴翼", "vanguard"],
+  ];
+  data.forEach(([uname, leader, cnt, utype, isGen, form, role], i) => {
+    if (cnt > 0 && i < coords.length) {
+      const [y, x] = coords[i];
+      units.push({
+        id: i + 1,
+        name: uname,
+        leader,
+        count: cnt,
+        max_count: cnt,
+        type: utype,
+        is_general: isGen,
+        owner,
+        y,
+        x,
+        alive: true,
+        confused: false,
+        formation: form,
+        morale: 100,
+        gauge: 30,
+        role,
+      });
+    }
+  });
+  return units;
+}
+
+function chooseAiTactic(owner, isDefender) {
+  if (isDefender) return randChoice(["fortify", "volley", "ambush"]);
+  if (owner === "武田" || owner === "長尾") return randChoice(["breakthrough", "encircle"]);
+  if (owner === "本願寺" || owner === "雑賀" || owner === "商人") return "volley";
+  if (owner === "百地" || owner === "斎藤" || owner === "浅井") return "ambush";
+  return randChoice(["breakthrough", "encircle", "volley", "fortify"]);
+}
+
+export function createKessenState(
+  state,
+  {
+    srcPid,
+    dstPid,
+    playerConfigs,
+    carGold = 0,
+    carRice = 0,
+    isPlayerDefender = false,
+    aiAtkTroops = null,
+    marchingLeaders = [],
+    defenseContext = null,
+  }
+) {
+  const src = state.provinces[srcPid];
+  const dst = state.provinces[dstPid];
+  const bMapType = dst.b_map || "plain";
+  const atkDir = getAttackDirection(src, dst);
+  const rW = Math.random();
+  const weather = rW < 0.22 ? "雨" : rW < 0.42 ? "濃霧" : "晴れ";
+  const terrain = generateProvincialTerrain(bMapType, atkDir.code, dst.fort || 0);
+  const [atkCoords, defCoords] = getDirectionalSpawnCoords(atkDir.code);
+
+  // 要所（2箇所）
+  const kpCandidates = [
+    transformCoord(3, 2, atkDir.code),
+    transformCoord(4, 5, atkDir.code),
+    transformCoord(4, 2, atkDir.code),
+    transformCoord(3, 5, atkDir.code),
+  ];
+  const keyPoints = [];
+  for (const [ky, kx] of kpCandidates) {
+    if (keyPoints.length >= 2) break;
+    if (terrain[ky][kx] !== 2 && terrain[ky][kx] !== 4) {
+      keyPoints.push({ y: ky, x: kx, owner: null, name: keyPoints.length === 0 ? "要所・甲" : "要所・乙" });
+    }
+  }
+
+  let playerUnits, enemyUnits;
+  if (!isPlayerDefender) {
+    playerUnits = buildCustomKessenArmy(playerConfigs, "織田", atkCoords);
+    const defT = { ash: dst.ash, cav: dst.cav, gun: dst.gun, drg: dst.drg };
+    enemyUnits = buildAutoKessenArmy(state, dst.owner, defT, dst.officers, defCoords, true);
+  } else {
+    playerUnits = buildCustomKessenArmy(playerConfigs, "織田", defCoords);
+    enemyUnits = buildAutoKessenArmy(state, src.owner, aiAtkTroops, src.officers, atkCoords, false);
+  }
+
+  const initialTotalTroops =
+    playerUnits.reduce((a, u) => a + u.count, 0) + enemyUnits.reduce((a, u) => a + u.count, 0);
+
+  const aiOwner = isPlayerDefender ? src.owner : dst.owner;
+  const enemyTactic = chooseAiTactic(aiOwner, !isPlayerDefender);
+  const playerTactic = state.savedTactic || (isPlayerDefender ? "fortify" : "breakthrough");
+
+  return {
+    srcPid,
+    dstPid,
+    bMapType,
+    mapTypeName: MAP_TYPE_NAMES[bMapType] || "野戦",
+    atkDirCode: atkDir.code,
+    atkDirName: atkDir.name,
+    carGold,
+    carRice,
+    isPlayerDefender,
+    marchingLeaders,
+    defenseContext,
+    attOwner: src.owner,
+    defOwner: dst.owner,
+    weather,
+    terrain,
+    keyPoints,
+    playerUnits,
+    enemyUnits,
+    initialTotalTroops,
+    playerTactic,
+    enemyTactic,
+    councilPhase: true, // 開戦前軍議フェイズ
+    selectedCouncilUnitId: playerUnits[0]?.id ?? null,
+    tickNum: 0,
+    paused: true,
+    speed: 1,
+    warGauge: 50, // 大志・戦況ゲージ (0=織田総崩れ / 50=拮抗 / 100=敵総崩れ)
+    battleEnded: false,
+    victory: null,
+    endReason: "",
+    killedInAction: [],
+    fxList: [],
+    cutin: null,
+    kessenLogs: [
+      `【大志決戦・軍議】${dst.castle || dst.name}合戦！作戦と陣形を決定し「⚔ 決戦開始」を押してください。`,
+    ],
+  };
+}
+
+export function kessenSetPlayerTactic(state, battle, tacticId) {
+  if (!TAISHI_TACTICS.some((t) => t.id === tacticId)) return;
+  battle.playerTactic = tacticId;
+  state.savedTactic = tacticId;
+  const tMeta = getTaishiTacticMeta(tacticId);
+  // 作戦に応じた推奨陣形を自動セット
+  for (const u of battle.playerUnits) {
+    if (!u.alive) continue;
+    if (tacticId === "breakthrough") u.formation = "魚鱗";
+    else if (tacticId === "encircle") u.formation = u.is_general ? "鶴翼" : "魚鱗";
+    else if (tacticId === "ambush") u.formation = "鶴翼";
+    else if (tacticId === "volley") u.formation = u.type === "鉄砲" || u.type === "鉄騎" ? "鶴翼" : "方円";
+    else if (tacticId === "fortify") u.formation = "方円";
+  }
+  battle.kessenLogs.unshift(`📜 作戦を【${tMeta.name}】に設定（${tMeta.desc}）`);
+}
+
+export function kessenCycleUnitFormation(battle, unitId) {
+  const u = battle.playerUnits.find((x) => x.id === unitId && x.alive);
+  if (!u) return;
+  const order = ["魚鱗", "鶴翼", "方円"];
+  u.formation = order[(order.indexOf(u.formation) + 1) % 3];
+}
+
+export function kessenStartAutoBattle(battle) {
+  battle.councilPhase = false;
+  battle.paused = false;
+
+  const pTac = getTaishiTacticMeta(battle.playerTactic);
+  const eTac = getTaishiTacticMeta(battle.enemyTactic);
+  let startShift = 0;
+  let matchNote = `敵軍の作戦は【${eTac.name}】！`;
+
+  if (pTac.beats === eTac.id) {
+    startShift = 8;
+    matchNote = `✨作戦看破！我が軍の【${pTac.name}】が敵の【${eTac.name}】に完全優位！（開戦戦況 +8%）`;
+  } else if (eTac.beats === pTac.id) {
+    startShift = -7;
+    matchNote = `⚠敵の【${eTac.name}】が我が【${pTac.name}】に有利！（開戦戦況 -7%）`;
+  }
+
+  if (battle.tickNum === 0) {
+    battle.warGauge = Math.max(20, Math.min(80, 50 + startShift));
+  }
+  battle.cutin = {
+    title: `⚔ 決戦開始！【${pTac.name}】 vs 【${eTac.name}】`,
+    subtitle: matchNote,
+  };
+  battle.kessenLogs.unshift(matchNote);
+}
+
+// ------------------------------------------------------------
+// 『大志』自動進行1刻（全軍が作戦・陣形・個性に従って自律行動＆自動決着）
+// ------------------------------------------------------------
+export function stepKessenTick(state, battle) {
+  if (battle.battleEnded || battle.councilPhase) return;
+
+  battle.tickNum += 1;
+  battle.fxList = [];
+  battle.cutin = null;
+
+  if (battle.tickNum > MAX_KESSEN_TICKS) {
+    if (battle.isPlayerDefender) {
+      battle.endReason = `${MAX_KESSEN_TICKS}刻にわたり城を守り抜き、寄せ手は兵糧が尽きて撤退しました！`;
+      finishKessen(battle, true);
+    } else {
+      battle.endReason = `${MAX_KESSEN_TICKS}刻が経過し兵糧が尽きたため、やむなく撤退します。`;
+      finishKessen(battle, false);
+    }
     return;
   }
-  if (dst.owner === army.owner) {
-    mergeArmyIntoProvince(state, army, dst);
-    army.units = [];
-    return;
+
+  if (battle.tickNum % 8 === 0 && Math.random() < 0.3) {
+    battle.weather = randChoice(["晴れ", "晴れ", "濃霧", "雨"]);
+    battle.kessenLogs.unshift(`🌤 戦場の天候が【${battle.weather}】に変化！`);
   }
 
-  const [fxX, fxY] = getArmyMapCoords(state, army);
-  const attPol = army.owner === "織田" ? tenkaMult : 1.0;
+  // 城郭からの狭間迎撃（3刻ごと）
+  const dst = state.provinces[battle.dstPid];
+  if (battle.tickNum % 3 === 0 && (dst.defense > 0 || dst.fort > 0)) {
+    const cInfo = getCastleGradeInfo(dst.defense, dst.fort);
+    const defUnits = battle.isPlayerDefender ? battle.playerUnits : battle.enemyUnits;
+    const atkUnits = battle.isPlayerDefender ? battle.enemyUnits : battle.playerUnits;
+    const manned = defUnits.filter((u) => u.alive && [3, 6].includes(battle.terrain[u.y][u.x]));
+    if (manned.length > 0 && cInfo.barrage > 0) {
+      for (const au of atkUnits) {
+        if (!au.alive) continue;
+        const adj = manned.find((du) => Math.abs(au.y - du.y) + Math.abs(au.x - du.x) === 1);
+        if (adj) {
+          const dmg = Math.max(12, Math.floor(cInfo.barrage * 0.75 * randUniform(0.85, 1.15)));
+          au.count -= dmg;
+          battle.fxList.push({ type: "dmg", y: au.y, x: au.x, text: `🏯-${dmg}`, color: "#fb923c" });
+          if (au.count <= 0) {
+            au.alive = false;
+            checkKiaRisk(state, battle, au, true);
+          }
+        }
+      }
+    }
+  }
 
-  let troopDmg = 0;
-  let wallDmg = 0;
-  let skillTriggered = null;
+  const allUnits = [...battle.playerUnits, ...battle.enemyUnits].filter((u) => u.alive);
+  allUnits.sort((a, b) => getOffStat(state, b.leader).統率 - getOffStat(state, a.leader).統率);
 
-  for (const u of army.units) {
-    if (u.count <= 0) continue;
-    const meta = getUnitClassMeta(u.unitClass);
-    const st = getOffStat(state, u.leader);
-    const gunBonus =
-      army.owner === "織田" && (u.unitClass === "鉄砲隊" || u.unitClass === "騎馬鉄砲")
-        ? teppoMult
-        : 1.0;
+  const horoBonus = getPolicyLv(state, "horoshu") * 3;
+  const teppoBonus = 1.0 + getPolicyLv(state, "teppo") * 0.14;
+  const tenkaBonus = 1.0 + getPolicyLv(state, "tenkafubu") * 0.12;
 
-    u.gauge = Math.min(100, (u.gauge || 0) + 25);
-    let skMult = 1.0;
+  for (const u of allUnits) {
+    if (!u.alive) continue;
+
+    if (u.confused) {
+      if (Math.random() < 0.48) u.confused = false;
+      else continue;
+    }
+
+    const isOda = u.owner === "織田";
+    const myTac = getTaishiTacticMeta(isOda ? battle.playerTactic : battle.enemyTactic);
+    const oppTac = getTaishiTacticMeta(isOda ? battle.enemyTactic : battle.playerTactic);
+    const tacticCounterMult = myTac.beats === oppTac.id ? 1.16 : oppTac.beats === myTac.id ? 0.9 : 1.0;
+
+    const gaugeAdd =
+      (myTac.id === "fortify" ? 24 : 18) + (isOda ? horoBonus : 0);
+    u.gauge = Math.min(100, (u.gauge || 0) + gaugeAdd);
+
+    const enemies = (isOda ? battle.enemyUnits : battle.playerUnits).filter((e) => e.alive);
+    if (enemies.length === 0) break;
+
+    // 1. 戦法ゲージ100%で自動戦法発動！
     if (u.gauge >= 100) {
       u.gauge = 0;
-      skMult = 1.55 * (army.owner === "織田" ? horoMult : 1.0);
-      skillTriggered = {
-        leader: u.leader,
-        owner: army.owner,
-        skill: getOfficerSkillName(state, u.leader, u.unitClass),
+      const skill = getUnitTacticalSkill(state, u);
+      if (isOda) addOfficerMerit(state, u.leader, 25);
+
+      if (skill.id === "kobu") {
+        const allies = isOda ? battle.playerUnits : battle.enemyUnits;
+        for (const a of allies) {
+          if (a.alive) {
+            a.morale = Math.min(100, a.morale + 20);
+            a.count += Math.min(a.max_count - a.count, Math.floor(a.max_count * 0.08));
+          }
+        }
+        battle.warGauge = Math.max(0, Math.min(100, battle.warGauge + (isOda ? 7 : -7)));
+        battle.fxList.push({ type: "skill", y: u.y, x: u.x, text: `⚡${skill.name.slice(0, 4)}`, color: "#fef08a" });
+        battle.kessenLogs.unshift(`⚡ ${u.owner}軍・${u.leader}が戦法【${skill.name}】を発動！全軍士気向上！`);
+        continue;
+      }
+
+      enemies.sort(
+        (a, b) =>
+          Math.abs(a.y - u.y) + Math.abs(a.x - u.x) - (Math.abs(b.y - u.y) + Math.abs(b.x - u.x))
+      );
+      const tgt = enemies[0];
+      const st = getOffStat(state, u.leader);
+      const effB = getEffectiveBuyu(state, u.leader, true);
+      const sDmg = Math.max(
+        28,
+        Math.floor(
+          u.count *
+            0.56 *
+            tacticCounterMult *
+            (isOda ? tenkaBonus : 1.0) *
+            ((st.統率 + effB) / 165.0) +
+            randInt(25, 48)
+        )
+      );
+      tgt.count -= sDmg;
+      tgt.confused = true;
+      tgt.morale = Math.max(0, tgt.morale - 22);
+      battle.fxList.push({ type: "beam", y: u.y, x: u.x, y2: tgt.y, x2: tgt.x, color: isOda ? "#facc15" : "#fb7185" });
+      battle.fxList.push({ type: "dmg", y: tgt.y, x: tgt.x, text: `⚡-${sDmg}`, color: "#fef08a" });
+      battle.warGauge = Math.max(0, Math.min(100, battle.warGauge + (isOda ? 9 : -9)));
+      battle.cutin = {
+        title: `⚡ 戦法発動【${skill.name}】`,
+        subtitle: `${u.owner}軍・${u.leader}隊が${tgt.leader}隊へ ${sDmg} の大打撃！`,
       };
+      battle.kessenLogs.unshift(`⚡ ${u.leader}の戦法【${skill.name}】炸裂！${tgt.leader}隊に-${sDmg}＆混乱！`);
+      if (tgt.count <= 0) {
+        tgt.alive = false;
+        battle.warGauge = Math.max(0, Math.min(100, battle.warGauge + (isOda ? 14 : -14)));
+        checkKiaRisk(state, battle, tgt, true);
+      }
+      continue;
     }
 
-    const basePwr =
-      u.count *
-      0.15 *
-      meta.siegeMult *
-      (st.統率 / 85.0) *
-      (1.0 + (army.tr || 80) / 220.0) *
-      attPol *
-      gunBonus *
-      skMult;
+    // 2. 遠距離射撃（鉄砲・鉄騎）
+    if (u.type === "鉄砲" || u.type === "鉄騎") {
+      const maxR = u.type === "鉄騎" ? 2 : 3;
+      const shootable = enemies.filter((e) => {
+        const d = Math.abs(e.y - u.y) + Math.abs(e.x - u.x);
+        return d >= 1 && d <= maxR;
+      });
+      if (shootable.length > 0) {
+        shootable.sort((a, b) => a.count - b.count);
+        const dfn = shootable[0];
+        executeAutoVolley(state, battle, u, dfn, myTac, oppTac, tacticCounterMult, teppoBonus, tenkaBonus);
+        continue;
+      }
+    }
 
-    // 城壁が残っている間は守備兵への直接被害が軽減され、大筒隊が城壁を大きく削る
-    const wallMitigation = 1.0 + (dst.defense || 0) / 260.0;
-    troopDmg += Math.max(6, Math.floor(basePwr / wallMitigation + randInt(4, 12)));
-    wallDmg += Math.max(3, Math.floor((u.count / 95.0) * meta.wallDmg * (st.統率 / 85.0) * skMult));
+    // 3. 隣接白兵交戦
+    const adjEnemies = enemies.filter((e) => Math.abs(e.y - u.y) + Math.abs(e.x - u.x) === 1);
+    if (adjEnemies.length > 0) {
+      adjEnemies.sort((a, b) => a.count - b.count);
+      executeAutoMelee(state, battle, u, adjEnemies[0], myTac, oppTac, tacticCounterMult, tenkaBonus);
+      continue;
+    }
+
+    // 4. 作戦アルゴリズムに基づく自動進軍
+    executeAutoMovement(battle, u, enemies, myTac);
   }
 
-  // 城側からの櫓迎撃反撃
-  const defTroops = getTotalSoldiers(dst);
-  const defLead = dst.officers.length > 0 ? getOffStat(state, dst.officers[0]).統率 : 80;
-  const barrageDmg = Math.max(
-    5,
-    Math.floor(
-      (defTroops * 0.11 + (dst.defense || 0) * 0.28 + (dst.fort || 0) * 14) *
-        (defLead / 85.0) *
-        randUniform(0.85, 1.15)
-    )
-  );
+  // 要所制圧による戦況ゲージ変動
+  const odaKp = (battle.keyPoints || []).filter((k) => k.owner === "織田").length;
+  const eneKp = (battle.keyPoints || []).filter((k) => k.owner && k.owner !== "織田").length;
+  if (odaKp !== eneKp) {
+    battle.warGauge = Math.max(0, Math.min(100, battle.warGauge + (odaKp - eneKp) * 3));
+  }
 
-  dst.defense = Math.max(0, (dst.defense || 0) - wallDmg);
-  dst.ash = Math.max(0, (dst.ash || 0) - troopDmg);
-  applyDamageToArmyUnits(state, army, barrageDmg);
+  checkKessenEnd(battle);
+}
 
-  state.mapFx.push({
-    x: dst.center[0],
-    y: dst.center[1] - 24,
-    text: `🏯壁-${wallDmg} 兵-${troopDmg}`,
-    color: army.owner === "織田" ? "#38bdf8" : "#fb7185",
+function executeAutoMovement(battle, u, enemies, myTac) {
+  // 鉄壁堅守の本陣は城・本陣位置を死守
+  if (myTac.id === "fortify" && u.is_general) return;
+
+  // 釣り野伏せの最初の3刻は前衛が誘引のため後退・待機
+  if (myTac.id === "ambush" && battle.tickNum <= 3 && u.role === "vanguard") {
+    return;
+  }
+
+  let targetY = enemies[0].y;
+  let targetX = enemies[0].x;
+
+  if (myTac.id === "encircle" && u.role === "flank") {
+    // 鶴翼包囲：左右両翼へ回り込んで挟撃位置を目指す
+    const eGen = enemies.find((e) => e.is_general) || enemies[0];
+    const sideX = u.id % 2 === 1 ? Math.max(0, eGen.x - 1) : Math.min(BATTLE_SIZE - 1, eGen.x + 1);
+    targetY = eGen.y;
+    targetX = sideX;
+  } else if (myTac.id === "ambush" && u.role === "flank") {
+    // 釣り野伏せ：側面から中央の敵へ奇襲突入
+    enemies.sort(
+      (a, b) =>
+        Math.abs(a.y - u.y) + Math.abs(a.x - u.x) - (Math.abs(b.y - u.y) + Math.abs(b.x - u.x))
+    );
+    targetY = enemies[0].y;
+    targetX = enemies[0].x;
+  } else {
+    // 要所または最寄りの敵へ進軍
+    const openKp = (battle.keyPoints || []).find((k) => k.owner !== u.owner);
+    if (openKp && u.id === 4) {
+      targetY = openKp.y;
+      targetX = openKp.x;
+    } else {
+      enemies.sort(
+        (a, b) =>
+          Math.abs(a.y - u.y) + Math.abs(a.x - u.x) - (Math.abs(b.y - u.y) + Math.abs(b.x - u.x))
+      );
+      targetY = enemies[0].y;
+      targetX = enemies[0].x;
+    }
+  }
+
+  const steps = u.type === "騎馬" || u.type === "鉄騎" ? 2 : 1;
+  for (let s = 0; s < steps; s++) {
+    if (Math.abs(targetY - u.y) + Math.abs(targetX - u.x) === 0) break;
+    let bestPos = null;
+    let bestDist = Math.abs(targetY - u.y) + Math.abs(targetX - u.x);
+    for (const [dy, dx] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      const ny = u.y + dy;
+      const nx = u.x + dx;
+      if (ny < 0 || ny >= BATTLE_SIZE || nx < 0 || nx >= BATTLE_SIZE) continue;
+      if (battle.terrain[ny][nx] === 2) continue;
+      if (battle.terrain[ny][nx] === 4 && (u.type === "騎馬" || u.type === "鉄騎")) continue;
+      if (findKessenUnitAt(battle, ny, nx) !== null) continue;
+      const d = Math.abs(targetY - ny) + Math.abs(targetX - nx);
+      if (d < bestDist) {
+        bestDist = d;
+        bestPos = [ny, nx];
+      }
+    }
+    if (bestPos) {
+      [u.y, u.x] = bestPos;
+      for (const kp of battle.keyPoints || []) {
+        if (kp.y === u.y && kp.x === u.x && kp.owner !== u.owner) {
+          kp.owner = u.owner;
+          battle.warGauge = Math.max(0, Math.min(100, battle.warGauge + (u.owner === "織田" ? 8 : -8)));
+          battle.fxList.push({
+            type: "skill",
+            y: u.y,
+            x: u.x,
+            text: `🚩${kp.name}制圧`,
+            color: u.owner === "織田" ? "#38bdf8" : "#fb7185",
+          });
+          battle.kessenLogs.unshift(`🚩 ${u.owner}軍・${u.leader}隊が【${kp.name}】を制圧！`);
+        }
+      }
+    } else {
+      break;
+    }
+  }
+}
+
+function executeAutoMelee(state, battle, att, dfn, myTac, oppTac, tacticCounterMult, tenkaBonus) {
+  const src = state.provinces[battle.srcPid];
+  const dst = state.provinces[battle.dstPid];
+  const attSt = getOffStat(state, att.leader);
+  const defSt = getOffStat(state, dfn.leader);
+  const matchup = getUnitTypeMatchup(att.type, dfn.type);
+  const pincer = isPincerAttack(battle, att, dfn);
+  const isAmbushStrike = myTac.id === "ambush" && battle.tickNum >= 4 && battle.tickNum <= 7 && att.role === "flank";
+
+  const flankMult = pincer || isAmbushStrike ? myTac.flankBonus : 1.0;
+  const polMult = att.owner === "織田" ? tenkaBonus : 1.0;
+
+  const tCode = battle.terrain[dfn.y][dfn.x];
+  const cInfo = getCastleGradeInfo(dst.defense, dst.fort);
+  const castleMod = tCode === 3 ? cInfo.mult : tCode === 6 ? 1.75 : 1.0;
+  const terrainDef = { 0: 1.0, 1: 1.3, 2: 0.85, 3: 1.0, 4: 1.45, 5: 1.0, 6: 1.0 }[tCode] ?? 1.0;
+  const fAtk = { 魚鱗: 1.25, 鶴翼: 1.05, 方円: 0.82 }[att.formation] ?? 1.0;
+  const fDef = { 魚鱗: 0.88, 鶴翼: 1.05, 方円: 1.38 }[dfn.formation] ?? 1.0;
+
+  const attEffB = getEffectiveBuyu(state, att.leader, att.type === "騎馬" || att.type === "鉄騎");
+  const defEffB = getEffectiveBuyu(state, dfn.leader, false);
+  const srcTr = att.owner === battle.attOwner ? src.tr : dst.tr;
+  const dstTr = dfn.owner === battle.defOwner ? dst.tr : src.tr;
+
+  const attPwr =
+    ((attSt.統率 + attEffB) / 165.0) *
+    (1.0 + srcTr / 160.0) *
+    fAtk *
+    matchup.mult *
+    myTac.atkMult *
+    tacticCounterMult *
+    flankMult *
+    polMult;
+  const defPwr =
+    ((defSt.統率 + defEffB) / 165.0) *
+    (1.0 + dstTr / 160.0) *
+    fDef *
+    terrainDef *
+    castleMod *
+    oppTac.defMult;
+
+  const dmg = Math.max(10, Math.floor(att.count * 0.28 * (attPwr / defPwr) + randInt(6, 16)));
+  const ret = Math.max(4, Math.floor(dfn.count * (pincer || isAmbushStrike ? 0.08 : 0.16) * (defPwr / attPwr) + randInt(2, 8)));
+
+  dfn.count -= dmg;
+  att.count -= ret;
+  att.gauge = Math.min(100, (att.gauge || 0) + 10);
+  dfn.gauge = Math.min(100, (dfn.gauge || 0) + 8);
+
+  if ((pincer || isAmbushStrike) && dfn.count > 0) {
+    dfn.morale = Math.max(0, dfn.morale - 16);
+    if (!dfn.confused && Math.random() < 0.4) dfn.confused = true;
+  }
+
+  const tag = isAmbushStrike ? "🌲奇襲" : pincer ? "⚡挟撃" : "";
+  battle.fxList.push({
+    type: "dmg",
+    y: dfn.y,
+    x: dfn.x,
+    text: `${tag}-${dmg}`,
+    color: att.owner === "織田" ? "#7dd3fc" : "#fda4af",
   });
 
-  if (skillTriggered && (army.owner === "織田" || dst.owner === "織田")) {
-    state.mapCutin = {
-      title: `⚡ 攻城戦法【${skillTriggered.skill}】`,
-      subtitle: `${skillTriggered.owner}軍・${skillTriggered.leader}隊が${dst.castle || dst.name}へ猛攻！`,
-    };
+  if (dfn.owner === battle.defOwner && [3, 6].includes(tCode) && dst.defense > 0) {
+    dst.defense = Math.max(0, dst.defense - randInt(4, 10));
   }
 
-  const remAtk = getArmyTotalSoldiers(army);
-  const remDef = getTotalSoldiers(dst);
+  const gDelta = Math.max(1, Math.min(8, Math.floor(dmg / 40)));
+  battle.warGauge = Math.max(0, Math.min(100, battle.warGauge + (att.owner === "織田" ? gDelta : -gDelta)));
 
-  // 落城判定（守備兵全滅、または城壁崩壊かつ守備兵が攻め手の20%未満で開城）
-  if (remAtk > 0 && (remDef <= 0 || (dst.defense <= 0 && remDef < remAtk * 0.2))) {
-    dst.ash = 0;
-    handleCastleCaptured(state, army, dst);
-    army.units = [];
-  } else if (remAtk <= 0) {
-    const rep = `🛡【防衛成功】${dst.castle || dst.name}（${dst.owner}家）が${army.owner}軍の包囲を撃退しました！`;
-    appendLog(state, rep);
-    pushTicker(state, "🛡", `${dst.castle || dst.name}が${army.owner}軍を撃退！`);
-    if (dst.owner === "織田") {
-      for (const o of dst.officers) addOfficerMerit(state, o, 45);
-    }
+  if (dfn.count <= 0) {
+    dfn.alive = false;
+    if (att.owner === "織田") addOfficerMerit(state, att.leader, 40);
+    battle.warGauge = Math.max(0, Math.min(100, battle.warGauge + (att.owner === "織田" ? 15 : -15)));
+    battle.kessenLogs.unshift(`💥 ${att.owner}軍・${att.leader}隊が敵【${dfn.leader}】隊を撃破！`);
+    checkKiaRisk(state, battle, dfn, true);
+  }
+  if (att.count <= 0) {
+    att.alive = false;
+    checkKiaRisk(state, battle, att, true);
   }
 }
 
-function applyDamageToArmyUnits(state, army, totalDmg) {
-  let rem = totalDmg;
-  for (const u of army.units) {
-    if (u.count <= 0 || rem <= 0) continue;
-    const take = Math.min(u.count, rem);
-    const ratio = (u.count - take) / Math.max(1, u.count);
-    u.count -= take;
-    u.horses = Math.floor((u.horses || 0) * ratio);
-    u.guns = Math.floor((u.guns || 0) * ratio);
-    u.cannons = Math.floor((u.cannons || 0) * ratio);
-    rem -= take;
+function executeAutoVolley(state, battle, att, dfn, myTac, oppTac, tacticCounterMult, teppoBonus, tenkaBonus) {
+  const weatherMult = battle.weather === "雨" ? 0.55 : battle.weather === "濃霧" ? 0.78 : 1.0;
+  const matchup = getUnitTypeMatchup(att.type, dfn.type);
+  const polMult = att.owner === "織田" ? teppoBonus * tenkaBonus : 1.0;
+  const attSt = getOffStat(state, att.leader);
+
+  const dmg = Math.max(
+    12,
+    Math.floor(
+      att.count *
+        0.28 *
+        weatherMult *
+        matchup.mult *
+        myTac.shootMult *
+        tacticCounterMult *
+        polMult *
+        (attSt.統率 / 85.0) +
+        randInt(8, 18)
+    )
+  );
+  dfn.count -= dmg;
+  att.gauge = Math.min(100, (att.gauge || 0) + 12);
+
+  battle.fxList.push({
+    type: "beam",
+    y: att.y,
+    x: att.x,
+    y2: dfn.y,
+    x2: dfn.x,
+    color: att.owner === "織田" ? "#38bdf8" : "#fb7185",
+  });
+  battle.fxList.push({
+    type: "dmg",
+    y: dfn.y,
+    x: dfn.x,
+    text: `🔫-${dmg}`,
+    color: att.owner === "織田" ? "#bae6fd" : "#fecdd3",
+  });
+
+  const gDelta = Math.max(1, Math.min(7, Math.floor(dmg / 45)));
+  battle.warGauge = Math.max(0, Math.min(100, battle.warGauge + (att.owner === "織田" ? gDelta : -gDelta)));
+
+  if (dfn.count <= 0) {
+    dfn.alive = false;
+    if (att.owner === "織田") addOfficerMerit(state, att.leader, 40);
+    battle.warGauge = Math.max(0, Math.min(100, battle.warGauge + (att.owner === "織田" ? 15 : -15)));
+    battle.kessenLogs.unshift(`🔫 ${att.owner}軍・${att.leader}隊の一斉射撃で【${dfn.leader}】隊が壊滅！`);
+    checkKiaRisk(state, battle, dfn, true);
   }
 }
 
-function mergeArmyIntoProvince(state, army, dst) {
-  const tot = getArmyTotalSoldiers(army);
-  let sumH = 0, sumG = 0, sumC = 0;
-  for (const u of army.units) {
-    sumH += u.horses || 0;
-    sumG += u.guns || 0;
-    sumC += u.cannons || 0;
-    if (u.count > 0 && u.leader && !dst.officers.includes(u.leader)) {
-      dst.officers.push(u.leader);
-    }
+function checkKiaRisk(state, battle, unit, isWiped) {
+  const leader = unit.leader;
+  if (battle.killedInAction.includes(leader) || !state.officers[leader]) return "";
+  const st = getOffStat(state, leader);
+  const prob = isWiped ? Math.max(2.0, Math.min(40.0, 8.0 + st.蛮勇 * 0.28 - st.知略 * 0.16)) : 0;
+  if (prob > 0 && randUniform(0, 100) < prob) {
+    unit.alive = false;
+    unit.count = 0;
+    battle.killedInAction.push(leader);
+    const succ = handleOfficerDeath(state, leader);
+    const kiaMsg = `💀【討死】${leader}(享年${st.age})が戦場で討死！${succ ? `（後継:${succ}）` : ""}`;
+    appendLog(state, kiaMsg);
+    battle.kessenLogs.unshift(kiaMsg);
+    return kiaMsg;
   }
-  for (const l of army.marchingLeaders || []) {
-    if (getOffStat(state, l).alive && !dst.officers.includes(l)) {
-      dst.officers.push(l);
-    }
+  return "";
+}
+
+export function kessenRetreat(battle) {
+  battle.endReason = "全軍に退却を下知し、戦場を離脱しました。";
+  finishKessen(battle, false);
+}
+
+export function resolveKessenToEnd(state, battle) {
+  if (battle.councilPhase) {
+    kessenStartAutoBattle(battle);
   }
-  dst.ash = (dst.ash || 0) + tot;
-  dst.horses = (dst.horses || 0) + sumH;
-  dst.guns = (dst.guns || 0) + sumG;
-  dst.cannons = (dst.cannons || 0) + sumC;
-  dst.gold += army.carGold || 0;
-  dst.rice += army.carRice || 0;
-  if (army.owner === "織田") {
-    appendLog(state, `🏯 ${army.units[0]?.leader || "織田"}隊（兵${tot}名）が${dst.castle || dst.name}へ入城しました。`);
+  battle.paused = false;
+  let safety = 0;
+  while (!battle.battleEnded && safety < 50) {
+    stepKessenTick(state, battle);
+    safety += 1;
   }
 }
 
-function handleCastleCaptured(state, army, dst) {
-  const oldOwner = dst.owner;
-  const oldDaimyo = dst.daimyo;
-  const defeatedOfficers = dst.officers.filter((o) => getOffStat(state, o).alive);
-
-  const survTroops = getArmyTotalSoldiers(army);
-  let survH = 0, survG = 0, survC = 0;
-  for (const u of army.units) {
-    survH += u.horses || 0;
-    survG += u.guns || 0;
-    survC += u.cannons || 0;
+function checkKessenEnd(battle) {
+  if (battle.battleEnded) return true;
+  const pGen = battle.playerUnits.find((u) => u.is_general);
+  if (!pGen || !pGen.alive || !battle.playerUnits.some((u) => u.alive)) {
+    battle.endReason = "我が軍の本陣が壊滅し、決戦は敗北に終わりました…";
+    finishKessen(battle, false);
+    return true;
   }
-
-  dst.owner = army.owner;
-  dst.daimyo = state.daimyoStats[army.owner]?.名前 || army.daimyo;
-  dst.ash = Math.max(50, survTroops);
-  dst.horses = (dst.horses || 0) + survH;
-  dst.guns = (dst.guns || 0) + survG;
-  dst.cannons = (dst.cannons || 0) + survC;
-  dst.gold += army.carGold || 0;
-  dst.rice += army.carRice || 0;
-  dst.defense = Math.max(60, dst.defense);
-  dst.control = 35;
-
-  const validLeaders = (army.marchingLeaders || []).filter((l) => getOffStat(state, l).alive);
-  dst.officers = validLeaders.length > 0 ? [...validLeaders] : [dst.daimyo];
-  dst.lord = dst.officers[0];
-
-  const remainingLands = Object.values(state.provinces).filter((p) => p.owner === oldOwner);
-  const hired = [];
-  if (remainingLands.length > 0) {
-    remainingLands.sort((a, b) => getTotalSoldiers(b) + b.kokudaka - (getTotalSoldiers(a) + a.kokudaka));
-    const retreatDest = remainingLands[0];
-    for (const off of defeatedOfficers) {
-      if (!retreatDest.officers.includes(off)) {
-        if (off === oldDaimyo) retreatDest.officers.unshift(off);
-        else retreatDest.officers.push(off);
-      }
-    }
-  } else {
-    const hireProb = army.owner === "織田" ? Math.min(0.9, 0.58 + getCurrentRankData(state).dip_bonus) : 0.65;
-    for (const off of defeatedOfficers) {
-      if (off === oldDaimyo) {
-        dst.ronin.push(off);
-      } else if (Math.random() < hireProb) {
-        dst.officers.push(off);
-        hired.push(off);
-      } else {
-        dst.ronin.push(off);
-      }
-    }
-    pushTicker(state, "💀", `${oldOwner}家は${army.owner}家により滅亡`);
+  const eGen = battle.enemyUnits.find((u) => u.is_general);
+  if (!eGen || !eGen.alive || !battle.enemyUnits.some((u) => u.alive)) {
+    battle.endReason = `敵総大将【${eGen.leader}】を撃破！我が軍の大勝利です！`;
+    finishKessen(battle, true);
+    return true;
   }
-
-  if (army.owner === "織田") {
-    addDaimyoExp(state, "織田", 85);
-    for (const l of dst.officers) addOfficerMerit(state, l, 70);
-    state.selectedPid = army.dstPid;
-    checkAutoCourtPromotion(state);
-
-    // 威風判定
-    const ifuTxt = triggerIfuShockwave(state, army.dstPid, army.initialTroops || survTroops);
-    const msg =
-      `🏆【落城平定】${dst.castle || dst.name}（${dst.name}）を攻略！` +
-      (hired.length > 0 ? `（仕官:${hired.join("・")}）` : "") +
-      (ifuTxt ? ` ${ifuTxt}` : "");
-    appendLog(state, msg);
-    pushTicker(state, "🏆", `織田家が${dst.castle || dst.name}を攻略！`);
-  } else {
-    addDaimyoExp(state, army.owner, 65);
-    const msg = `⚔【諸国動乱】${army.owner}軍が【${dst.castle || dst.name}】を攻略しました！`;
-    appendLog(state, msg);
-    pushTicker(state, "⚔", `${army.owner}家が${dst.castle || dst.name}を攻略`);
+  if (battle.warGauge >= 100) {
+    battle.endReason = "戦況ゲージが100%に到達！敵軍は戦意を喪失し総崩れとなりました！";
+    finishKessen(battle, true);
+    return true;
   }
+  if (battle.warGauge <= 0) {
+    battle.endReason = "戦況ゲージが尽き、我が軍は総崩れとなりました…";
+    finishKessen(battle, false);
+    return true;
+  }
+  return false;
 }
 
+function finishKessen(battle, victory) {
+  if (battle.battleEnded) return;
+  battle.battleEnded = true;
+  battle.paused = true;
+  battle.victory = victory;
+}
+
+// ------------------------------------------------------------
+// 厳格化した「威風（弱・中・強）」発動処理
+// ------------------------------------------------------------
 function triggerIfuShockwave(state, centerPid, totalTroops) {
   const tenkaLv = getPolicyLv(state, "tenkafubu");
   const effTroops = totalTroops + tenkaLv * 400;
@@ -2038,7 +2473,9 @@ function triggerIfuShockwave(state, centerPid, totalTroops) {
     .map((id) => ({ id, p: state.provinces[id] }))
     .filter(({ p }) => p.owner !== "織田" && !state.alliances.includes(p.owner));
 
-  let flippedName = null;
+  const effects = [];
+  let flippedCount = 0;
+
   for (const { p } of adjEnemies) {
     const loyalDrop = tier === "強" ? 24 : tier === "中" ? 16 : 10;
     const defDrop = tier === "強" ? 60 : tier === "中" ? 35 : 20;
@@ -2046,12 +2483,12 @@ function triggerIfuShockwave(state, centerPid, totalTroops) {
     p.defense = Math.max(0, p.defense - defDrop);
 
     const ownerLandsCount = Object.values(state.provinces).filter((v) => v.owner === p.owner).length;
-    if (
+    const canFlip =
       tier === "強" &&
-      !flippedName &&
-      (ownerLandsCount === 1 || (p.loyalty <= 35 && getTotalSoldiers(p) < 700)) &&
-      Math.random() < 0.25
-    ) {
+      flippedCount < 1 &&
+      (ownerLandsCount === 1 || (p.loyalty <= 35 && getTotalSoldiers(p) < 700));
+
+    if (canFlip && Math.random() < 0.25) {
       const oldOwner = p.owner;
       const oldOffs = [...p.officers];
       p.owner = "織田";
@@ -2068,204 +2505,214 @@ function triggerIfuShockwave(state, centerPid, totalTroops) {
         p.officers = oldOffs.length > 0 ? oldOffs : ["織田城代"];
         p.lord = p.officers[0];
       }
-      flippedName = p.castle || p.name;
+      flippedCount += 1;
+      effects.push(`★【威風開城！】孤立した${p.castle || p.name}(${p.name})が威風に屈し開城！`);
+      pushTicker(state, "🌪", `威風・${tier}により${p.castle || p.name}が開城！`);
+    } else {
+      effects.push(`・${p.castle || p.name}: 動揺（民忠-${loyalDrop}・城壁-${defDrop}）`);
     }
   }
 
-  pushTicker(state, "🌪", `${centerP.castle || centerP.name}にて【威風・${tier}】発生！(威信+${prestigeGain})`);
-  return flippedName
-    ? `🌪【威風・${tier}】発生！孤立した${flippedName}が開城！`
-    : `🌪【威風・${tier}】発生！(威信+${prestigeGain})`;
+  pushTicker(state, "🌪", `${centerP.castle || centerP.name}にて【威風・${tier}】発生！`);
+  const summary =
+    `\n\n🌪【威風・${tier} 発生！】（動員兵数:${totalTroops.toLocaleString()}名 / 威信+${prestigeGain}）\n` +
+    (effects.length > 0 ? effects.join("\n") : "織田家の武威が近隣諸国を震え上がらせました！");
+  appendLog(state, `🌪【威風・${tier}】${centerP.castle || centerP.name}にて発生！（威信+${prestigeGain}）`);
+  return summary;
 }
 
 // ------------------------------------------------------------
-// 他大名AIの富国強兵（箱庭建設・装備生産・軍団出陣）
+// 戦後処理
 // ------------------------------------------------------------
-function runAiStrategicPulse(state) {
-  const odaLandsCount = Object.values(state.provinces).filter((p) => p.owner === "織田").length;
-  const yearsElapsed = Math.max(0, state.year - 1551);
-  const midgameScale = 1.0 + yearsElapsed * 0.3 + Math.max(0, odaLandsCount - 1) * 0.25;
-  const warlikeFactions = ["武田", "長尾", "北条", "今川", "本願寺", "斎藤", "足利", "朝倉", "長野"];
+export function applyBattleOutcomeToWorld(state, battle) {
+  const sa = battle.playerUnits
+    .filter((u) => u.alive && u.type === "足軽")
+    .reduce((a, u) => a + u.count, 0);
+  const sc = battle.playerUnits
+    .filter((u) => u.alive && u.type === "騎馬")
+    .reduce((a, u) => a + u.count, 0);
+  const sg = battle.playerUnits
+    .filter((u) => u.alive && u.type === "鉄砲")
+    .reduce((a, u) => a + u.count, 0);
+  const sd = battle.playerUnits
+    .filter((u) => u.alive && u.type === "鉄騎")
+    .reduce((a, u) => a + u.count, 0);
 
-  const factions = shuffleArray([
-    "本願寺",
-    "斎藤",
-    "武田",
-    "長尾",
-    "北条",
-    "今川",
-    "松平",
-    "朝倉",
-    "浅井",
-    "北畠",
-    "足利",
-    "畠山",
-    "百地",
-    "長野",
-    "商人",
-  ]);
+  const ea = battle.enemyUnits
+    .filter((u) => u.alive && u.type === "足軽")
+    .reduce((a, u) => a + u.count, 0);
+  const ec = battle.enemyUnits
+    .filter((u) => u.alive && u.type === "騎馬")
+    .reduce((a, u) => a + u.count, 0);
+  const eg = battle.enemyUnits
+    .filter((u) => u.alive && u.type === "鉄砲")
+    .reduce((a, u) => a + u.count, 0);
+  const ed = battle.enemyUnits
+    .filter((u) => u.alive && u.type === "鉄騎")
+    .reduce((a, u) => a + u.count, 0);
 
-  for (const fac of factions) {
-    const facPids = Object.keys(state.provinces)
-      .map(Number)
-      .filter((pid) => state.provinces[pid].owner === fac);
-    if (facPids.length === 0) continue;
+  const src = state.provinces[battle.srcPid];
+  const dst = state.provinces[battle.dstPid];
 
-    for (const pid of facPids) {
-      const p = state.provinces[pid];
-
-      // 浪人登用
-      if (p.ronin.length > 0 && p.gold >= 150) {
-        p.officers.push(p.ronin.shift());
-        p.gold -= 120;
+  if (battle.isPlayerDefender) {
+    const ctx = battle.defenseContext;
+    if (battle.victory) {
+      dst.ash = sa + ctx.resAsh;
+      dst.cav = sc + ctx.resCav;
+      dst.gun = sg + ctx.resGun;
+      dst.drg = sd + ctx.resDrg;
+      src.ash += ea;
+      src.cav += ec;
+      src.gun += eg;
+      src.drg += ed;
+      addDaimyoExp(state, "織田", 80);
+      for (const u of battle.playerUnits) {
+        if (u.alive) addOfficerMerit(state, u.leader, 55);
       }
-
-      // 天守増築＆城壁修復
-      const tier = getCastleKeepTier(p);
-      if (p.defense < p.max_def && p.gold >= 120) {
-        p.gold -= 70;
-        p.defense = Math.min(p.max_def, p.defense + 45);
-      } else if (tier.tier < 4 && p.gold >= tier.upgCost + 250 && Math.random() < 0.35) {
-        p.gold -= tier.upgCost;
-        p.max_def = Math.max(p.max_def, tier.nextDef + 40);
-        p.defense = Math.max(p.defense, tier.nextDef);
+      const ifuTxt = triggerIfuShockwave(state, battle.dstPid, battle.initialTotalTroops || 1500);
+      const rep = `★【防衛大勝利】${dst.castle || dst.name}にて${ctx.fac}軍を撃退！` + ifuTxt;
+      appendLog(state, `★【防衛勝利】${dst.castle || dst.name}にて${ctx.fac}軍を撃退！`);
+      pushTicker(state, "🛡", `${dst.castle || dst.name}防衛戦に勝利！`);
+      return { report: rep };
+    } else {
+      const myOther = Object.keys(state.provinces)
+        .map(Number)
+        .filter((pid) => state.provinces[pid].owner === "織田" && pid !== battle.dstPid);
+      if (myOther.length > 0) {
+        const refuge = state.provinces[myOther[0]];
+        for (const o of dst.officers) {
+          if (getOffStat(state, o).alive && !refuge.officers.includes(o)) {
+            refuge.officers.push(o);
+          }
+        }
       }
+      dst.owner = ctx.fac;
+      dst.daimyo = src.daimyo;
+      dst.officers = src.officers.length > 0 ? [src.officers[0]] : [src.daimyo];
+      dst.lord = dst.officers[0];
+      dst.ash = Math.max(80, ea);
+      dst.cav = ec;
+      dst.gun = eg;
+      dst.drg = ed;
+      dst.defense = 70;
+      const rep = `【落城悲報】${dst.castle || dst.name} は ${ctx.fac}軍の攻勢に陥落（家臣団は他領へ撤退）…`;
+      appendLog(state, rep);
+      pushTicker(state, "⚠", `${dst.castle || dst.name}が${ctx.fac}軍に陥落`);
+      return { report: rep };
+    }
+  }
 
-      // 箱庭城下町の建設・LvUP（水田・町並・鍛冶屋・牧場・兵舎）
-      if (p.gold >= 320 && Math.random() < 0.55) {
-        const unlockedIndices = UNLOCK_ORDER.slice(0, getCastleKeepTier(p).slots);
-        const emptyIdx = unlockedIndices.find((i) => !p.townGrid[i]);
-        if (emptyIdx !== undefined) {
-          const bPick =
-            fac === "武田"
-              ? randChoice(["ranch", "paddy", "barracks"])
-              : fac === "本願寺" || fac === "商人"
-              ? randChoice(["smith", "town", "nanban"])
-              : randChoice(["paddy", "town", "smith", "ranch", "barracks"]);
-          p.gold -= 260;
-          p.townGrid[emptyIdx] = { type: bPick, lv: 1 };
+  const mLeaders = (battle.marchingLeaders || []).filter((l) => getOffStat(state, l).alive);
+  if (battle.victory) {
+    const oldOwner = dst.owner;
+    const oldDaimyo = dst.daimyo;
+    const defeatedOfficers = dst.officers.filter((o) => getOffStat(state, o).alive);
+
+    dst.owner = "織田";
+    dst.daimyo = state.daimyoStats["織田"].名前;
+    dst.ash = sa;
+    dst.cav = sc;
+    dst.gun = sg;
+    dst.drg = sd;
+    dst.gold += battle.carGold;
+    dst.rice += battle.carRice;
+    dst.tr = src.tr;
+    dst.ar = src.ar;
+    dst.defense = Math.max(50, dst.defense);
+    dst.control = 30;
+    dst.officers = mLeaders.length > 0 ? [...mLeaders] : ["織田城代"];
+    dst.lord = dst.officers[0];
+
+    for (const l of dst.officers) addOfficerMerit(state, l, 65);
+
+    const remainingLands = Object.values(state.provinces).filter((p) => p.owner === oldOwner);
+    const hired = [];
+    const escaped = [];
+    const retreated = [];
+
+    if (remainingLands.length > 0) {
+      remainingLands.sort((a, b) => getTotalSoldiers(b) + b.kokudaka - (getTotalSoldiers(a) + a.kokudaka));
+      const retreatDest = remainingLands[0];
+      for (const off of defeatedOfficers) {
+        if (off === oldDaimyo) {
+          if (!retreatDest.officers.includes(off)) retreatDest.officers.unshift(off);
         } else {
-          const upgIdx = unlockedIndices.find((i) => p.townGrid[i] && p.townGrid[i].lv < 3);
-          if (upgIdx !== undefined) {
-            p.gold -= 320;
-            p.townGrid[upgIdx].lv += 1;
-          }
+          if (!retreatDest.officers.includes(off)) retreatDest.officers.push(off);
         }
+        retreated.push(off);
       }
-
-      // 兵糧自動買付（兵糧不足防止）
-      const totS = getTotalSoldiers(p);
-      const desiredRice = Math.max(2400, Math.floor(totS * 1.5));
-      if (p.rice < desiredRice && p.gold >= 220) {
-        const spend = Math.min(Math.floor(p.gold * 0.4), Math.ceil((desiredRice - p.rice) * 0.85));
-        if (spend >= 80) {
-          p.gold -= spend;
-          p.rice += Math.floor(spend / Math.max(0.75, state.riceRate));
+    } else {
+      const hireProb = Math.min(
+        0.92,
+        0.58 + src.culture / 500.0 + getCurrentRankData(state).dip_bonus
+      );
+      for (const off of defeatedOfficers) {
+        if (off === oldDaimyo) {
+          dst.ronin.push(off);
+          escaped.push(`${off}(旧当主・下野)`);
+        } else if (Math.random() < hireProb) {
+          dst.officers.push(off);
+          hired.push(off);
+        } else {
+          dst.ronin.push(off);
+          escaped.push(off);
         }
-      }
-
-      // 兵士募集＆訓練・武装
-      const maxArmy = Math.max(Math.floor(4200 * midgameScale), Math.floor(p.pop * 0.1));
-      if (p.gold >= 180 && p.rice >= 900 && totS < maxArmy) {
-        const spend = Math.min(260, Math.floor(p.gold * 0.3));
-        p.gold -= spend;
-        p.rice = Math.max(0, p.rice - Math.floor(spend * 0.35));
-        const add = Math.floor(spend * 1.35 * midgameScale);
-        p.ash += add;
-        p.horses = (p.horses || 0) + Math.floor(add * 0.35);
-        p.guns = (p.guns || 0) + Math.floor(add * 0.35);
-        if (Math.random() < 0.35) p.cannons = (p.cannons || 0) + 4;
-        p.tr = Math.min(100, p.tr + 5);
-        p.ar = Math.min(100, p.ar + 5);
       }
     }
 
-    // すでにこの大名の軍団が進軍中なら二重出陣しない
-    if (state.armies.some((a) => a.owner === fac)) continue;
-
-    // 隣接国への進軍判断（全国マップ上に実際にAI軍団コマを出陣させる）
-    const isWarlike = warlikeFactions.includes(fac);
-    const antiOdaCoalition = odaLandsCount >= 4;
-
-    for (const bPid of facPids) {
-      const base = state.provinces[bPid];
-      const totBase = getTotalSoldiers(base);
-      if (totBase < 1300 || base.rice < 1200 || base.officers.length < 2) continue;
-
-      const sendTroops = Math.floor(totBase * 0.68);
-      for (const adjPid of base.adj) {
-        const target = state.provinces[adjPid];
-        if (target.owner === fac) continue;
-        if (state.alliances.includes(fac) && target.owner === "織田") continue;
-
-        const defTroops = Math.max(300, getTotalSoldiers(target) + (target.defense || 0) * 1.5);
-        const ratio = sendTroops / defTroops;
-        const reqRatio = antiOdaCoalition && target.owner === "織田" ? 0.65 : isWarlike ? 0.78 : 0.95;
-
-        if (ratio >= reqRatio && Math.random() < 0.38) {
-          const leader1 = base.officers[base.officers.length - 1];
-          base.officers = base.officers.filter((o) => o !== leader1);
-          base.ash -= sendTroops;
-          const sendRice = Math.min(base.rice - 400, Math.floor(sendTroops * 0.9));
-          base.rice -= sendRice;
-
-          const u1Count = Math.floor(sendTroops * 0.55);
-          const u2Count = sendTroops - u1Count;
-          const u2Class =
-            fac === "武田"
-              ? "騎馬隊"
-              : fac === "本願寺" || fac === "商人"
-              ? "鉄砲隊"
-              : (base.cannons || 0) >= 10
-              ? "大筒隊"
-              : "足軽隊";
-
-          const aiArmy = {
-            id: state.nextArmyId++,
-            owner: fac,
-            daimyo: base.daimyo,
-            srcPid: bPid,
-            dstPid: adjPid,
-            progress: 0.04,
-            speedPerDay: getUnitClassMeta(u2Class).speed,
-            units: [
-              { leader: leader1, unitClass: "足軽隊", count: u1Count, maxCount: u1Count, gauge: 30 },
-              {
-                leader: base.officers[0] || base.daimyo,
-                unitClass: u2Class,
-                count: u2Count,
-                maxCount: u2Count,
-                gauge: 30,
-              },
-            ],
-            marchingLeaders: [leader1],
-            initialTroops: sendTroops,
-            carGold: 150,
-            carRice: sendRice,
-            tr: base.tr,
-            ar: base.ar,
-            status: "marching",
-            combatTargetId: null,
-          };
-          state.armies.push(aiArmy);
-          if (target.owner === "織田") {
-            const warn = `🚨【敵軍侵攻！】${fac}軍（${leader1}隊 ${sendTroops}名）が【${target.castle || target.name}】へ進軍開始！`;
-            appendLog(state, warn);
-            pushTicker(state, "🚨", `${fac}軍が${target.castle || target.name}へ進軍中！`);
-          }
-          break;
-        }
-      }
-      if (state.armies.some((a) => a.owner === fac)) break;
+    let msg = `【落城・領国平定】 ${dst.castle || dst.name}（${dst.name}）を攻略しました！\n`;
+    pushTicker(state, "⚔", `織田家が${dst.castle || dst.name}を攻略！`);
+    if (remainingLands.length > 0) {
+      msg += `▶ 主家【${oldOwner}家】存続のため、敵家臣団は残存領国(${remainingLands[0].name})へ撤退：\n  撤退武将(${retreated.length}名): ${retreated.join("、")}\n`;
+    } else {
+      msg += `★★ 【${oldOwner}家（${oldDaimyo}）】は完全に滅亡しました！ ★★\n`;
+      pushTicker(state, "💀", `${oldOwner}家は織田家により滅亡`);
+      if (hired.length > 0) msg += `★降伏・仕官武将: ${hired.join(", ")}\n`;
+      if (escaped.length > 0) msg += `※下野・浪人武将: ${escaped.join(", ")}\n`;
     }
+
+    msg += triggerIfuShockwave(state, battle.dstPid, battle.initialTotalTroops || 1500);
+
+    addDaimyoExp(state, "織田", 80);
+    state.selectedPid = battle.dstPid;
+    const promo = checkAutoCourtPromotion(state);
+    if (promo) msg += `\n${promo}`;
+    appendLog(
+      state,
+      `${dst.castle || dst.name}を攻略！${
+        remainingLands.length > 0
+          ? `敵将は${remainingLands[0].name}へ撤退`
+          : hired.length
+          ? `仕官:${hired.join("・")}`
+          : ""
+      }`
+    );
+    return { postTitle: "戦後論功行賞・威風報告", postMsg: msg };
+  } else {
+    for (const lName of mLeaders) {
+      if (!src.officers.includes(lName)) src.officers.push(lName);
+    }
+    src.ash += sa;
+    src.cav += sc;
+    src.gun += sg;
+    src.drg += sd;
+    src.gold += battle.carGold;
+    src.rice += battle.carRice;
+    dst.ash = Math.max(30, ea);
+    dst.cav = ec;
+    dst.gun = eg;
+    dst.drg = ed;
+    appendLog(state, `${dst.castle || dst.name}攻城戦は敗退に終わりました。`);
+    return { postTitle: null, postMsg: null };
   }
 }
 
 // ------------------------------------------------------------
-// 月末決済（年2回収穫＋箱庭城下町の軍馬/鉄砲/大筒生産＋自主内政）
+// 月次進行（年2回収穫＋箱庭城下町の4兵種自動増員＋全23勢力AI富国強兵）
 // ------------------------------------------------------------
-function settleMonthEnd(state) {
-  const reports = [];
+export function beginNextTurn(state) {
+  ensureShinseiFields(state);
+  const monthlyReports = [];
   state.merchantPresent = Math.random() < 0.72;
   state.riceRate = Number(randUniform(0.7, 1.55).toFixed(2));
 
@@ -2280,11 +2727,18 @@ function settleMonthEnd(state) {
     if (!p.owner) continue;
     const tOut = calcTownGridOutput(state, p);
 
-    // 箱庭城下町の月次生産（軍馬・鉄砲・大筒・自動募兵・訓練/武装・民忠/文化）
-    p.horses = (p.horses || 0) + tOut.horsesPerMonth;
-    p.guns = (p.guns || 0) + tOut.gunsPerMonth;
-    p.cannons = (p.cannons || 0) + tOut.cannonsPerMonth;
-    p.ash += tOut.autoRecruitPerMonth;
+    if (
+      (p.culture >= 75 || (p.owner === "織田" && state.courtRankIdx >= 3)) &&
+      p.loyalty < 95
+    ) {
+      p.loyalty = Math.min(100, p.loyalty + 1);
+    }
+
+    // 箱庭城下町の月次生産（足軽・騎馬・鉄砲・鉄騎の自動補充＆訓練・武装・文化）
+    p.ash += tOut.autoAsh;
+    p.cav += tOut.autoCav;
+    p.gun += tOut.autoGun;
+    p.drg += tOut.autoDrg;
     p.tr = Math.min(100, p.tr + tOut.trainBonus + (p.owner === "織田" ? heinoLv * 2 : 0));
     p.ar = Math.min(100, p.ar + tOut.armsBonus + (p.owner === "織田" ? heinoLv * 2 : 0));
     p.loyalty = Math.min(100, p.loyalty + tOut.loyaltyBonus);
@@ -2328,12 +2782,22 @@ function settleMonthEnd(state) {
     if (state.month === 6) {
       const summerH = calcHarvestForProvince(state, p, 1.35);
       p.rice += summerH;
-      if (p.owner === "織田") reports.push(`🌾【麦秋】${p.castle || p.name}: 夏年貢 +${summerH}石`);
+      if (p.owner === "織田") monthlyReports.push(`🌾【麦秋収】${p.castle || p.name}: 夏年貢米 +${summerH}石`);
+      if (Math.random() < 0.28) {
+        let fd = Math.max(0, Math.floor((100 - p.flood) * 1.5));
+        if (p.owner === "織田" && kangaiLv > 0) fd = Math.floor(fd * Math.max(0.3, 1.0 - kangaiLv * 0.25));
+        if (fd > 20) {
+          p.kokudaka = Math.max(100, p.kokudaka - fd);
+          p.pop = Math.max(12000, p.pop - fd * 30);
+          if (p.owner === "織田") monthlyReports.push(`※梅雨水害！【${p.name}】石高 -${fd}`);
+        }
+      }
     }
+
     if (state.month === 9) {
-      const autumnH = calcHarvestForProvince(state, p, 3.1);
-      p.rice += autumnH;
-      if (p.owner === "織田") reports.push(`🌾【秋大収】${p.castle || p.name}: 年貢 +${autumnH}石`);
+      const harvest = calcHarvestForProvince(state, p, 3.1);
+      p.rice += harvest;
+      if (p.owner === "織田") monthlyReports.push(`🌾【秋大収】${p.castle || p.name}: 年貢米 +${harvest}石`);
     }
 
     const eat = calcMonthlyRiceEatForProvince(p);
@@ -2349,9 +2813,325 @@ function settleMonthEnd(state) {
     }
   }
 
-  checkAutoCourtPromotion(state);
+  const aiFactions = shuffleArray([
+    "本願寺",
+    "斎藤",
+    "武田",
+    "長尾",
+    "北条",
+    "今川",
+    "松平",
+    "朝倉",
+    "浅井",
+    "北畠",
+    "足利",
+    "畠山",
+    "百地",
+    "長野",
+    "商人",
+    "神保",
+    "姉小路",
+    "雑賀",
+    "筒井",
+    "若狭武田",
+    "里見",
+    "佐竹",
+  ]);
 
-  state.day = 1;
+  return continueAiTurnLoop(state, aiFactions, [], monthlyReports);
+}
+
+export function continueAiTurnLoop(state, remainingFactions, aiReports, monthlyReports) {
+  const odaLandsCount = Object.values(state.provinces).filter((p) => p.owner === "織田").length;
+  const yearsElapsed = Math.max(0, state.year - 1551);
+  const midgameScale = 1.0 + yearsElapsed * 0.28 + Math.max(0, odaLandsCount - 1) * 0.22;
+  const warlikeFactions = ["武田", "長尾", "北条", "今川", "本願寺", "斎藤", "足利", "朝倉", "長野", "里見", "佐竹", "雑賀"];
+
+  while (remainingFactions.length > 0) {
+    const fac = remainingFactions.shift();
+    const facPids = Object.keys(state.provinces)
+      .map(Number)
+      .filter((pid) => state.provinces[pid].owner === fac);
+    if (facPids.length === 0) continue;
+
+    for (const pid of facPids) {
+      const p = state.provinces[pid];
+
+      if (p.ronin.length > 0 && p.gold >= 150) {
+        p.officers.push(p.ronin.shift());
+        p.gold -= 120;
+      }
+      if (p.defense < p.max_def && p.gold >= 120) {
+        p.gold -= 80;
+        p.defense = Math.min(p.max_def, p.defense + 60);
+      }
+
+      // 箱庭城下町の建設＆天守増築
+      const tier = getCastleKeepTier(p);
+      if (tier.tier < 4 && p.gold >= tier.upgCost + 250 && Math.random() < 0.35) {
+        p.gold -= tier.upgCost;
+        p.max_def = Math.max(p.max_def, tier.nextDef + 40);
+        p.defense = Math.max(p.defense, tier.nextDef);
+      } else if (p.gold >= 320 && Math.random() < 0.5) {
+        const unlocked = UNLOCK_ORDER.slice(0, getCastleKeepTier(p).slots);
+        const emptyIdx = unlocked.find((i) => !p.townGrid[i]);
+        if (emptyIdx !== undefined) {
+          p.gold -= 260;
+          p.townGrid[emptyIdx] = { type: randChoice(["paddy", "town", "smith", "ranch", "barracks"]), lv: 1 };
+        }
+      }
+
+      // 富国投資
+      const [, bestPol] = getBestPolOfficer(state, p);
+      const polMult = (bestPol / 82.0) * (1.0 + yearsElapsed * 0.08);
+      if (p.gold >= 180) {
+        const invest = Math.min(250, Math.floor(p.gold * 0.25));
+        if (invest >= 80) {
+          p.gold -= invest;
+          p.kokudaka = Math.min(getMaxKokudaka(p), p.kokudaka + Math.max(12, Math.floor((invest / 5.0) * polMult)));
+          p.town = Math.min(getMaxTown(p), p.town + Math.max(12, Math.floor((invest / 5.0) * polMult)));
+          p.culture = Math.min(getMaxCulture(p), p.culture + 2);
+          p.loyalty = Math.min(100, p.loyalty + 2);
+        }
+      }
+
+      // 兵糧自動買付（兵糧0防止）
+      const totCurS = getTotalSoldiers(p);
+      const desiredRice = Math.max(2500, Math.floor(totCurS * 1.6));
+      if (p.rice < desiredRice && p.gold >= 220) {
+        const spendGold = Math.min(Math.floor(p.gold * 0.45), Math.ceil((desiredRice - p.rice) * 0.9));
+        if (spendGold >= 80) {
+          const boughtRice = Math.floor(spendGold / Math.max(0.75, state.riceRate));
+          p.gold -= spendGold;
+          p.rice += boughtRice;
+        }
+      }
+
+      // 強兵（4兵種バランス徴兵）
+      const popRatio = 0.095 + yearsElapsed * 0.015 + Math.max(0, odaLandsCount - 1) * 0.012;
+      const maxAiArmy = Math.max(Math.floor(4000 * midgameScale), Math.floor(p.pop * popRatio));
+      if (p.gold >= 160 && p.rice >= Math.max(900, Math.floor(totCurS * 0.8)) && totCurS < maxAiArmy) {
+        const recGold = Math.min(300, Math.floor(p.gold * 0.32));
+        p.gold -= recGold;
+        p.rice = Math.max(0, p.rice - Math.floor(recGold * 0.35));
+        const offMult = (1.0 + p.officers.length * 0.05) * midgameScale * (recGold / 140.0);
+        const addAsh = Math.floor(105 * offMult);
+        const addCav = Math.floor((fac === "武田" || fac === "里見" ? 85 : 42) * offMult);
+        const addGun = Math.floor((fac === "本願寺" || fac === "雑賀" || fac === "商人" ? 90 : 42) * offMult);
+        const addDrg = Math.floor(32 * midgameScale);
+        p.ash += addAsh;
+        p.cav += addCav;
+        p.gun += addGun;
+        p.drg += addDrg;
+        p.pop = Math.max(15000, p.pop - Math.floor((addAsh + addCav + addGun + addDrg) / 3));
+        p.tr = Math.min(100, p.tr + 8);
+        p.ar = Math.min(100, p.ar + 8);
+        addDaimyoExp(state, fac, 35);
+      }
+    }
+
+    if (facPids.length >= 2) {
+      for (const pid of facPids) {
+        const p = state.provinces[pid];
+        const enemyAdjs = p.adj.filter((a) => state.provinces[a].owner !== fac);
+        const allyFrontAdjs = p.adj.filter(
+          (a) =>
+            state.provinces[a].owner === fac &&
+            state.provinces[a].adj.some((na) => state.provinces[na].owner !== fac)
+        );
+        if (
+          (enemyAdjs.length === 0 || getTotalSoldiers(p) >= 1400) &&
+          allyFrontAdjs.length > 0 &&
+          getTotalSoldiers(p) >= 650
+        ) {
+          allyFrontAdjs.sort(
+            (a, b) => getTotalSoldiers(state.provinces[a]) - getTotalSoldiers(state.provinces[b])
+          );
+          const dstFront = state.provinces[allyFrontAdjs[0]];
+          if (getTotalSoldiers(dstFront) < 16000) {
+            const sa = Math.floor(p.ash * 0.55),
+              sc = Math.floor(p.cav * 0.55),
+              sg = Math.floor(p.gun * 0.55),
+              sd = Math.floor(p.drg * 0.55),
+              sr = Math.floor(p.rice * 0.55);
+            p.ash -= sa;
+            p.cav -= sc;
+            p.gun -= sg;
+            p.drg -= sd;
+            p.rice -= sr;
+            dstFront.ash += sa;
+            dstFront.cav += sc;
+            dstFront.gun += sg;
+            dstFront.drg += sd;
+            dstFront.rice += sr;
+          }
+        }
+      }
+    }
+
+    let bestPlan = null;
+    const isWarlike = warlikeFactions.includes(fac);
+    const antiOdaCoalition = odaLandsCount >= 5;
+
+    for (const bPid of facPids) {
+      const base = state.provinces[bPid];
+      const totBase = getTotalSoldiers(base);
+      const reserveNeeded =
+        base.adj.filter((a) => state.provinces[a].owner !== fac).length >= 2 ? 240 : 160;
+      if (totBase <= reserveNeeded + 320) continue;
+      const availRatio = Math.min(0.84, (totBase - reserveNeeded) / totBase);
+      const atkA = Math.floor(base.ash * availRatio),
+        atkC = Math.floor(base.cav * availRatio),
+        atkG = Math.floor(base.gun * availRatio),
+        atkD = Math.floor(base.drg * availRatio);
+      const totAtk = atkA + atkC + atkG + atkD;
+      if (totAtk < 380 || base.rice < Math.floor(totAtk * 0.7)) continue;
+
+      const attLead = state.daimyoStats[fac]?.統率 ?? 85;
+      const atkPwr = calcEffectivePower(atkA, atkC, atkG, atkD, base.tr, base.ar, attLead);
+
+      for (const adjPid of base.adj) {
+        const target = state.provinces[adjPid];
+        if (
+          target.owner === fac ||
+          (state.alliances.includes(fac) && target.owner === "織田")
+        ) {
+          continue;
+        }
+        const defLead = state.daimyoStats[target.owner]?.統率 ?? 80;
+        const defPwr = calcEffectivePower(
+          target.ash,
+          target.cav,
+          target.gun,
+          target.drg,
+          target.tr,
+          target.ar,
+          defLead,
+          Math.floor(target.defense * 0.5),
+          Math.floor(target.fort * 0.45)
+        );
+        const winRatio = atkPwr / Math.max(100.0, defPwr);
+        const minRatioNeeded = isWarlike ? 0.65 : 0.78;
+        if (
+          winRatio >= minRatioNeeded ||
+          (totAtk >= 1200 && winRatio >= 0.52) ||
+          (antiOdaCoalition && target.owner === "織田" && totAtk >= 1000 && winRatio >= 0.48)
+        ) {
+          const coalitionBoost =
+            antiOdaCoalition && target.owner === "織田" ? 1.55 : target.owner === "織田" ? 1.25 : 1.0;
+          const score = winRatio * coalitionBoost;
+          if (!bestPlan || score > bestPlan.score) {
+            bestPlan = {
+              bPid,
+              tPid: adjPid,
+              score,
+              a: atkA,
+              c: atkC,
+              g: atkG,
+              d: atkD,
+              tot: totAtk,
+              atkPwr,
+              defPwr,
+            };
+          }
+        }
+      }
+    }
+
+    if (bestPlan) {
+      const base = state.provinces[bestPlan.bPid];
+      const target = state.provinces[bestPlan.tPid];
+      const { a: atkA, c: atkC, g: atkG, d: atkD, tot: totAtk } = bestPlan;
+      base.ash -= atkA;
+      base.cav -= atkC;
+      base.gun -= atkG;
+      base.drg -= atkD;
+      base.rice = Math.max(0, base.rice - Math.floor(totAtk * 0.75));
+
+      if (target.owner === "織田" && getTotalSoldiers(target) > 0) {
+        return {
+          status: "DEFENSE_REQUIRED",
+          defenseEvent: {
+            basePid: bestPlan.bPid,
+            targetPid: bestPlan.tPid,
+            fac,
+            aiTroops: { ash: atkA, cav: atkC, gun: atkG, drg: atkD },
+            remainingFactions,
+            aiReports,
+            monthlyReports,
+          },
+        };
+      }
+
+      const totDef = getTotalSoldiers(target);
+      const { atkPwr, defPwr } = bestPlan;
+      const attLoss = Math.min(
+        totAtk,
+        Math.floor((defPwr / (atkPwr + defPwr + 1)) * totAtk * 0.45 + 15)
+      );
+      const defLoss = Math.min(
+        totDef,
+        Math.floor((atkPwr / (atkPwr + defPwr + 1)) * totDef * 0.82 + 30)
+      );
+      target.defense = Math.max(0, target.defense - randInt(25, 50));
+      const rD = defLoss / (totDef + 0.001);
+      target.ash = Math.max(0, target.ash - Math.floor(target.ash * rD));
+      target.cav = Math.max(0, target.cav - Math.floor(target.cav * rD));
+      target.gun = Math.max(0, target.gun - Math.floor(target.gun * rD));
+      target.drg = Math.max(0, target.drg - Math.floor(target.drg * rD));
+
+      const remAtk = totAtk - attLoss;
+      if (getTotalSoldiers(target) <= 0) {
+        const oldOw = target.owner;
+        const oldDm = target.daimyo;
+        const oldOffs = [...target.officers];
+        target.owner = fac;
+        target.daimyo = base.daimyo;
+        target.officers =
+          base.officers.length > 1 ? [base.officers.pop()] : [base.daimyo];
+        target.lord = target.officers[0];
+        const remLands = Object.values(state.provinces).filter((p) => p.owner === oldOw);
+        if (remLands.length > 0) {
+          for (const o of oldOffs) {
+            if (o === oldDm) {
+              if (!remLands[0].officers.includes(o)) remLands[0].officers.unshift(o);
+            } else {
+              if (!remLands[0].officers.includes(o)) remLands[0].officers.push(o);
+            }
+          }
+        } else {
+          for (const o of oldOffs) {
+            if (o === oldDm) target.ronin.push(o);
+            else if (Math.random() < 0.65) target.officers.push(o);
+            else target.ronin.push(o);
+          }
+          pushTicker(state, "💀", `${oldOw}家は${fac}家により滅亡`);
+        }
+        target.ash = Math.floor(remAtk * 0.45);
+        target.cav = Math.floor(remAtk * 0.25);
+        target.gun = Math.floor(remAtk * 0.2);
+        target.drg = Math.floor(remAtk * 0.1);
+        target.defense = 70;
+        addDaimyoExp(state, fac, 60);
+        const rep = `【諸国動乱】${fac}軍（${base.daimyo}）が ${target.castle || target.name} を攻略しました！`;
+        aiReports.push(rep);
+        appendLog(state, rep);
+        pushTicker(state, "⚔", `${fac}家が${target.castle || target.name}を攻略`);
+      } else {
+        base.ash += Math.floor(remAtk * 0.45);
+        base.cav += Math.floor(remAtk * 0.25);
+        base.gun += Math.floor(remAtk * 0.2);
+        base.drg += Math.floor(remAtk * 0.1);
+      }
+    }
+  }
+
+  return finalizeNextTurn(state, aiReports, monthlyReports);
+}
+
+export function finalizeNextTurn(state, aiReports, monthlyReports) {
+  const promoMsg = checkAutoCourtPromotion(state);
+
   state.month += 1;
   if (state.month > 12) {
     state.month = 1;
@@ -2361,12 +3141,15 @@ function settleMonthEnd(state) {
     }
   }
 
+  const deathNoticias = [];
   for (const [name, st] of Object.entries(state.officers)) {
     if (!st.alive) continue;
     if (st.age >= st.lifespan && Math.random() < 0.08) {
       const succ = handleOfficerDeath(state, name);
-      const dMsg = `【大往生】${name}殿（享年${st.age}歳）が天寿を全うしました。${succ ? `（後継:${succ}）` : ""}`;
-      reports.push(dMsg);
+      const dMsg = `【大往生】${name}殿（享年${st.age}歳）が天寿を全うしました。${
+        succ ? `（後継:${succ}）` : ""
+      }`;
+      deathNoticias.push(dMsg);
       appendLog(state, dMsg);
     }
   }
@@ -2374,29 +3157,19 @@ function settleMonthEnd(state) {
   state.maxAp = calcMaxLabor(state);
   state.ap = state.maxAp;
   state.gushin = generateGushinProposals(state);
-  checkWinOrLose(state);
-  return reports;
-}
 
-function checkWinOrLose(state) {
   const owners = new Set(Object.values(state.provinces).map((p) => p.owner));
-  const odaArmies = (state.armies || []).filter((a) => a.owner === "織田");
   if (owners.size === 1 && owners.has("織田")) {
     state.gameOver = "victory";
-    state.simPaused = true;
-  } else if (!owners.has("織田") && odaArmies.length === 0) {
+  } else if (!owners.has("織田")) {
     state.gameOver = "defeat";
-    state.simPaused = true;
   }
-}
 
-export function fastForwardToNextMonth(state) {
-  ensureShinseiFields(state);
-  let safety = 0;
-  let result = { monthEnded: false, summary: [] };
-  while (!result.monthEnded && !state.gameOver && safety < 40) {
-    result = stepCampaignDay(state);
-    safety += 1;
-  }
-  return result;
+  return {
+    status: "TURN_COMPLETE",
+    aiReports,
+    monthlyReports,
+    deathNoticias,
+    promoMsg,
+  };
 }

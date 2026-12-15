@@ -1,6 +1,6 @@
 // ============================================================
-// 信長の野望 - 戦国群雄伝 天下創世×天道 マスターデータ
-// 全186武将・全20か国・箱庭城下町7種・天守4段階・装備編成5兵科
+// 信長の野望 - 戦国群雄伝 大志×天下創世 マスターデータ
+// 全267武将・全28か国（越中・飛騨・大和・紀伊・若狭・武蔵・上総安房・常陸追加）
 // ============================================================
 
 export const MAP_WIDTH = 1280;
@@ -9,7 +9,76 @@ export const MAX_CASTLE = 600;
 export const MAX_FORT = 5;
 export const BASE_MAX_MINE_LV = 30;
 export const BASE_MAX_PORT_LV = 30;
-export const DAYS_PER_MONTH = 30;
+export const BATTLE_SIZE = 8;
+export const MAX_KESSEN_TICKS = 32;
+
+export const MAP_TYPE_NAMES = {
+  mountain: "山岳要害戦",
+  river: "大河渡河戦",
+  coast: "海城湾岸戦",
+  fortress: "惣構迷宮戦",
+  plain: "広域野戦場",
+};
+
+export const UNIT_TYPE_LIST = ["足軽", "騎馬", "鉄砲", "鉄騎"];
+
+export const TAISHI_TACTICS = [
+  {
+    "id": "breakthrough",
+    "name": "中央突破",
+    "icon": "⚔",
+    "beats": "encircle",
+    "atkMult": 1.22,
+    "defMult": 0.92,
+    "shootMult": 1.0,
+    "flankBonus": 1.15,
+    "desc": "中軍・先鋒が中央から敵本陣へ一斉突撃（鶴翼包囲を突き崩す）"
+  },
+  {
+    "id": "encircle",
+    "name": "鶴翼包囲",
+    "icon": "🦅",
+    "beats": "fortify",
+    "atkMult": 1.1,
+    "defMult": 1.02,
+    "shootMult": 1.05,
+    "flankBonus": 1.38,
+    "desc": "左右両翼が大きく展開して敵を挟撃（鉄壁堅守を包囲して崩す）"
+  },
+  {
+    "id": "ambush",
+    "name": "釣り野伏せ",
+    "icon": "🌲",
+    "beats": "breakthrough",
+    "atkMult": 1.14,
+    "defMult": 1.05,
+    "shootMult": 1.05,
+    "flankBonus": 1.35,
+    "desc": "先鋒が誘い込み伏兵隊が側面から奇襲・混乱（中央突破に強い）"
+  },
+  {
+    "id": "volley",
+    "name": "鉄砲斉射",
+    "icon": "🔫",
+    "beats": "ambush",
+    "atkMult": 0.96,
+    "defMult": 1.08,
+    "shootMult": 1.34,
+    "flankBonus": 1.1,
+    "desc": "前衛が足止めし鉄砲・鉄騎が一斉射撃（釣り野伏せを遠距離撃破）"
+  },
+  {
+    "id": "fortify",
+    "name": "鉄壁堅守",
+    "icon": "🛡",
+    "beats": "volley",
+    "atkMult": 0.94,
+    "defMult": 1.28,
+    "shootMult": 1.1,
+    "flankBonus": 1.05,
+    "desc": "方円陣形で敵の猛攻を受け止め戦法ゲージを急速蓄積（射撃に強い）"
+  }
+];
 
 export const CASTLE_TOWN_BUILDINGS = [
   {
@@ -133,69 +202,6 @@ export const CASTLE_KEEP_TIERS = [
     "slots": 16,
     "upgCost": 0,
     "nextDef": 600
-  }
-];
-
-export const UNIT_CLASSES = [
-  {
-    "id": "足軽隊",
-    "icon": "🛡",
-    "reqHorse": 0,
-    "reqGun": 0,
-    "reqCannon": 0,
-    "speed": 0.145,
-    "fieldMult": 1.0,
-    "siegeMult": 1.05,
-    "wallDmg": 1.0,
-    "desc": "装備不要・白兵と包囲の基本兵科（騎馬に強い）"
-  },
-  {
-    "id": "騎馬隊",
-    "icon": "🐎",
-    "reqHorse": 1.0,
-    "reqGun": 0,
-    "reqCannon": 0,
-    "speed": 0.215,
-    "fieldMult": 1.38,
-    "siegeMult": 0.92,
-    "wallDmg": 0.75,
-    "desc": "軍馬1/兵・高速進軍＆野戦突撃最強（鉄砲に強い）"
-  },
-  {
-    "id": "鉄砲隊",
-    "icon": "🔫",
-    "reqHorse": 0,
-    "reqGun": 1.0,
-    "reqCannon": 0,
-    "speed": 0.135,
-    "fieldMult": 1.36,
-    "siegeMult": 1.25,
-    "wallDmg": 0.85,
-    "desc": "鉄砲1/兵・遠距離斉射＆守備兵制圧（足軽に強い）"
-  },
-  {
-    "id": "騎馬鉄砲",
-    "icon": "⚡",
-    "reqHorse": 1.0,
-    "reqGun": 1.0,
-    "reqCannon": 0,
-    "speed": 0.205,
-    "fieldMult": 1.65,
-    "siegeMult": 1.35,
-    "wallDmg": 0.95,
-    "desc": "軍馬1+鉄砲1/兵・高速移動と斉射を兼ね備える最強精鋭"
-  },
-  {
-    "id": "大筒隊",
-    "icon": "💣",
-    "reqHorse": 0,
-    "reqGun": 0,
-    "reqCannon": 0.1,
-    "speed": 0.115,
-    "fieldMult": 1.15,
-    "siegeMult": 1.65,
-    "wallDmg": 3.4,
-    "desc": "大筒1門/10兵・城壁と櫓を粉砕する攻城決戦兵器"
   }
 ];
 
@@ -2614,17 +2620,910 @@ export const INITIAL_OFFICER_DB = {
     "lifespan": 99,
     "alive": true,
     "merit": 700
+  },
+  "小島職鎮": {
+    "統率": 82,
+    "武勇": 84,
+    "知略": 79,
+    "政道": 74,
+    "蛮勇": 76,
+    "age": 26,
+    "lifespan": 94,
+    "alive": true,
+    "merit": 180
+  },
+  "寺島職定": {
+    "統率": 79,
+    "武勇": 81,
+    "知略": 77,
+    "政道": 73,
+    "蛮勇": 72,
+    "age": 30,
+    "lifespan": 90,
+    "alive": true,
+    "merit": 180
+  },
+  "神保覚広": {
+    "統率": 78,
+    "武勇": 77,
+    "知略": 80,
+    "政道": 78,
+    "蛮勇": 60,
+    "age": 24,
+    "lifespan": 92,
+    "alive": true,
+    "merit": 180
+  },
+  "神保氏張": {
+    "統率": 81,
+    "武勇": 80,
+    "知略": 78,
+    "政道": 79,
+    "蛮勇": 65,
+    "age": 22,
+    "lifespan": 96,
+    "alive": true,
+    "merit": 180
+  },
+  "土肥政繁": {
+    "統率": 80,
+    "武勇": 83,
+    "知略": 75,
+    "政道": 72,
+    "蛮勇": 78,
+    "age": 25,
+    "lifespan": 95,
+    "alive": true,
+    "merit": 60
+  },
+  "唐人親広": {
+    "統率": 76,
+    "武勇": 79,
+    "知略": 74,
+    "政道": 70,
+    "蛮勇": 74,
+    "age": 28,
+    "lifespan": 91,
+    "alive": true,
+    "merit": 60
+  },
+  "姉小路良頼": {
+    "統率": 84,
+    "武勇": 78,
+    "知略": 86,
+    "政道": 88,
+    "蛮勇": 48,
+    "age": 32,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 380
+  },
+  "姉小路頼綱": {
+    "統率": 85,
+    "武勇": 83,
+    "知略": 85,
+    "政道": 82,
+    "蛮勇": 70,
+    "age": 14,
+    "lifespan": 92,
+    "alive": true,
+    "merit": 380
+  },
+  "三木直頼": {
+    "統率": 83,
+    "武勇": 80,
+    "知略": 84,
+    "政道": 85,
+    "蛮勇": 55,
+    "age": 54,
+    "lifespan": 86,
+    "alive": true,
+    "merit": 380
+  },
+  "広瀬宗域": {
+    "統率": 78,
+    "武勇": 82,
+    "知略": 76,
+    "政道": 72,
+    "蛮勇": 76,
+    "age": 29,
+    "lifespan": 93,
+    "alive": true,
+    "merit": 180
+  },
+  "江馬輝盛": {
+    "統率": 82,
+    "武勇": 87,
+    "知略": 73,
+    "政道": 70,
+    "蛮勇": 85,
+    "age": 17,
+    "lifespan": 86,
+    "alive": true,
+    "merit": 180
+  },
+  "江馬時盛": {
+    "統率": 79,
+    "武勇": 76,
+    "知略": 80,
+    "政道": 81,
+    "蛮勇": 52,
+    "age": 42,
+    "lifespan": 94,
+    "alive": true,
+    "merit": 180
+  },
+  "内ヶ島氏理": {
+    "統率": 77,
+    "武勇": 78,
+    "知略": 79,
+    "政道": 80,
+    "蛮勇": 58,
+    "age": 24,
+    "lifespan": 90,
+    "alive": true,
+    "merit": 180
+  },
+  "塩屋秋貞": {
+    "統率": 76,
+    "武勇": 80,
+    "知略": 75,
+    "政道": 71,
+    "蛮勇": 74,
+    "age": 31,
+    "lifespan": 89,
+    "alive": true,
+    "merit": 60
+  },
+  "鈴木佐大夫": {
+    "統率": 89,
+    "武勇": 92,
+    "知略": 86,
+    "政道": 78,
+    "蛮勇": 84,
+    "age": 41,
+    "lifespan": 96,
+    "alive": true,
+    "merit": 380
+  },
+  "岡吉正": {
+    "統率": 82,
+    "武勇": 88,
+    "知略": 76,
+    "政道": 68,
+    "蛮勇": 84,
+    "age": 26,
+    "lifespan": 92,
+    "alive": true,
+    "merit": 180
+  },
+  "的場源四郎": {
+    "統率": 80,
+    "武勇": 87,
+    "知略": 75,
+    "政道": 66,
+    "蛮勇": 85,
+    "age": 24,
+    "lifespan": 90,
+    "alive": true,
+    "merit": 180
+  },
+  "杉ノ坊明算": {
+    "統率": 83,
+    "武勇": 85,
+    "知略": 82,
+    "政道": 76,
+    "蛮勇": 78,
+    "age": 34,
+    "lifespan": 94,
+    "alive": true,
+    "merit": 180
+  },
+  "津田算長": {
+    "統率": 81,
+    "武勇": 86,
+    "知略": 84,
+    "政道": 75,
+    "蛮勇": 72,
+    "age": 45,
+    "lifespan": 95,
+    "alive": true,
+    "merit": 180
+  },
+  "湯川直光": {
+    "統率": 82,
+    "武勇": 84,
+    "知略": 78,
+    "政道": 76,
+    "蛮勇": 76,
+    "age": 36,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 180
+  },
+  "松倉重信": {
+    "統率": 86,
+    "武勇": 85,
+    "知略": 86,
+    "政道": 84,
+    "蛮勇": 68,
+    "age": 18,
+    "lifespan": 94,
+    "alive": true,
+    "merit": 380
+  },
+  "森好之": {
+    "統率": 81,
+    "武勇": 80,
+    "知略": 82,
+    "政道": 80,
+    "蛮勇": 62,
+    "age": 24,
+    "lifespan": 92,
+    "alive": true,
+    "merit": 180
+  },
+  "箸尾為綱": {
+    "統率": 79,
+    "武勇": 82,
+    "知略": 77,
+    "政道": 74,
+    "蛮勇": 74,
+    "age": 27,
+    "lifespan": 90,
+    "alive": true,
+    "merit": 180
+  },
+  "十市遠勝": {
+    "統率": 78,
+    "武勇": 77,
+    "知略": 79,
+    "政道": 78,
+    "蛮勇": 58,
+    "age": 33,
+    "lifespan": 89,
+    "alive": true,
+    "merit": 180
+  },
+  "柳生宗厳": {
+    "統率": 82,
+    "武勇": 99,
+    "知略": 86,
+    "政道": 75,
+    "蛮勇": 80,
+    "age": 25,
+    "lifespan": 98,
+    "alive": true,
+    "merit": 380
+  },
+  "宝蔵院胤栄": {
+    "統率": 78,
+    "武勇": 97,
+    "知略": 80,
+    "政道": 70,
+    "蛮勇": 84,
+    "age": 31,
+    "lifespan": 99,
+    "alive": true,
+    "merit": 180
+  },
+  "武田信豊": {
+    "統率": 83,
+    "武勇": 81,
+    "知略": 80,
+    "政道": 82,
+    "蛮勇": 64,
+    "age": 38,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 380
+  },
+  "武田義統": {
+    "統率": 80,
+    "武勇": 78,
+    "知略": 79,
+    "政道": 81,
+    "蛮勇": 58,
+    "age": 26,
+    "lifespan": 86,
+    "alive": true,
+    "merit": 180
+  },
+  "武田元明": {
+    "統率": 77,
+    "武勇": 76,
+    "知略": 75,
+    "政道": 76,
+    "蛮勇": 60,
+    "age": 14,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 60
+  },
+  "逸見昌経": {
+    "統率": 84,
+    "武勇": 88,
+    "知略": 78,
+    "政道": 72,
+    "蛮勇": 86,
+    "age": 28,
+    "lifespan": 90,
+    "alive": true,
+    "merit": 180
+  },
+  "粟屋勝久": {
+    "統率": 82,
+    "武勇": 83,
+    "知略": 81,
+    "政道": 79,
+    "蛮勇": 70,
+    "age": 25,
+    "lifespan": 94,
+    "alive": true,
+    "merit": 180
+  },
+  "熊谷直之": {
+    "統率": 80,
+    "武勇": 82,
+    "知略": 78,
+    "政道": 76,
+    "蛮勇": 72,
+    "age": 22,
+    "lifespan": 96,
+    "alive": true,
+    "merit": 180
+  },
+  "太田資正": {
+    "統率": 91,
+    "武勇": 89,
+    "知略": 92,
+    "政道": 82,
+    "蛮勇": 80,
+    "age": 30,
+    "lifespan": 95,
+    "alive": true,
+    "merit": 380
+  },
+  "太田氏資": {
+    "統率": 82,
+    "武勇": 86,
+    "知略": 76,
+    "政道": 75,
+    "蛮勇": 84,
+    "age": 15,
+    "lifespan": 86,
+    "alive": true,
+    "merit": 180
+  },
+  "遠山綱景": {
+    "統率": 84,
+    "武勇": 83,
+    "知略": 82,
+    "政道": 84,
+    "蛮勇": 68,
+    "age": 39,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 380
+  },
+  "富永直勝": {
+    "統率": 83,
+    "武勇": 87,
+    "知略": 76,
+    "政道": 74,
+    "蛮勇": 85,
+    "age": 34,
+    "lifespan": 87,
+    "alive": true,
+    "merit": 180
+  },
+  "上田朝直": {
+    "統率": 80,
+    "武勇": 81,
+    "知略": 79,
+    "政道": 80,
+    "蛮勇": 65,
+    "age": 36,
+    "lifespan": 94,
+    "alive": true,
+    "merit": 180
+  },
+  "千葉胤富": {
+    "統率": 79,
+    "武勇": 78,
+    "知略": 78,
+    "政道": 80,
+    "蛮勇": 60,
+    "age": 25,
+    "lifespan": 92,
+    "alive": true,
+    "merit": 180
+  },
+  "里見義堯": {
+    "統率": 92,
+    "武勇": 86,
+    "知略": 91,
+    "政道": 90,
+    "蛮勇": 68,
+    "age": 40,
+    "lifespan": 94,
+    "alive": true,
+    "merit": 700
+  },
+  "里見義弘": {
+    "統率": 88,
+    "武勇": 87,
+    "知略": 84,
+    "政道": 82,
+    "蛮勇": 78,
+    "age": 22,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 380
+  },
+  "正木時茂": {
+    "統率": 90,
+    "武勇": 96,
+    "知略": 78,
+    "政道": 72,
+    "蛮勇": 94,
+    "age": 38,
+    "lifespan": 89,
+    "alive": true,
+    "merit": 380
+  },
+  "正木時忠": {
+    "統率": 84,
+    "武勇": 86,
+    "知略": 80,
+    "政道": 76,
+    "蛮勇": 80,
+    "age": 31,
+    "lifespan": 92,
+    "alive": true,
+    "merit": 180
+  },
+  "正木憲時": {
+    "統率": 82,
+    "武勇": 89,
+    "知略": 74,
+    "政道": 68,
+    "蛮勇": 90,
+    "age": 18,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 180
+  },
+  "酒井胤治": {
+    "統率": 80,
+    "武勇": 81,
+    "知略": 80,
+    "政道": 78,
+    "蛮勇": 66,
+    "age": 33,
+    "lifespan": 90,
+    "alive": true,
+    "merit": 180
+  },
+  "佐竹義昭": {
+    "統率": 89,
+    "武勇": 84,
+    "知略": 88,
+    "政道": 90,
+    "蛮勇": 64,
+    "age": 21,
+    "lifespan": 86,
+    "alive": true,
+    "merit": 380
+  },
+  "佐竹義重": {
+    "統率": 93,
+    "武勇": 95,
+    "知略": 86,
+    "政道": 85,
+    "蛮勇": 90,
+    "age": 14,
+    "lifespan": 98,
+    "alive": true,
+    "merit": 700
+  },
+  "真壁氏幹": {
+    "統率": 85,
+    "武勇": 95,
+    "知略": 72,
+    "政道": 68,
+    "蛮勇": 95,
+    "age": 16,
+    "lifespan": 96,
+    "alive": true,
+    "merit": 380
+  },
+  "江戸重通": {
+    "統率": 80,
+    "武勇": 79,
+    "知略": 81,
+    "政道": 80,
+    "蛮勇": 62,
+    "age": 22,
+    "lifespan": 92,
+    "alive": true,
+    "merit": 180
+  },
+  "小野崎義昌": {
+    "統率": 79,
+    "武勇": 80,
+    "知略": 78,
+    "政道": 77,
+    "蛮勇": 66,
+    "age": 28,
+    "lifespan": 90,
+    "alive": true,
+    "merit": 180
+  },
+  "小貫頼久": {
+    "統率": 81,
+    "武勇": 78,
+    "知略": 85,
+    "政道": 86,
+    "蛮勇": 48,
+    "age": 24,
+    "lifespan": 95,
+    "alive": true,
+    "merit": 180
+  },
+  "織田信忠": {
+    "統率": 91,
+    "武勇": 87,
+    "知略": 86,
+    "政道": 88,
+    "蛮勇": 76,
+    "age": 14,
+    "lifespan": 90,
+    "alive": true,
+    "merit": 380
+  },
+  "森蘭丸": {
+    "統率": 78,
+    "武勇": 82,
+    "知略": 85,
+    "政道": 84,
+    "蛮勇": 74,
+    "age": 14,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 180
+  },
+  "森長可": {
+    "統率": 88,
+    "武勇": 97,
+    "知略": 70,
+    "政道": 65,
+    "蛮勇": 97,
+    "age": 14,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 380
+  },
+  "河尻秀隆": {
+    "統率": 84,
+    "武勇": 85,
+    "知略": 78,
+    "政道": 76,
+    "蛮勇": 80,
+    "age": 25,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 180
+  },
+  "蜂須賀小六": {
+    "統率": 83,
+    "武勇": 85,
+    "知略": 88,
+    "政道": 84,
+    "蛮勇": 72,
+    "age": 26,
+    "lifespan": 92,
+    "alive": true,
+    "merit": 380
+  },
+  "前野長康": {
+    "統率": 80,
+    "武勇": 81,
+    "知略": 83,
+    "政道": 82,
+    "蛮勇": 64,
+    "age": 24,
+    "lifespan": 94,
+    "alive": true,
+    "merit": 180
+  },
+  "可児才蔵": {
+    "統率": 82,
+    "武勇": 95,
+    "知略": 72,
+    "政道": 64,
+    "蛮勇": 93,
+    "age": 14,
+    "lifespan": 96,
+    "alive": true,
+    "merit": 180
+  },
+  "平手政秀": {
+    "統率": 76,
+    "武勇": 68,
+    "知略": 88,
+    "政道": 93,
+    "蛮勇": 30,
+    "age": 59,
+    "lifespan": 86,
+    "alive": true,
+    "merit": 380
+  },
+  "簗田政綱": {
+    "統率": 80,
+    "武勇": 79,
+    "知略": 87,
+    "政道": 78,
+    "蛮勇": 62,
+    "age": 22,
+    "lifespan": 90,
+    "alive": true,
+    "merit": 180
+  },
+  "濃姫": {
+    "統率": 76,
+    "武勇": 74,
+    "知略": 89,
+    "政道": 88,
+    "蛮勇": 55,
+    "age": 17,
+    "lifespan": 96,
+    "alive": true,
+    "merit": 180
+  },
+  "お市の方": {
+    "統率": 74,
+    "武勇": 68,
+    "知略": 86,
+    "政道": 90,
+    "蛮勇": 45,
+    "age": 14,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 180
+  },
+  "武田勝頼": {
+    "統率": 91,
+    "武勇": 94,
+    "知略": 80,
+    "政道": 78,
+    "蛮勇": 92,
+    "age": 14,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 380
+  },
+  "真田信之": {
+    "統率": 89,
+    "武勇": 83,
+    "知略": 91,
+    "政道": 95,
+    "蛮勇": 52,
+    "age": 14,
+    "lifespan": 105,
+    "alive": true,
+    "merit": 380
+  },
+  "真田幸村": {
+    "統率": 95,
+    "武勇": 99,
+    "知略": 93,
+    "政道": 78,
+    "蛮勇": 94,
+    "age": 14,
+    "lifespan": 92,
+    "alive": true,
+    "merit": 700
+  },
+  "出浦盛清": {
+    "統率": 84,
+    "武勇": 90,
+    "知略": 93,
+    "政道": 74,
+    "蛮勇": 76,
+    "age": 16,
+    "lifespan": 98,
+    "alive": true,
+    "merit": 380
+  },
+  "上杉景勝": {
+    "統率": 91,
+    "武勇": 88,
+    "知略": 84,
+    "政道": 88,
+    "蛮勇": 74,
+    "age": 14,
+    "lifespan": 96,
+    "alive": true,
+    "merit": 380
+  },
+  "甘粕景継": {
+    "統率": 88,
+    "武勇": 91,
+    "知略": 82,
+    "政道": 78,
+    "蛮勇": 84,
+    "age": 14,
+    "lifespan": 94,
+    "alive": true,
+    "merit": 380
+  },
+  "水原親憲": {
+    "統率": 87,
+    "武勇": 89,
+    "知略": 84,
+    "政道": 76,
+    "蛮勇": 82,
+    "age": 14,
+    "lifespan": 95,
+    "alive": true,
+    "merit": 380
+  },
+  "北条氏直": {
+    "統率": 84,
+    "武勇": 80,
+    "知略": 82,
+    "政道": 85,
+    "蛮勇": 58,
+    "age": 14,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 180
+  },
+  "多目元忠": {
+    "統率": 87,
+    "武勇": 86,
+    "知略": 85,
+    "政道": 80,
+    "蛮勇": 76,
+    "age": 38,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 380
+  },
+  "甲斐姫": {
+    "統率": 84,
+    "武勇": 92,
+    "知略": 78,
+    "政道": 76,
+    "蛮勇": 88,
+    "age": 14,
+    "lifespan": 96,
+    "alive": true,
+    "merit": 180
+  },
+  "井伊直虎": {
+    "統率": 82,
+    "武勇": 74,
+    "知略": 88,
+    "政道": 92,
+    "蛮勇": 45,
+    "age": 18,
+    "lifespan": 90,
+    "alive": true,
+    "merit": 380
+  },
+  "大久保忠教": {
+    "統率": 80,
+    "武勇": 86,
+    "知略": 78,
+    "政道": 82,
+    "蛮勇": 84,
+    "age": 14,
+    "lifespan": 98,
+    "alive": true,
+    "merit": 180
+  },
+  "小松姫": {
+    "統率": 83,
+    "武勇": 88,
+    "知略": 84,
+    "政道": 85,
+    "蛮勇": 78,
+    "age": 14,
+    "lifespan": 94,
+    "alive": true,
+    "merit": 180
+  },
+  "斎藤利三": {
+    "統率": 87,
+    "武勇": 86,
+    "知略": 88,
+    "政道": 85,
+    "蛮勇": 72,
+    "age": 18,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 380
+  },
+  "明智秀満": {
+    "統率": 86,
+    "武勇": 88,
+    "知略": 85,
+    "政道": 82,
+    "蛮勇": 78,
+    "age": 16,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 380
+  },
+  "細川忠興": {
+    "統率": 87,
+    "武勇": 88,
+    "知略": 86,
+    "政道": 88,
+    "蛮勇": 76,
+    "age": 14,
+    "lifespan": 100,
+    "alive": true,
+    "merit": 380
+  },
+  "中川清秀": {
+    "統率": 84,
+    "武勇": 88,
+    "知略": 78,
+    "政道": 76,
+    "蛮勇": 86,
+    "age": 14,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 180
+  },
+  "立花道雪": {
+    "統率": 96,
+    "武勇": 97,
+    "知略": 92,
+    "政道": 86,
+    "蛮勇": 88,
+    "age": 39,
+    "lifespan": 94,
+    "alive": true,
+    "merit": 700
+  },
+  "立花宗茂": {
+    "統率": 95,
+    "武勇": 98,
+    "知略": 88,
+    "政道": 86,
+    "蛮勇": 90,
+    "age": 14,
+    "lifespan": 99,
+    "alive": true,
+    "merit": 700
+  },
+  "高橋紹運": {
+    "統率": 93,
+    "武勇": 95,
+    "知略": 90,
+    "政道": 84,
+    "蛮勇": 90,
+    "age": 14,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 700
   }
 };
 
 export const INITIAL_PROVINCES = {
   "1": {
     "name": "摂津",
+    "castle": "石山本願寺",
     "owner": "本願寺",
     "daimyo": "本願寺顕如",
     "adj": [
       2,
-      3
+      3,
+      24
     ],
     "kokudaka": 650,
     "town": 720,
@@ -2639,10 +3538,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "coast",
     "gold": 3200,
     "rice": 4800,
-    "ash": 1520,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "ash": 650,
+    "cav": 120,
+    "gun": 550,
+    "drg": 200,
     "tr": 94,
     "ar": 94,
     "mine": 0,
@@ -2650,24 +3549,60 @@ export const INITIAL_PROVINCES = {
     "officers": [
       "本願寺顕如",
       "下間頼廉",
-      "雑賀孫市",
       "本願寺教如",
       "下間頼龍",
-      "土橋守重",
-      "鈴木重朝",
-      "狐島吉次"
+      "狐島吉次",
+      "中川清秀"
     ],
     "ronin": [
       "黒田官兵衛"
     ],
+    "lord": "本願寺顕如",
+    "control": 72,
+    "townGrid": [
+      null,
+      null,
+      null,
+      null,
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 2
+      },
+      {
+        "type": "smith",
+        "lv": 2
+      },
+      null,
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      {
+        "type": "temple",
+        "lv": 2
+      },
+      {
+        "type": "nanban",
+        "lv": 1
+      },
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
     "center": [
-      226,
-      748
+      224,
+      738
     ],
     "poly": [
       [
-        282,
-        756
+        276,
+        750
       ],
       [
         248,
@@ -2687,96 +3622,37 @@ export const INITIAL_PROVINCES = {
       ],
       [
         156,
-        776
+        772
       ],
       [
         198,
-        764
+        762
       ],
       [
         224,
-        764
+        762
       ],
       [
         234,
-        776
+        772
       ],
       [
-        276,
-        774
+        272,
+        770
       ]
-    ],
-    "castle": "石山本願寺",
-    "lord": "本願寺顕如",
-    "control": 70,
-    "facilities": {
-      "market": 1,
-      "farm": 1,
-      "smith": 1,
-      "barracks": 1,
-      "temple": 1
-    },
-    "horses": 440,
-    "guns": 870,
-    "cannons": 18,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "smith",
-        "lv": 1
-      },
-      null,
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "smith",
-        "lv": 2
-      },
-      null,
-      {
-        "type": "barracks",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "ranch",
-        "lv": 1
-      },
-      null,
-      {
-        "type": "temple",
-        "lv": 1
-      },
-      null,
-      null,
-      null
     ]
   },
   "2": {
     "name": "山城",
+    "castle": "二条御所",
     "owner": "足利",
     "daimyo": "足利義輝",
     "adj": [
       1,
-      3,
       4,
-      5
+      5,
+      24,
+      25
     ],
     "kokudaka": 620,
     "town": 680,
@@ -2791,10 +3667,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "fortress",
     "gold": 2000,
     "rice": 3000,
-    "ash": 1000,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "ash": 500,
+    "cav": 180,
+    "gun": 220,
+    "drg": 100,
     "tr": 84,
     "ar": 84,
     "mine": 0,
@@ -2809,68 +3685,15 @@ export const INITIAL_PROVINCES = {
       "安宅冬康",
       "和田惟政",
       "荒木村重",
-      "高山右近"
+      "高山右近",
+      "細川忠興"
     ],
-    "ronin": [
-      "島左近",
-      "筒井順慶"
-    ],
-    "center": [
-      288,
-      694
-    ],
-    "poly": [
-      [
-        282,
-        594
-      ],
-      [
-        246,
-        610
-      ],
-      [
-        220,
-        666
-      ],
-      [
-        250,
-        688
-      ],
-      [
-        286,
-        758
-      ],
-      [
-        320,
-        742
-      ],
-      [
-        330,
-        702
-      ]
-    ],
-    "castle": "二条御所",
+    "ronin": [],
     "lord": "足利義輝",
     "control": 70,
-    "facilities": {
-      "market": 1,
-      "farm": 1,
-      "smith": 0,
-      "barracks": 0,
-      "temple": 1
-    },
-    "horses": 400,
-    "guns": 440,
-    "cannons": 8,
     "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
+      null,
+      null,
       null,
       null,
       {
@@ -2879,40 +3702,72 @@ export const INITIAL_PROVINCES = {
       },
       {
         "type": "town",
-        "lv": 1
+        "lv": 2
       },
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      null,
       {
         "type": "barracks",
         "lv": 1
       },
-      {
-        "type": "town",
-        "lv": 1
-      },
+      null,
       {
         "type": "temple",
+        "lv": 2
+      },
+      {
+        "type": "smith",
         "lv": 1
       },
+      null,
       null,
       null,
       null,
       null,
       null
+    ],
+    "center": [
+      278,
+      678
+    ],
+    "poly": [
+      [
+        280,
+        594
+      ],
+      [
+        244,
+        608
+      ],
+      [
+        218,
+        666
+      ],
+      [
+        248,
+        688
+      ],
+      [
+        278,
+        748
+      ],
+      [
+        312,
+        738
+      ],
+      [
+        322,
+        698
+      ]
     ]
   },
   "3": {
     "name": "和泉",
+    "castle": "堺",
     "owner": "商人",
     "daimyo": "今井宗久",
     "adj": [
       1,
-      2,
-      4
+      23,
+      24
     ],
     "kokudaka": 420,
     "town": 950,
@@ -2927,10 +3782,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "coast",
     "gold": 4500,
     "rice": 2500,
-    "ash": 1110,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "ash": 400,
+    "cav": 100,
+    "gun": 450,
+    "drg": 160,
     "tr": 80,
     "ar": 92,
     "mine": 0,
@@ -2945,79 +3800,20 @@ export const INITIAL_PROVINCES = {
       "松浦隆信"
     ],
     "ronin": [],
-    "center": [
-      234,
-      810
-    ],
-    "poly": [
-      [
-        278,
-        776
-      ],
-      [
-        234,
-        778
-      ],
-      [
-        200,
-        828
-      ],
-      [
-        166,
-        838
-      ],
-      [
-        160,
-        846
-      ],
-      [
-        160,
-        892
-      ],
-      [
-        238,
-        848
-      ],
-      [
-        252,
-        850
-      ],
-      [
-        292,
-        808
-      ]
-    ],
-    "castle": "堺",
     "lord": "今井宗久",
-    "control": 70,
-    "facilities": {
-      "market": 1,
-      "farm": 0,
-      "smith": 1,
-      "barracks": 0,
-      "temple": 1
-    },
-    "horses": 380,
-    "guns": 730,
-    "cannons": 18,
+    "control": 75,
     "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
+      null,
+      null,
       null,
       null,
       {
-        "type": "paddy",
-        "lv": 1
+        "type": "town",
+        "lv": 2
       },
       {
         "type": "town",
-        "lv": 1
+        "lv": 2
       },
       {
         "type": "smith",
@@ -3025,33 +3821,65 @@ export const INITIAL_PROVINCES = {
       },
       null,
       {
+        "type": "nanban",
+        "lv": 2
+      },
+      {
         "type": "barracks",
         "lv": 1
       },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "ranch",
-        "lv": 1
-      },
+      null,
       null,
       null,
       null,
       null,
       null
+    ],
+    "center": [
+      224,
+      804
+    ],
+    "poly": [
+      [
+        272,
+        772
+      ],
+      [
+        234,
+        774
+      ],
+      [
+        200,
+        824
+      ],
+      [
+        168,
+        836
+      ],
+      [
+        172,
+        856
+      ],
+      [
+        256,
+        846
+      ],
+      [
+        278,
+        814
+      ]
     ]
   },
   "4": {
     "name": "伊賀",
+    "castle": "伊賀上野",
     "owner": "百地",
     "daimyo": "百地三太夫",
     "adj": [
       2,
-      3,
       5,
-      6
+      6,
+      24
     ],
     "kokudaka": 320,
     "town": 260,
@@ -3066,10 +3894,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "fortress",
     "gold": 1200,
     "rice": 1800,
-    "ash": 960,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "ash": 460,
+    "cav": 100,
+    "gun": 280,
+    "drg": 120,
     "tr": 95,
     "ar": 88,
     "mine": 0,
@@ -3084,93 +3912,26 @@ export const INITIAL_PROVINCES = {
       "伴長信"
     ],
     "ronin": [],
-    "center": [
-      341,
-      755
-    ],
-    "poly": [
-      [
-        332,
-        708
-      ],
-      [
-        322,
-        742
-      ],
-      [
-        284,
-        760
-      ],
-      [
-        278,
-        774
-      ],
-      [
-        294,
-        806
-      ],
-      [
-        348,
-        828
-      ],
-      [
-        358,
-        802
-      ],
-      [
-        384,
-        778
-      ],
-      [
-        402,
-        724
-      ]
-    ],
-    "castle": "伊賀上野",
     "lord": "百地三太夫",
-    "control": 70,
-    "facilities": {
-      "market": 0,
-      "farm": 0,
-      "smith": 0,
-      "barracks": 0,
-      "temple": 0
-    },
-    "horses": 340,
-    "guns": 520,
-    "cannons": 8,
+    "control": 75,
     "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
+      null,
+      null,
       null,
       null,
       {
         "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
         "lv": 1
       },
       {
         "type": "smith",
         "lv": 1
       },
-      null,
       {
         "type": "barracks",
         "lv": 1
       },
-      {
-        "type": "town",
-        "lv": 1
-      },
+      null,
       {
         "type": "ranch",
         "lv": 1
@@ -3179,11 +3940,44 @@ export const INITIAL_PROVINCES = {
       null,
       null,
       null,
+      null,
+      null,
       null
+    ],
+    "center": [
+      356,
+      748
+    ],
+    "poly": [
+      [
+        330,
+        704
+      ],
+      [
+        322,
+        738
+      ],
+      [
+        344,
+        788
+      ],
+      [
+        362,
+        796
+      ],
+      [
+        386,
+        772
+      ],
+      [
+        402,
+        722
+      ]
     ]
   },
   "5": {
     "name": "近江",
+    "castle": "小谷城",
     "owner": "浅井",
     "daimyo": "浅井久政",
     "adj": [
@@ -3191,7 +3985,8 @@ export const INITIAL_PROVINCES = {
       4,
       6,
       7,
-      8
+      8,
+      25
     ],
     "kokudaka": 680,
     "town": 500,
@@ -3206,10 +4001,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "river",
     "gold": 1800,
     "rice": 3400,
-    "ash": 1150,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "ash": 560,
+    "cav": 240,
+    "gun": 250,
+    "drg": 100,
     "tr": 86,
     "ar": 84,
     "mine": 0,
@@ -3231,18 +4026,57 @@ export const INITIAL_PROVINCES = {
       "石田三成",
       "大谷吉継"
     ],
+    "lord": "浅井久政",
+    "control": 70,
+    "townGrid": [
+      null,
+      null,
+      null,
+      null,
+      {
+        "type": "paddy",
+        "lv": 2
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "ranch",
+        "lv": 1
+      },
+      {
+        "type": "smith",
+        "lv": 1
+      },
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
     "center": [
       375,
       643
     ],
     "poly": [
       [
-        288,
-        592
+        312,
+        584
       ],
       [
-        332,
-        706
+        284,
+        594
+      ],
+      [
+        324,
+        700
       ],
       [
         402,
@@ -3259,77 +4093,21 @@ export const INITIAL_PROVINCES = {
       [
         344,
         596
-      ],
-      [
-        310,
-        582
       ]
-    ],
-    "castle": "小谷城",
-    "lord": "浅井久政",
-    "control": 70,
-    "facilities": {
-      "market": 1,
-      "farm": 1,
-      "smith": 0,
-      "barracks": 1,
-      "temple": 0
-    },
-    "horses": 460,
-    "guns": 470,
-    "cannons": 8,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      null,
-      null,
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      null,
-      {
-        "type": "barracks",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "temple",
-        "lv": 1
-      },
-      null,
-      null,
-      null,
-      null,
-      null
     ]
   },
   "6": {
     "name": "伊勢",
+    "castle": "霧山御所",
     "owner": "北畠",
     "daimyo": "北畠具教",
     "adj": [
       4,
       5,
       8,
-      9
+      9,
+      23,
+      24
     ],
     "kokudaka": 500,
     "town": 420,
@@ -3344,10 +4122,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "coast",
     "gold": 1400,
     "rice": 2500,
-    "ash": 960,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "ash": 500,
+    "cav": 180,
+    "gun": 200,
+    "drg": 80,
     "tr": 82,
     "ar": 80,
     "mine": 0,
@@ -3364,9 +4142,41 @@ export const INITIAL_PROVINCES = {
     "ronin": [
       "蒲生氏郷"
     ],
+    "lord": "北畠具教",
+    "control": 70,
+    "townGrid": [
+      null,
+      null,
+      null,
+      null,
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "temple",
+        "lv": 1
+      },
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
     "center": [
-      430,
-      790
+      425,
+      792
     ],
     "poly": [
       [
@@ -3375,23 +4185,19 @@ export const INITIAL_PROVINCES = {
       ],
       [
         386,
-        778
+        776
       ],
       [
-        360,
-        802
+        364,
+        798
       ],
       [
-        350,
-        824
-      ],
-      [
-        352,
-        838
+        366,
+        836
       ],
       [
         396,
-        876
+        874
       ],
       [
         428,
@@ -3425,71 +4231,19 @@ export const INITIAL_PROVINCES = {
         462,
         692
       ]
-    ],
-    "castle": "霧山御所",
-    "lord": "北畠具教",
-    "control": 70,
-    "facilities": {
-      "market": 0,
-      "farm": 0,
-      "smith": 0,
-      "barracks": 0,
-      "temple": 0
-    },
-    "horses": 380,
-    "guns": 400,
-    "cannons": 8,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      null,
-      null,
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      null,
-      {
-        "type": "barracks",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "temple",
-        "lv": 1
-      },
-      null,
-      null,
-      null,
-      null,
-      null
     ]
   },
   "7": {
     "name": "越前",
+    "castle": "一乗谷城",
     "owner": "朝倉",
     "daimyo": "朝倉宗滴",
     "adj": [
       5,
       8,
-      12
+      12,
+      22,
+      25
     ],
     "kokudaka": 650,
     "town": 460,
@@ -3504,10 +4258,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "river",
     "gold": 1900,
     "rice": 3200,
-    "ash": 1140,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "ash": 580,
+    "cav": 220,
+    "gun": 240,
+    "drg": 100,
     "tr": 88,
     "ar": 85,
     "mine": 1,
@@ -3524,9 +4278,44 @@ export const INITIAL_PROVINCES = {
       "富田長繁"
     ],
     "ronin": [],
+    "lord": "朝倉宗滴",
+    "control": 72,
+    "townGrid": [
+      null,
+      null,
+      null,
+      null,
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "temple",
+        "lv": 1
+      },
+      {
+        "type": "smith",
+        "lv": 1
+      },
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
     "center": [
-      382,
-      508
+      386,
+      512
     ],
     "poly": [
       [
@@ -3550,12 +4339,8 @@ export const INITIAL_PROVINCES = {
         496
       ],
       [
-        352,
-        568
-      ],
-      [
-        312,
-        582
+        348,
+        558
       ],
       [
         344,
@@ -3566,72 +4351,18 @@ export const INITIAL_PROVINCES = {
         582
       ],
       [
-        416,
-        570
+        420,
+        566
       ],
       [
         488,
         532
       ]
-    ],
-    "castle": "一乗谷城",
-    "lord": "朝倉宗滴",
-    "control": 70,
-    "facilities": {
-      "market": 0,
-      "farm": 1,
-      "smith": 0,
-      "barracks": 1,
-      "temple": 1
-    },
-    "horses": 440,
-    "guns": 460,
-    "cannons": 8,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      null,
-      null,
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      null,
-      {
-        "type": "barracks",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "temple",
-        "lv": 1
-      },
-      null,
-      null,
-      null,
-      null,
-      null
     ]
   },
   "8": {
     "name": "美濃",
+    "castle": "稲葉山城",
     "owner": "斎藤",
     "daimyo": "斎藤道三",
     "adj": [
@@ -3640,13 +4371,12 @@ export const INITIAL_PROVINCES = {
       7,
       9,
       10,
-      12,
       14,
-      15
+      22
     ],
-    "kokudaka": 780,
+    "kokudaka": 760,
     "town": 540,
-    "pop": 92000,
+    "pop": 90000,
     "flood": 78,
     "loyalty": 80,
     "culture": 78,
@@ -3657,10 +4387,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "mountain",
     "gold": 2800,
     "rice": 4500,
-    "ash": 1520,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "ash": 700,
+    "cav": 340,
+    "gun": 320,
+    "drg": 160,
     "tr": 92,
     "ar": 88,
     "mine": 0,
@@ -3675,36 +4405,61 @@ export const INITIAL_PROVINCES = {
       "氏家卜全",
       "長井道利",
       "日根野弘就",
-      "不破光治"
+      "不破光治",
+      "斎藤利三",
+      "明智秀満"
     ],
     "ronin": [
       "堀秀政",
       "山内一豊"
     ],
+    "lord": "斎藤道三",
+    "control": 72,
+    "townGrid": [
+      null,
+      null,
+      null,
+      null,
+      {
+        "type": "paddy",
+        "lv": 2
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "smith",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      {
+        "type": "ranch",
+        "lv": 1
+      },
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
     "center": [
-      505,
-      597
+      502,
+      600
     ],
     "poly": [
       [
-        598,
-        448
+        492,
+        534
       ],
       [
-        582,
-        446
-      ],
-      [
-        490,
-        496
-      ],
-      [
-        490,
-        532
-      ],
-      [
-        410,
-        576
+        420,
+        568
       ],
       [
         424,
@@ -3727,78 +4482,18 @@ export const INITIAL_PROVINCES = {
         624
       ],
       [
-        604,
-        564
+        606,
+        556
       ],
       [
-        638,
-        496
+        520,
+        548
       ]
-    ],
-    "castle": "稲葉山城",
-    "lord": "斎藤道三",
-    "control": 70,
-    "facilities": {
-      "market": 1,
-      "farm": 1,
-      "smith": 1,
-      "barracks": 1,
-      "temple": 0
-    },
-    "horses": 620,
-    "guns": 600,
-    "cannons": 8,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "smith",
-        "lv": 1
-      },
-      null,
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "smith",
-        "lv": 1
-      },
-      null,
-      {
-        "type": "barracks",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "ranch",
-        "lv": 1
-      },
-      null,
-      {
-        "type": "temple",
-        "lv": 1
-      },
-      null,
-      null,
-      null
     ]
   },
   "9": {
     "name": "尾張",
+    "castle": "清洲城",
     "owner": "織田",
     "daimyo": "織田信長",
     "adj": [
@@ -3806,25 +4501,25 @@ export const INITIAL_PROVINCES = {
       8,
       10
     ],
-    "kokudaka": 720,
-    "town": 600,
-    "pop": 86000,
+    "kokudaka": 740,
+    "town": 620,
+    "pop": 88000,
     "flood": 78,
-    "loyalty": 85,
+    "loyalty": 86,
     "culture": 82,
     "max_cul": 110,
-    "defense": 250,
-    "max_def": 320,
+    "defense": 260,
+    "max_def": 330,
     "fort": 2,
     "b_map": "river",
-    "gold": 2400,
-    "rice": 4500,
-    "ash": 1100,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
-    "tr": 82,
-    "ar": 82,
+    "gold": 2600,
+    "rice": 4800,
+    "ash": 560,
+    "cav": 240,
+    "gun": 340,
+    "drg": 120,
+    "tr": 84,
+    "ar": 84,
     "mine": 0,
     "port": 2,
     "officers": [
@@ -3840,12 +4535,61 @@ export const INITIAL_PROVINCES = {
       "佐久間信盛",
       "森可成",
       "織田信行",
-      "村井貞勝"
+      "村井貞勝",
+      "織田信忠",
+      "森蘭丸",
+      "森長可",
+      "河尻秀隆",
+      "蜂須賀小六",
+      "前野長康",
+      "可児才蔵",
+      "平手政秀",
+      "簗田政綱",
+      "濃姫",
+      "お市の方"
     ],
     "ronin": [
       "前田慶次",
       "加藤清正",
       "福島正則"
+    ],
+    "lord": "織田信長",
+    "control": 68,
+    "townGrid": [
+      null,
+      null,
+      null,
+      null,
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 2
+      },
+      {
+        "type": "smith",
+        "lv": 2
+      },
+      null,
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      {
+        "type": "ranch",
+        "lv": 1
+      },
+      {
+        "type": "temple",
+        "lv": 1
+      },
+      null,
+      null,
+      null,
+      null,
+      null
     ],
     "center": [
       493,
@@ -3900,65 +4644,11 @@ export const INITIAL_PROVINCES = {
         468,
         632
       ]
-    ],
-    "castle": "清洲城",
-    "lord": "織田信長",
-    "control": 65,
-    "facilities": {
-      "market": 1,
-      "farm": 1,
-      "smith": 1,
-      "barracks": 1,
-      "temple": 1
-    },
-    "horses": 420,
-    "guns": 520,
-    "cannons": 18,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      null,
-      null,
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "smith",
-        "lv": 2
-      },
-      null,
-      {
-        "type": "barracks",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "ranch",
-        "lv": 1
-      },
-      null,
-      null,
-      null,
-      null,
-      null
     ]
   },
   "10": {
     "name": "三河",
+    "castle": "岡崎城",
     "owner": "松平",
     "daimyo": "松平広忠",
     "adj": [
@@ -3980,10 +4670,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "plain",
     "gold": 1500,
     "rice": 3000,
-    "ash": 1080,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "ash": 520,
+    "cav": 280,
+    "gun": 180,
+    "drg": 100,
     "tr": 88,
     "ar": 84,
     "mine": 0,
@@ -3998,10 +4688,47 @@ export const INITIAL_PROVINCES = {
       "鳥居元忠",
       "大久保忠世",
       "石川数正",
-      "渡辺守綱"
+      "渡辺守綱",
+      "大久保忠教",
+      "小松姫"
     ],
     "ronin": [
       "本多正信"
+    ],
+    "lord": "松平広忠",
+    "control": 72,
+    "townGrid": [
+      null,
+      null,
+      null,
+      null,
+      {
+        "type": "paddy",
+        "lv": 2
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "ranch",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      {
+        "type": "smith",
+        "lv": 1
+      },
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
     ],
     "center": [
       568,
@@ -4056,65 +4783,11 @@ export const INITIAL_PROVINCES = {
         636,
         704
       ]
-    ],
-    "castle": "岡崎城",
-    "lord": "松平広忠",
-    "control": 70,
-    "facilities": {
-      "market": 0,
-      "farm": 1,
-      "smith": 0,
-      "barracks": 1,
-      "temple": 0
-    },
-    "horses": 500,
-    "guns": 400,
-    "cannons": 8,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      null,
-      null,
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "ranch",
-        "lv": 1
-      },
-      null,
-      {
-        "type": "barracks",
-        "lv": 1
-      },
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "smith",
-        "lv": 1
-      },
-      null,
-      null,
-      null,
-      null,
-      null
     ]
   },
   "11": {
     "name": "遠江",
+    "castle": "浜松城",
     "owner": "今川",
     "daimyo": "今川義元",
     "adj": [
@@ -4135,10 +4808,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "coast",
     "gold": 1600,
     "rice": 3000,
-    "ash": 1010,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "ash": 500,
+    "cav": 250,
+    "gun": 180,
+    "drg": 80,
     "tr": 86,
     "ar": 84,
     "mine": 0,
@@ -4148,9 +4821,42 @@ export const INITIAL_PROVINCES = {
       "鵜殿長照",
       "井伊直盛",
       "飯尾連龍",
-      "天野景貫"
+      "天野景貫",
+      "井伊直虎"
     ],
     "ronin": [],
+    "lord": "朝比奈泰朝",
+    "control": 70,
+    "townGrid": [
+      null,
+      null,
+      null,
+      null,
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "ranch",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
     "center": [
       672,
       732
@@ -4200,71 +4906,18 @@ export const INITIAL_PROVINCES = {
         686,
         634
       ]
-    ],
-    "castle": "浜松城",
-    "lord": "朝比奈泰朝",
-    "control": 70,
-    "facilities": {
-      "market": 0,
-      "farm": 0,
-      "smith": 0,
-      "barracks": 1,
-      "temple": 0
-    },
-    "horses": 450,
-    "guns": 380,
-    "cannons": 8,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      null,
-      null,
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "ranch",
-        "lv": 1
-      },
-      null,
-      {
-        "type": "barracks",
-        "lv": 1
-      },
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "smith",
-        "lv": 1
-      },
-      null,
-      null,
-      null,
-      null,
-      null
     ]
   },
   "12": {
     "name": "加賀",
+    "castle": "尾山御坊",
     "owner": "本願寺",
     "daimyo": "本願寺顕如",
     "adj": [
       7,
-      8,
-      13
+      13,
+      21,
+      22
     ],
     "kokudaka": 580,
     "town": 400,
@@ -4279,10 +4932,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "fortress",
     "gold": 2200,
     "rice": 3800,
-    "ash": 1300,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "ash": 680,
+    "cav": 140,
+    "gun": 360,
+    "drg": 120,
     "tr": 88,
     "ar": 86,
     "mine": 0,
@@ -4297,14 +4950,49 @@ export const INITIAL_PROVINCES = {
       "宇津呂丹後"
     ],
     "ronin": [],
+    "lord": "下間頼照",
+    "control": 72,
+    "townGrid": [
+      null,
+      null,
+      null,
+      null,
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "smith",
+        "lv": 2
+      },
+      null,
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      {
+        "type": "temple",
+        "lv": 1
+      },
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
     "center": [
       460,
       412
     ],
     "poly": [
       [
-        580,
-        444
+        544,
+        434
       ],
       [
         522,
@@ -4331,84 +5019,23 @@ export const INITIAL_PROVINCES = {
         486
       ],
       [
-        488,
-        496
+        490,
+        494
       ]
-    ],
-    "castle": "尾山御坊",
-    "lord": "下間頼照",
-    "control": 70,
-    "facilities": {
-      "market": 0,
-      "farm": 1,
-      "smith": 1,
-      "barracks": 1,
-      "temple": 0
-    },
-    "horses": 380,
-    "guns": 600,
-    "cannons": 18,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "smith",
-        "lv": 1
-      },
-      null,
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "smith",
-        "lv": 2
-      },
-      null,
-      {
-        "type": "barracks",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "ranch",
-        "lv": 1
-      },
-      null,
-      {
-        "type": "temple",
-        "lv": 1
-      },
-      null,
-      null,
-      null
     ]
   },
   "13": {
     "name": "能登",
+    "castle": "七尾城",
     "owner": "畠山",
     "daimyo": "畠山義総",
     "adj": [
       12,
-      15,
-      20
+      21
     ],
-    "kokudaka": 460,
-    "town": 360,
-    "pop": 54000,
+    "kokudaka": 440,
+    "town": 350,
+    "pop": 50000,
     "flood": 72,
     "loyalty": 80,
     "culture": 74,
@@ -4419,10 +5046,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "coast",
     "gold": 1400,
     "rice": 2600,
-    "ash": 850,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "ash": 440,
+    "cav": 150,
+    "gun": 160,
+    "drg": 60,
     "tr": 82,
     "ar": 78,
     "mine": 0,
@@ -4432,11 +5059,41 @@ export const INITIAL_PROVINCES = {
       "遊佐続光",
       "温井総貞",
       "長続連",
-      "神保長職",
-      "椎名康胤",
       "三宅総広"
     ],
     "ronin": [],
+    "lord": "畠山義総",
+    "control": 70,
+    "townGrid": [
+      null,
+      null,
+      null,
+      null,
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "temple",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
     "center": [
       516,
       292
@@ -4475,38 +5132,6 @@ export const INITIAL_PROVINCES = {
         360
       ],
       [
-        578,
-        440
-      ],
-      [
-        596,
-        446
-      ],
-      [
-        650,
-        362
-      ],
-      [
-        652,
-        318
-      ],
-      [
-        582,
-        360
-      ],
-      [
-        554,
-        368
-      ],
-      [
-        532,
-        368
-      ],
-      [
-        524,
-        360
-      ],
-      [
         528,
         314
       ],
@@ -4530,71 +5155,11 @@ export const INITIAL_PROVINCES = {
         580,
         214
       ]
-    ],
-    "castle": "七尾城",
-    "lord": "畠山義総",
-    "control": 70,
-    "facilities": {
-      "market": 0,
-      "farm": 0,
-      "smith": 0,
-      "barracks": 0,
-      "temple": 0
-    },
-    "horses": 340,
-    "guns": 350,
-    "cannons": 8,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "smith",
-        "lv": 1
-      },
-      null,
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      null,
-      {
-        "type": "barracks",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "temple",
-        "lv": 1
-      },
-      null,
-      {
-        "type": "temple",
-        "lv": 1
-      },
-      null,
-      null,
-      null
     ]
   },
   "14": {
     "name": "南信濃",
+    "castle": "高遠城",
     "owner": "武田",
     "daimyo": "武田晴信",
     "adj": [
@@ -4603,7 +5168,8 @@ export const INITIAL_PROVINCES = {
       11,
       15,
       16,
-      17
+      17,
+      22
     ],
     "kokudaka": 500,
     "town": 300,
@@ -4618,10 +5184,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "mountain",
     "gold": 1800,
     "rice": 3400,
-    "ash": 1410,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "ash": 550,
+    "cav": 550,
+    "gun": 160,
+    "drg": 150,
     "tr": 95,
     "ar": 88,
     "mine": 0,
@@ -4632,12 +5198,45 @@ export const INITIAL_PROVINCES = {
       "秋山信友",
       "穴山信君",
       "保科正俊",
-      "木曾義康"
+      "木曾義康",
+      "武田勝頼"
     ],
     "ronin": [],
+    "lord": "山県昌景",
+    "control": 70,
+    "townGrid": [
+      null,
+      null,
+      null,
+      null,
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "ranch",
+        "lv": 2
+      },
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "smith",
+        "lv": 1
+      },
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
     "center": [
-      701,
-      566
+      702,
+      568
     ],
     "poly": [
       [
@@ -4649,16 +5248,16 @@ export const INITIAL_PROVINCES = {
         466
       ],
       [
-        664,
+        662,
         496
       ],
       [
-        640,
+        638,
         496
       ],
       [
-        606,
-        564
+        608,
+        556
       ],
       [
         610,
@@ -4684,74 +5283,20 @@ export const INITIAL_PROVINCES = {
         748,
         566
       ]
-    ],
-    "castle": "高遠城",
-    "lord": "山県昌景",
-    "control": 70,
-    "facilities": {
-      "market": 0,
-      "farm": 0,
-      "smith": 0,
-      "barracks": 1,
-      "temple": 0
-    },
-    "horses": 820,
-    "guns": 430,
-    "cannons": 18,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      null,
-      null,
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "ranch",
-        "lv": 2
-      },
-      null,
-      {
-        "type": "barracks",
-        "lv": 1
-      },
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "smith",
-        "lv": 1
-      },
-      null,
-      null,
-      null,
-      null,
-      null
     ]
   },
   "15": {
     "name": "北信濃",
+    "castle": "海津城",
     "owner": "武田",
     "daimyo": "武田晴信",
     "adj": [
-      8,
-      13,
       14,
       17,
       19,
-      20
+      20,
+      21,
+      22
     ],
     "kokudaka": 540,
     "town": 320,
@@ -4766,10 +5311,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "mountain",
     "gold": 2000,
     "rice": 3800,
-    "ash": 1520,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "ash": 580,
+    "cav": 580,
+    "gun": 200,
+    "drg": 160,
     "tr": 96,
     "ar": 90,
     "mine": 0,
@@ -4780,10 +5325,45 @@ export const INITIAL_PROVINCES = {
       "小山田信茂",
       "村上義清",
       "小笠原長時",
-      "真田信綱"
+      "真田信綱",
+      "真田信之",
+      "出浦盛清"
     ],
     "ronin": [
-      "真田昌幸"
+      "真田昌幸",
+      "真田幸村"
+    ],
+    "lord": "高坂昌信",
+    "control": 70,
+    "townGrid": [
+      null,
+      null,
+      null,
+      null,
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "ranch",
+        "lv": 2
+      },
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "smith",
+        "lv": 1
+      },
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
     ],
     "center": [
       738,
@@ -4792,15 +5372,11 @@ export const INITIAL_PROVINCES = {
     "poly": [
       [
         654,
-        318
+        344
       ],
       [
-        652,
-        362
-      ],
-      [
-        598,
-        446
+        648,
+        432
       ],
       [
         638,
@@ -4838,71 +5414,11 @@ export const INITIAL_PROVINCES = {
         696,
         308
       ]
-    ],
-    "castle": "海津城",
-    "lord": "高坂昌信",
-    "control": 70,
-    "facilities": {
-      "market": 0,
-      "farm": 0,
-      "smith": 0,
-      "barracks": 1,
-      "temple": 0
-    },
-    "horses": 860,
-    "guns": 480,
-    "cannons": 18,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "smith",
-        "lv": 1
-      },
-      null,
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "ranch",
-        "lv": 2
-      },
-      null,
-      {
-        "type": "barracks",
-        "lv": 1
-      },
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "smith",
-        "lv": 1
-      },
-      null,
-      {
-        "type": "temple",
-        "lv": 1
-      },
-      null,
-      null,
-      null
     ]
   },
   "16": {
     "name": "駿河",
+    "castle": "駿府城",
     "owner": "今川",
     "daimyo": "今川義元",
     "adj": [
@@ -4924,10 +5440,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "coast",
     "gold": 2600,
     "rice": 4200,
-    "ash": 1330,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "ash": 620,
+    "cav": 340,
+    "gun": 250,
+    "drg": 120,
     "tr": 88,
     "ar": 86,
     "mine": 1,
@@ -4942,6 +5458,41 @@ export const INITIAL_PROVINCES = {
       "瀬名氏俊"
     ],
     "ronin": [],
+    "lord": "今川義元",
+    "control": 72,
+    "townGrid": [
+      null,
+      null,
+      null,
+      null,
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 2
+      },
+      {
+        "type": "ranch",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      {
+        "type": "temple",
+        "lv": 1
+      },
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
     "center": [
       787,
       694
@@ -5023,71 +5574,11 @@ export const INITIAL_PROVINCES = {
         746,
         634
       ]
-    ],
-    "castle": "駿府城",
-    "lord": "今川義元",
-    "control": 70,
-    "facilities": {
-      "market": 1,
-      "farm": 1,
-      "smith": 0,
-      "barracks": 1,
-      "temple": 1
-    },
-    "horses": 580,
-    "guns": 490,
-    "cannons": 8,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "smith",
-        "lv": 1
-      },
-      null,
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "ranch",
-        "lv": 1
-      },
-      null,
-      {
-        "type": "barracks",
-        "lv": 1
-      },
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "smith",
-        "lv": 1
-      },
-      null,
-      {
-        "type": "temple",
-        "lv": 1
-      },
-      null,
-      null,
-      null
     ]
   },
   "17": {
     "name": "甲斐",
+    "castle": "躑躅ヶ崎館",
     "owner": "武田",
     "daimyo": "武田晴信",
     "adj": [
@@ -5095,7 +5586,8 @@ export const INITIAL_PROVINCES = {
       15,
       16,
       18,
-      19
+      19,
+      26
     ],
     "kokudaka": 650,
     "town": 500,
@@ -5110,10 +5602,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "mountain",
     "gold": 4500,
     "rice": 7200,
-    "ash": 2530,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "ash": 850,
+    "cav": 1050,
+    "gun": 350,
+    "drg": 280,
     "tr": 100,
     "ar": 96,
     "mine": 3,
@@ -5132,6 +5624,44 @@ export const INITIAL_PROVINCES = {
       "小幡憲重"
     ],
     "ronin": [],
+    "lord": "武田晴信",
+    "control": 76,
+    "townGrid": [
+      null,
+      null,
+      null,
+      null,
+      {
+        "type": "paddy",
+        "lv": 2
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "ranch",
+        "lv": 2
+      },
+      null,
+      {
+        "type": "smith",
+        "lv": 1
+      },
+      {
+        "type": "barracks",
+        "lv": 2
+      },
+      {
+        "type": "temple",
+        "lv": 1
+      },
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
     "center": [
       820,
       578
@@ -5177,81 +5707,21 @@ export const INITIAL_PROVINCES = {
         908,
         600
       ]
-    ],
-    "castle": "躑躅ヶ崎館",
-    "lord": "武田晴信",
-    "control": 70,
-    "facilities": {
-      "market": 1,
-      "farm": 1,
-      "smith": 1,
-      "barracks": 1,
-      "temple": 1
-    },
-    "horses": 1450,
-    "guns": 750,
-    "cannons": 18,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "smith",
-        "lv": 1
-      },
-      null,
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "ranch",
-        "lv": 2
-      },
-      null,
-      {
-        "type": "barracks",
-        "lv": 1
-      },
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "smith",
-        "lv": 1
-      },
-      null,
-      {
-        "type": "temple",
-        "lv": 1
-      },
-      null,
-      null,
-      null
     ]
   },
   "18": {
     "name": "相模",
+    "castle": "小田原城",
     "owner": "北条",
     "daimyo": "北条氏康",
     "adj": [
       16,
       17,
-      19
+      26
     ],
-    "kokudaka": 820,
-    "town": 580,
-    "pop": 98000,
+    "kokudaka": 780,
+    "town": 560,
+    "pop": 92000,
     "flood": 92,
     "loyalty": 94,
     "culture": 82,
@@ -5262,10 +5732,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "coast",
     "gold": 3800,
     "rice": 6800,
-    "ash": 2080,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "ash": 850,
+    "cav": 520,
+    "gun": 380,
+    "drg": 200,
     "tr": 96,
     "ar": 94,
     "mine": 0,
@@ -5277,34 +5747,67 @@ export const INITIAL_PROVINCES = {
       "松田憲秀",
       "笠原康勝",
       "北条氏政",
-      "北条氏照",
-      "北条氏邦",
       "北条氏規",
       "大道寺政繁",
       "風魔小太郎",
-      "成田長泰"
+      "北条氏直",
+      "多目元忠"
     ],
     "ronin": [],
+    "lord": "北条氏康",
+    "control": 76,
+    "townGrid": [
+      null,
+      null,
+      null,
+      null,
+      {
+        "type": "paddy",
+        "lv": 2
+      },
+      {
+        "type": "town",
+        "lv": 2
+      },
+      {
+        "type": "ranch",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "smith",
+        "lv": 1
+      },
+      {
+        "type": "barracks",
+        "lv": 2
+      },
+      {
+        "type": "nanban",
+        "lv": 1
+      },
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
     "center": [
-      939,
-      632
+      934,
+      624
     ],
     "poly": [
       [
-        1056,
-        484
+        962,
+        578
       ],
       [
-        960,
-        508
-      ],
-      [
-        922,
-        502
+        908,
+        580
       ],
       [
         892,
-        512
+        514
       ],
       [
         910,
@@ -5339,115 +5842,26 @@ export const INITIAL_PROVINCES = {
         678
       ],
       [
-        1020,
-        668
+        1018,
+        664
       ],
       [
-        1024,
-        652
-      ],
-      [
-        1012,
-        624
-      ],
-      [
-        1014,
-        608
-      ],
-      [
-        1042,
-        578
-      ],
-      [
-        1070,
-        574
-      ],
-      [
-        1078,
-        554
-      ],
-      [
-        1078,
-        516
+        1006,
+        616
       ]
-    ],
-    "castle": "小田原城",
-    "lord": "北条氏康",
-    "control": 70,
-    "facilities": {
-      "market": 1,
-      "farm": 1,
-      "smith": 1,
-      "barracks": 1,
-      "temple": 1
-    },
-    "horses": 900,
-    "guns": 740,
-    "cannons": 18,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "smith",
-        "lv": 1
-      },
-      {
-        "type": "nanban",
-        "lv": 1
-      },
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "ranch",
-        "lv": 1
-      },
-      null,
-      {
-        "type": "barracks",
-        "lv": 1
-      },
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "smith",
-        "lv": 1
-      },
-      null,
-      {
-        "type": "temple",
-        "lv": 1
-      },
-      {
-        "type": "barracks",
-        "lv": 1
-      },
-      null,
-      null
     ]
   },
   "19": {
     "name": "上野",
+    "castle": "箕輪城",
     "owner": "長野",
     "daimyo": "長野業正",
     "adj": [
       15,
       17,
-      18,
-      20
+      20,
+      26,
+      28
     ],
     "kokudaka": 580,
     "town": 360,
@@ -5462,10 +5876,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "mountain",
     "gold": 1600,
     "rice": 3000,
-    "ash": 1200,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "ash": 560,
+    "cav": 320,
+    "gun": 200,
+    "drg": 120,
     "tr": 92,
     "ar": 86,
     "mine": 1,
@@ -5480,6 +5894,38 @@ export const INITIAL_PROVINCES = {
       "疋田景兼"
     ],
     "ronin": [],
+    "lord": "長野業正",
+    "control": 72,
+    "townGrid": [
+      null,
+      null,
+      null,
+      null,
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "ranch",
+        "lv": 1
+      },
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "smith",
+        "lv": 1
+      },
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
     "center": [
       898,
       431
@@ -5518,92 +5964,29 @@ export const INITIAL_PROVINCES = {
         510
       ],
       [
-        916,
-        502
+        954,
+        492
       ],
       [
-        960,
-        506
+        1036,
+        468
       ],
       [
-        1056,
-        480
-      ],
-      [
-        1056,
-        452
+        1036,
+        412
       ]
-    ],
-    "castle": "箕輪城",
-    "lord": "長野業正",
-    "control": 70,
-    "facilities": {
-      "market": 0,
-      "farm": 1,
-      "smith": 0,
-      "barracks": 1,
-      "temple": 0
-    },
-    "horses": 560,
-    "guns": 440,
-    "cannons": 8,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "smith",
-        "lv": 1
-      },
-      null,
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "paddy",
-        "lv": 1
-      },
-      null,
-      {
-        "type": "barracks",
-        "lv": 1
-      },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "temple",
-        "lv": 1
-      },
-      null,
-      {
-        "type": "temple",
-        "lv": 1
-      },
-      null,
-      null,
-      null
     ]
   },
   "20": {
     "name": "越後",
+    "castle": "春日山城",
     "owner": "長尾",
     "daimyo": "長尾景虎",
     "adj": [
-      13,
       15,
-      19
+      19,
+      21,
+      28
     ],
     "kokudaka": 980,
     "town": 580,
@@ -5618,10 +6001,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "river",
     "gold": 4800,
     "rice": 7800,
-    "ash": 2750,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "ash": 1000,
+    "cav": 900,
+    "gun": 550,
+    "drg": 300,
     "tr": 100,
     "ar": 98,
     "mine": 2,
@@ -5638,10 +6021,51 @@ export const INITIAL_PROVINCES = {
       "色部勝長",
       "中条藤資",
       "甘粕景持",
-      "鬼小島弥太郎"
+      "鬼小島弥太郎",
+      "上杉景勝",
+      "甘粕景継",
+      "水原親憲"
     ],
     "ronin": [
       "直江兼続"
+    ],
+    "lord": "長尾景虎",
+    "control": 76,
+    "townGrid": [
+      null,
+      null,
+      null,
+      null,
+      {
+        "type": "paddy",
+        "lv": 2
+      },
+      {
+        "type": "town",
+        "lv": 2
+      },
+      {
+        "type": "ranch",
+        "lv": 2
+      },
+      null,
+      {
+        "type": "smith",
+        "lv": 1
+      },
+      {
+        "type": "barracks",
+        "lv": 2
+      },
+      {
+        "type": "temple",
+        "lv": 1
+      },
+      null,
+      null,
+      null,
+      null,
+      null
     ],
     "center": [
       827,
@@ -5677,6 +6101,14 @@ export const INITIAL_PROVINCES = {
         306
       ],
       [
+        654,
+        318
+      ],
+      [
+        654,
+        344
+      ],
+      [
         796,
         352
       ],
@@ -5704,21 +6136,171 @@ export const INITIAL_PROVINCES = {
         1074,
         124
       ]
+    ]
+  },
+  "21": {
+    "name": "越中",
+    "castle": "富山城",
+    "owner": "神保",
+    "daimyo": "神保長職",
+    "adj": [
+      12,
+      13,
+      15,
+      20,
+      22
     ],
-    "castle": "春日山城",
-    "lord": "長尾景虎",
+    "kokudaka": 560,
+    "town": 410,
+    "pop": 64000,
+    "flood": 74,
+    "loyalty": 82,
+    "culture": 68,
+    "max_cul": 100,
+    "defense": 240,
+    "max_def": 310,
+    "fort": 2,
+    "b_map": "river",
+    "gold": 1700,
+    "rice": 3400,
+    "ash": 540,
+    "cav": 220,
+    "gun": 210,
+    "drg": 90,
+    "tr": 85,
+    "ar": 83,
+    "mine": 1,
+    "port": 1,
+    "officers": [
+      "神保長職",
+      "椎名康胤",
+      "小島職鎮",
+      "寺島職定",
+      "神保覚広",
+      "神保氏張",
+      "土肥政繁",
+      "唐人親広"
+    ],
+    "ronin": [],
+    "lord": "神保長職",
     "control": 70,
-    "facilities": {
-      "market": 1,
-      "farm": 1,
-      "smith": 1,
-      "barracks": 1,
-      "temple": 1
-    },
-    "horses": 1320,
-    "guns": 970,
-    "cannons": 18,
     "townGrid": [
+      null,
+      null,
+      null,
+      null,
+      {
+        "type": "paddy",
+        "lv": 2
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "smith",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "center": [
+      592,
+      386
+    ],
+    "poly": [
+      [
+        652,
+        318
+      ],
+      [
+        582,
+        360
+      ],
+      [
+        554,
+        368
+      ],
+      [
+        526,
+        362
+      ],
+      [
+        546,
+        434
+      ],
+      [
+        646,
+        434
+      ],
+      [
+        652,
+        362
+      ]
+    ]
+  },
+  "22": {
+    "name": "飛騨",
+    "castle": "高山城",
+    "owner": "姉小路",
+    "daimyo": "姉小路良頼",
+    "adj": [
+      7,
+      8,
+      12,
+      14,
+      15,
+      21
+    ],
+    "kokudaka": 380,
+    "town": 310,
+    "pop": 44000,
+    "flood": 72,
+    "loyalty": 86,
+    "culture": 70,
+    "max_cul": 100,
+    "defense": 250,
+    "max_def": 320,
+    "fort": 3,
+    "b_map": "mountain",
+    "gold": 1400,
+    "rice": 2400,
+    "ash": 440,
+    "cav": 160,
+    "gun": 180,
+    "drg": 70,
+    "tr": 86,
+    "ar": 82,
+    "mine": 2,
+    "port": 0,
+    "officers": [
+      "姉小路良頼",
+      "姉小路頼綱",
+      "三木直頼",
+      "広瀬宗域",
+      "江馬輝盛",
+      "江馬時盛",
+      "内ヶ島氏理",
+      "塩屋秋貞"
+    ],
+    "ronin": [],
+    "lord": "姉小路良頼",
+    "control": 72,
+    "townGrid": [
+      null,
+      null,
+      null,
+      null,
       {
         "type": "paddy",
         "lv": 1
@@ -5731,10 +6313,560 @@ export const INITIAL_PROVINCES = {
         "type": "smith",
         "lv": 1
       },
+      null,
       {
-        "type": "nanban",
+        "type": "temple",
         "lv": 1
       },
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "center": [
+      566,
+      492
+    ],
+    "poly": [
+      [
+        644,
+        436
+      ],
+      [
+        546,
+        436
+      ],
+      [
+        492,
+        496
+      ],
+      [
+        492,
+        532
+      ],
+      [
+        522,
+        546
+      ],
+      [
+        606,
+        554
+      ],
+      [
+        636,
+        496
+      ]
+    ]
+  },
+  "23": {
+    "name": "紀伊",
+    "castle": "雑賀城",
+    "owner": "雑賀",
+    "daimyo": "鈴木佐大夫",
+    "adj": [
+      3,
+      6,
+      24
+    ],
+    "kokudaka": 440,
+    "town": 420,
+    "pop": 56000,
+    "flood": 76,
+    "loyalty": 94,
+    "culture": 74,
+    "max_cul": 100,
+    "defense": 260,
+    "max_def": 330,
+    "fort": 3,
+    "b_map": "coast",
+    "gold": 2100,
+    "rice": 3000,
+    "ash": 480,
+    "cav": 110,
+    "gun": 540,
+    "drg": 180,
+    "tr": 95,
+    "ar": 94,
+    "mine": 0,
+    "port": 2,
+    "officers": [
+      "鈴木佐大夫",
+      "雑賀孫市",
+      "鈴木重朝",
+      "土橋守重",
+      "岡吉正",
+      "的場源四郎",
+      "杉ノ坊明算",
+      "津田算長",
+      "湯川直光"
+    ],
+    "ronin": [],
+    "lord": "鈴木佐大夫",
+    "control": 74,
+    "townGrid": [
+      null,
+      null,
+      null,
+      null,
+      {
+        "type": "smith",
+        "lv": 2
+      },
+      {
+        "type": "smith",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      {
+        "type": "temple",
+        "lv": 1
+      },
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "center": [
+      248,
+      916
+    ],
+    "poly": [
+      [
+        362,
+        838
+      ],
+      [
+        280,
+        816
+      ],
+      [
+        256,
+        848
+      ],
+      [
+        174,
+        858
+      ],
+      [
+        178,
+        902
+      ],
+      [
+        228,
+        962
+      ],
+      [
+        286,
+        986
+      ],
+      [
+        344,
+        922
+      ],
+      [
+        388,
+        876
+      ]
+    ]
+  },
+  "24": {
+    "name": "大和",
+    "castle": "筒井城",
+    "owner": "筒井",
+    "daimyo": "筒井順慶",
+    "adj": [
+      1,
+      2,
+      3,
+      4,
+      6,
+      23
+    ],
+    "kokudaka": 540,
+    "town": 460,
+    "pop": 68000,
+    "flood": 80,
+    "loyalty": 84,
+    "culture": 88,
+    "max_cul": 110,
+    "defense": 230,
+    "max_def": 290,
+    "fort": 2,
+    "b_map": "plain",
+    "gold": 1800,
+    "rice": 3100,
+    "ash": 500,
+    "cav": 190,
+    "gun": 230,
+    "drg": 90,
+    "tr": 86,
+    "ar": 84,
+    "mine": 0,
+    "port": 0,
+    "officers": [
+      "筒井順慶",
+      "島左近",
+      "松倉重信",
+      "森好之",
+      "箸尾為綱",
+      "十市遠勝",
+      "柳生宗厳",
+      "宝蔵院胤栄"
+    ],
+    "ronin": [],
+    "lord": "筒井順慶",
+    "control": 70,
+    "townGrid": [
+      null,
+      null,
+      null,
+      null,
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "temple",
+        "lv": 2
+      },
+      null,
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "center": [
+      306,
+      788
+    ],
+    "poly": [
+      [
+        320,
+        740
+      ],
+      [
+        278,
+        750
+      ],
+      [
+        274,
+        772
+      ],
+      [
+        280,
+        814
+      ],
+      [
+        362,
+        836
+      ],
+      [
+        362,
+        798
+      ],
+      [
+        342,
+        788
+      ]
+    ]
+  },
+  "25": {
+    "name": "若狭",
+    "castle": "後瀬山城",
+    "owner": "若狭武田",
+    "daimyo": "武田信豊",
+    "adj": [
+      2,
+      5,
+      7
+    ],
+    "kokudaka": 360,
+    "town": 380,
+    "pop": 42000,
+    "flood": 78,
+    "loyalty": 82,
+    "culture": 76,
+    "max_cul": 100,
+    "defense": 210,
+    "max_def": 270,
+    "fort": 2,
+    "b_map": "coast",
+    "gold": 1400,
+    "rice": 2200,
+    "ash": 420,
+    "cav": 150,
+    "gun": 170,
+    "drg": 60,
+    "tr": 84,
+    "ar": 82,
+    "mine": 0,
+    "port": 2,
+    "officers": [
+      "武田信豊",
+      "武田義統",
+      "武田元明",
+      "逸見昌経",
+      "粟屋勝久",
+      "熊谷直之"
+    ],
+    "ronin": [],
+    "lord": "武田信豊",
+    "control": 70,
+    "townGrid": [
+      null,
+      null,
+      null,
+      null,
+      {
+        "type": "paddy",
+        "lv": 1
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "temple",
+        "lv": 1
+      },
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "center": [
+      296,
+      572
+    ],
+    "poly": [
+      [
+        346,
+        558
+      ],
+      [
+        334,
+        526
+      ],
+      [
+        284,
+        552
+      ],
+      [
+        250,
+        602
+      ],
+      [
+        282,
+        592
+      ],
+      [
+        312,
+        582
+      ],
+      [
+        342,
+        592
+      ]
+    ]
+  },
+  "26": {
+    "name": "武蔵",
+    "castle": "川越城",
+    "owner": "北条",
+    "daimyo": "北条氏康",
+    "adj": [
+      17,
+      18,
+      19,
+      27,
+      28
+    ],
+    "kokudaka": 760,
+    "town": 520,
+    "pop": 88000,
+    "flood": 82,
+    "loyalty": 86,
+    "culture": 72,
+    "max_cul": 105,
+    "defense": 310,
+    "max_def": 380,
+    "fort": 3,
+    "b_map": "plain",
+    "gold": 2800,
+    "rice": 5200,
+    "ash": 760,
+    "cav": 480,
+    "gun": 300,
+    "drg": 160,
+    "tr": 92,
+    "ar": 90,
+    "mine": 0,
+    "port": 1,
+    "officers": [
+      "北条氏照",
+      "北条氏邦",
+      "太田資正",
+      "太田氏資",
+      "遠山綱景",
+      "富永直勝",
+      "上田朝直",
+      "千葉胤富",
+      "成田長泰",
+      "甲斐姫"
+    ],
+    "ronin": [],
+    "lord": "北条氏照",
+    "control": 72,
+    "townGrid": [
+      null,
+      null,
+      null,
+      null,
+      {
+        "type": "paddy",
+        "lv": 2
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "ranch",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "barracks",
+        "lv": 1
+      },
+      {
+        "type": "smith",
+        "lv": 1
+      },
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "center": [
+      1016,
+      532
+    ],
+    "poly": [
+      [
+        1064,
+        474
+      ],
+      [
+        954,
+        494
+      ],
+      [
+        894,
+        514
+      ],
+      [
+        910,
+        578
+      ],
+      [
+        964,
+        576
+      ],
+      [
+        1008,
+        614
+      ],
+      [
+        1058,
+        568
+      ],
+      [
+        1082,
+        520
+      ]
+    ]
+  },
+  "27": {
+    "name": "上総安房",
+    "castle": "久留里城",
+    "owner": "里見",
+    "daimyo": "里見義堯",
+    "adj": [
+      26,
+      28
+    ],
+    "kokudaka": 520,
+    "town": 420,
+    "pop": 62000,
+    "flood": 78,
+    "loyalty": 90,
+    "culture": 68,
+    "max_cul": 100,
+    "defense": 260,
+    "max_def": 330,
+    "fort": 2,
+    "b_map": "coast",
+    "gold": 1900,
+    "rice": 3600,
+    "ash": 560,
+    "cav": 280,
+    "gun": 220,
+    "drg": 100,
+    "tr": 90,
+    "ar": 86,
+    "mine": 0,
+    "port": 2,
+    "officers": [
+      "里見義堯",
+      "里見義弘",
+      "正木時茂",
+      "正木時忠",
+      "正木憲時",
+      "酒井胤治"
+    ],
+    "ronin": [],
+    "lord": "里見義堯",
+    "control": 74,
+    "townGrid": [
+      null,
+      null,
+      null,
+      null,
       {
         "type": "paddy",
         "lv": 1
@@ -5753,16 +6885,118 @@ export const INITIAL_PROVINCES = {
         "lv": 1
       },
       {
-        "type": "paddy",
-        "lv": 1
-      },
-      {
         "type": "smith",
         "lv": 1
       },
       null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "center": [
+      1132,
+      638
+    ],
+    "poly": [
+      [
+        1174,
+        566
+      ],
+      [
+        1084,
+        552
+      ],
+      [
+        1062,
+        572
+      ],
+      [
+        1088,
+        628
+      ],
+      [
+        1072,
+        686
+      ],
+      [
+        1114,
+        702
+      ],
+      [
+        1156,
+        652
+      ]
+    ]
+  },
+  "28": {
+    "name": "常陸",
+    "castle": "太田城",
+    "owner": "佐竹",
+    "daimyo": "佐竹義昭",
+    "adj": [
+      19,
+      20,
+      26,
+      27
+    ],
+    "kokudaka": 680,
+    "town": 440,
+    "pop": 78000,
+    "flood": 80,
+    "loyalty": 90,
+    "culture": 68,
+    "max_cul": 100,
+    "defense": 280,
+    "max_def": 350,
+    "fort": 3,
+    "b_map": "plain",
+    "gold": 2400,
+    "rice": 4600,
+    "ash": 680,
+    "cav": 420,
+    "gun": 280,
+    "drg": 140,
+    "tr": 91,
+    "ar": 88,
+    "mine": 2,
+    "port": 1,
+    "officers": [
+      "佐竹義昭",
+      "佐竹義重",
+      "真壁氏幹",
+      "江戸重通",
+      "小野崎義昌",
+      "小貫頼久"
+    ],
+    "ronin": [
+      "立花道雪",
+      "立花宗茂",
+      "高橋紹運"
+    ],
+    "lord": "佐竹義昭",
+    "control": 74,
+    "townGrid": [
+      null,
+      null,
+      null,
+      null,
       {
-        "type": "temple",
+        "type": "paddy",
+        "lv": 2
+      },
+      {
+        "type": "town",
+        "lv": 1
+      },
+      {
+        "type": "ranch",
+        "lv": 1
+      },
+      null,
+      {
+        "type": "smith",
         "lv": 1
       },
       {
@@ -5770,7 +7004,53 @@ export const INITIAL_PROVINCES = {
         "lv": 1
       },
       null,
+      null,
+      null,
+      null,
+      null,
       null
+    ],
+    "center": [
+      1136,
+      464
+    ],
+    "poly": [
+      [
+        1196,
+        362
+      ],
+      [
+        1076,
+        368
+      ],
+      [
+        1038,
+        412
+      ],
+      [
+        1038,
+        468
+      ],
+      [
+        1066,
+        474
+      ],
+      [
+        1084,
+        550
+      ],
+      [
+        1176,
+        564
+      ],
+      [
+        1214,
+        534
+      ],
+      [
+        1182,
+        474
+      ]
     ]
   }
 };
@@ -5903,6 +7183,62 @@ export const INITIAL_DAIMYO_STATS = {
     "統率": 95,
     "武勇": 91,
     "政道": 88
+  },
+  "神保": {
+    "名前": "神保長職",
+    "Lv": 2,
+    "exp": 0,
+    "統率": 84,
+    "武勇": 82,
+    "政道": 82
+  },
+  "姉小路": {
+    "名前": "姉小路良頼",
+    "Lv": 2,
+    "exp": 0,
+    "統率": 84,
+    "武勇": 78,
+    "政道": 88
+  },
+  "雑賀": {
+    "名前": "鈴木佐大夫",
+    "Lv": 3,
+    "exp": 0,
+    "統率": 89,
+    "武勇": 92,
+    "政道": 78
+  },
+  "筒井": {
+    "名前": "筒井順慶",
+    "Lv": 2,
+    "exp": 0,
+    "統率": 84,
+    "武勇": 78,
+    "政道": 86
+  },
+  "若狭武田": {
+    "名前": "武田信豊",
+    "Lv": 2,
+    "exp": 0,
+    "統率": 83,
+    "武勇": 81,
+    "政道": 82
+  },
+  "里見": {
+    "名前": "里見義堯",
+    "Lv": 3,
+    "exp": 0,
+    "統率": 92,
+    "武勇": 86,
+    "政道": 90
+  },
+  "佐竹": {
+    "名前": "佐竹義昭",
+    "Lv": 3,
+    "exp": 0,
+    "統率": 89,
+    "武勇": 84,
+    "政道": 90
   }
 };
 
@@ -5922,5 +7258,12 @@ export const COLOR_MAP = {
   "畠山": "#5C6BC0",
   "百地": "#6D4C41",
   "商人": "#C0CA33",
-  "長野": "#9CCC65"
+  "長野": "#9CCC65",
+  "神保": "#26A69A",
+  "姉小路": "#8D6E63",
+  "雑賀": "#D84315",
+  "筒井": "#7CB342",
+  "若狭武田": "#EF5350",
+  "里見": "#29B6F6",
+  "佐竹": "#FFA726"
 };

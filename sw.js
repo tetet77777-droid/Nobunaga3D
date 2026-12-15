@@ -1,14 +1,14 @@
-const CACHE_NAME = "nobunaga-pwa-v7";
+const CACHE_NAME = "nobunaga-pwa-v9";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./css/style.css",
+  "./css/style.css?v=9",
   "./assets/japan_relief.jpg",
-  "./js/data.js",
-  "./js/engine.js",
-  "./js/storage.js",
-  "./js/ui.js",
+  "./js/data.js?v=9",
+  "./js/engine.js?v=9",
+  "./js/storage.js?v=9",
+  "./js/ui.js?v=9",
   "./icons/icon-192.png",
   "./icons/icon-512.png"
 ];
@@ -29,8 +29,16 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
+// ネットワーク優先（最新ファイルを常に取得し、オフライン時のみキャッシュ使用）
 self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
   event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
+    fetch(event.request)
+      .then((response) => {
+        const clone = response.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        return response;
+      })
+      .catch(() => caches.match(event.request))
   );
 });

@@ -7,30 +7,30 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>信長の野望 - 戦国群雄伝 天下創世×天道</title>
+  <title>信長の野望 - 戦国群雄伝 大志×天下創世</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-  <link rel="stylesheet" href="./css/style.css" />
+  <link rel="stylesheet" href="./css/style.css?v=9" />
 </head>
 <body>
   <div id="app">
-    <!-- 上部固定ヘッダー（金箔進行オーブ＋年月日・金・兵糧・威信・労力） -->
+    <!-- 上部固定ヘッダー（金箔進行オーブ＋和風ステータス帯） -->
     <header class="top-header">
-      <button id="btn-hdr-next-turn" class="turn-orb-btn" title="月末まで一括進行" aria-label="月末まで一括進行">
+      <button id="btn-hdr-next-turn" class="turn-orb-btn" title="翌月へ進める" aria-label="翌月へ進める">
         <span class="orb-arrows">»</span>
         <span class="orb-sub">翌月</span>
       </button>
       <div class="hdr-center">
         <div class="hdr-row-1">
-          <span id="hdr-date" class="hdr-date">1551年 1月 1日</span>
+          <span id="hdr-date" class="hdr-date">1551年 1月</span>
           <span id="hdr-treasury" class="hdr-treasury">💰0 🌾0</span>
         </div>
         <div class="hdr-row-2">
           <span id="hdr-daimyo" class="hdr-daimyo">🌸織田信長</span>
           <div class="hdr-metrics">
             <span id="hdr-prestige" class="badge badge-prestige">👑威信 150</span>
-            <span id="hdr-ap" class="badge badge-ap">🔨労力 13/13</span>
+            <span id="hdr-ap" class="badge badge-ap">🔨労力 24/24</span>
           </div>
         </div>
       </div>
@@ -39,8 +39,11 @@
       </div>
     </header>
 
-    <!-- メイン戦略・リアルタイム全国マップビュー -->
+    <!-- メイン戦略ビュー -->
     <main id="strategy-view"></main>
+
+    <!-- 『大志』決戦（Kessen）ビュー -->
+    <section id="battle-view" style="display:none;"></section>
 
     <!-- 下部固定5タブバー -->
     <nav id="bottom-tab-bar" aria-label="メインナビゲーション">
@@ -48,7 +51,7 @@
       <button class="tab-btn" data-tab="town"><span class="t-ico">🏘</span><span>城下町</span></button>
       <button class="tab-btn" data-tab="officers"><span class="t-ico">⚔</span><span>家臣団</span></button>
       <button class="tab-btn" data-tab="factions"><span class="t-ico">📜</span><span>政策・勢力</span></button>
-      <button class="tab-btn" data-tab="turn"><span class="t-ico">⏳</span><span>戦況・史</span></button>
+      <button class="tab-btn" data-tab="turn"><span class="t-ico">⏳</span><span>進行・史</span></button>
     </nav>
   </div>
 
@@ -65,11 +68,13 @@
   <!-- トースト通知 -->
   <div id="toast" class="toast" role="status"></div>
 
-  <script type="module" src="./js/ui.js"></script>
+  <script type="module" src="./js/ui.js?v=9"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
+        navigator.serviceWorker.register("./sw.js?v=9").then((reg) => {
+          reg.update();
+        }).catch(() => {});
       });
     }
   </script>
