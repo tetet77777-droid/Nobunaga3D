@@ -1,207 +1,755 @@
 // ============================================================
-// 信長の野望 - 戦国群雄伝 大志×天下創世 マスターデータ
-// 全267武将・全28か国（越中・飛騨・大和・紀伊・若狭・武蔵・上総安房・常陸追加）
+// 信長の野望 - 戦国群雄伝 革新再現版 マスターデータ (Ver.10)
+// 全267武将（兵科適性S〜C・固有戦法）・全28か国（町並座標付）・全24技術・諸勢力8衆
 // ============================================================
 
+export const VERSION_LABEL = "革新 Ver.10 (28国/267将)";
 export const MAP_WIDTH = 1280;
 export const MAP_HEIGHT = 1024;
-export const MAX_CASTLE = 600;
-export const MAX_FORT = 5;
-export const BASE_MAX_MINE_LV = 30;
-export const BASE_MAX_PORT_LV = 30;
-export const BATTLE_SIZE = 8;
-export const MAX_KESSEN_TICKS = 32;
+export const MAX_CASTLE = 720;
+export const DAYS_PER_MONTH = 30;
 
-export const MAP_TYPE_NAMES = {
-  mountain: "山岳要害戦",
-  river: "大河渡河戦",
-  coast: "海城湾岸戦",
-  fortress: "惣構迷宮戦",
-  plain: "広域野戦場",
-};
-
-export const UNIT_TYPE_LIST = ["足軽", "騎馬", "鉄砲", "鉄騎"];
-
-export const TAISHI_TACTICS = [
-  {
-    "id": "breakthrough",
-    "name": "中央突破",
-    "icon": "⚔",
-    "beats": "encircle",
-    "atkMult": 1.22,
-    "defMult": 0.92,
-    "shootMult": 1.0,
-    "flankBonus": 1.15,
-    "desc": "中軍・先鋒が中央から敵本陣へ一斉突撃（鶴翼包囲を突き崩す）"
-  },
-  {
-    "id": "encircle",
-    "name": "鶴翼包囲",
-    "icon": "🦅",
-    "beats": "fortify",
-    "atkMult": 1.1,
-    "defMult": 1.02,
-    "shootMult": 1.05,
-    "flankBonus": 1.38,
-    "desc": "左右両翼が大きく展開して敵を挟撃（鉄壁堅守を包囲して崩す）"
-  },
-  {
-    "id": "ambush",
-    "name": "釣り野伏せ",
-    "icon": "🌲",
-    "beats": "breakthrough",
-    "atkMult": 1.14,
-    "defMult": 1.05,
-    "shootMult": 1.05,
-    "flankBonus": 1.35,
-    "desc": "先鋒が誘い込み伏兵隊が側面から奇襲・混乱（中央突破に強い）"
-  },
-  {
-    "id": "volley",
-    "name": "鉄砲斉射",
-    "icon": "🔫",
-    "beats": "ambush",
-    "atkMult": 0.96,
-    "defMult": 1.08,
-    "shootMult": 1.34,
-    "flankBonus": 1.1,
-    "desc": "前衛が足止めし鉄砲・鉄騎が一斉射撃（釣り野伏せを遠距離撃破）"
-  },
-  {
-    "id": "fortify",
-    "name": "鉄壁堅守",
-    "icon": "🛡",
-    "beats": "volley",
-    "atkMult": 0.94,
-    "defMult": 1.28,
-    "shootMult": 1.1,
-    "flankBonus": 1.05,
-    "desc": "方円陣形で敵の猛攻を受け止め戦法ゲージを急速蓄積（射撃に強い）"
-  }
-];
-
-export const CASTLE_TOWN_BUILDINGS = [
+export const KAKUSHIN_FACILITIES = [
   {
     "id": "paddy",
     "name": "水田",
     "icon": "🌾",
     "maxLv": 3,
-    "costGold": 240,
+    "costGold": 220,
+    "buildDays": 14,
+    "needCoast": false,
     "adjTarget": [
-      "paddy"
+      "paddy",
+      "field"
     ],
-    "adjLabel": "水田隣接:収穫+35%",
-    "desc": "秋収・麦秋の兵糧生産UP＆人口増加加速"
+    "adjBonus": 0.3,
+    "desc": "秋収の兵糧収入+大（9月大豊作・水田隣接で+30%）"
   },
   {
-    "id": "town",
-    "name": "町並",
+    "id": "field",
+    "name": "畑",
+    "icon": "🌿",
+    "maxLv": 3,
+    "costGold": 150,
+    "buildDays": 10,
+    "needCoast": false,
+    "adjTarget": [
+      "paddy",
+      "field"
+    ],
+    "adjBonus": 0.2,
+    "desc": "安価・短工期で四季安定の兵糧収入&人口増"
+  },
+  {
+    "id": "market",
+    "name": "市",
     "icon": "🏮",
     "maxLv": 3,
-    "costGold": 260,
+    "costGold": 230,
+    "buildDays": 14,
+    "needCoast": false,
     "adjTarget": [
-      "town",
+      "market",
       "nanban"
     ],
-    "adjLabel": "町並/南蛮隣接:金収+25%",
-    "desc": "毎月の商業金収入UP＆町発展"
+    "adjBonus": 0.25,
+    "desc": "毎月の商業金収入+大（市・南蛮隣接で+25%）"
   },
   {
-    "id": "smith",
-    "name": "鍛冶屋",
-    "icon": "⚒",
+    "id": "fishery",
+    "name": "漁戸",
+    "icon": "🐟",
     "maxLv": 3,
-    "costGold": 340,
+    "costGold": 240,
+    "buildDays": 14,
+    "needCoast": true,
     "adjTarget": [
-      "town",
-      "nanban"
+      "market",
+      "fishery"
     ],
-    "adjLabel": "町並隣接:鉄砲生産+30%",
-    "desc": "毎月 鉄砲+18/Lv・Lv2以上で 大筒+2/Lv 生産"
+    "adjBonus": 0.25,
+    "desc": "海辺限定：金収と四季兵糧を両立！"
+  },
+  {
+    "id": "barracks",
+    "name": "兵舎",
+    "icon": "🛡",
+    "maxLv": 3,
+    "costGold": 300,
+    "buildDays": 16,
+    "needCoast": false,
+    "adjTarget": [
+      "dojo",
+      "smith",
+      "ranch"
+    ],
+    "adjBonus": 0.25,
+    "desc": "毎月自動募兵&募兵上限UP（道場/鍛冶/牧場隣接で効率増）"
+  },
+  {
+    "id": "dojo",
+    "name": "道場",
+    "icon": "⚔",
+    "maxLv": 3,
+    "costGold": 280,
+    "buildDays": 16,
+    "needCoast": false,
+    "adjTarget": [
+      "barracks"
+    ],
+    "adjBonus": 0.25,
+    "desc": "毎月の訓練度・武将功績・戦法闘志回復UP"
   },
   {
     "id": "ranch",
     "name": "牧場",
     "icon": "🐎",
     "maxLv": 3,
-    "costGold": 320,
+    "costGold": 310,
+    "buildDays": 18,
+    "needCoast": false,
     "adjTarget": [
-      "paddy"
+      "paddy",
+      "field"
     ],
-    "adjLabel": "水田隣接:軍馬生産+30%",
-    "desc": "毎月 軍馬+18/Lv 生産（騎馬隊・騎馬鉄砲隊の装備）"
+    "adjBonus": 0.3,
+    "desc": "毎月【軍馬】を生産（騎馬隊・鉄騎隊の装備）"
   },
   {
-    "id": "barracks",
-    "name": "兵舎",
-    "icon": "🏯",
+    "id": "smith",
+    "name": "鍛冶場",
+    "icon": "⚒",
     "maxLv": 3,
-    "costGold": 350,
+    "costGold": 330,
+    "buildDays": 18,
+    "needCoast": false,
     "adjTarget": [
-      "smith",
-      "ranch"
+      "market",
+      "nanban"
     ],
-    "adjLabel": "鍛冶/牧場隣接:武装+2/Lv",
-    "desc": "毎月 自動募兵+35/Lv・練度+3/Lv"
+    "adjBonus": 0.3,
+    "desc": "毎月【鉄砲】を生産・Lv2以上で【大筒】も生産"
   },
   {
     "id": "temple",
     "name": "寺社",
     "icon": "⛩",
     "maxLv": 3,
-    "costGold": 300,
+    "costGold": 290,
+    "buildDays": 16,
+    "needCoast": false,
     "adjTarget": [
-      "town"
+      "market"
     ],
-    "adjLabel": "町並隣接:文化+1/Lv",
-    "desc": "毎月 民忠+3/Lv・文化+2/Lv・威信+10/Lv"
+    "adjBonus": 0.25,
+    "desc": "民忠・文化・威信UP（計略・医術系の技術条件にも）"
+  },
+  {
+    "id": "artisan",
+    "name": "匠ノ町",
+    "icon": "🔧",
+    "maxLv": 3,
+    "costGold": 360,
+    "buildDays": 20,
+    "needCoast": false,
+    "adjTarget": [
+      "smith",
+      "nanban"
+    ],
+    "adjBonus": 0.3,
+    "desc": "【技術開発】の必須拠点！研究速度&金収もUP"
   },
   {
     "id": "nanban",
-    "name": "南蛮館",
+    "name": "南蛮町",
     "icon": "⛵",
     "maxLv": 3,
-    "costGold": 480,
+    "costGold": 460,
+    "buildDays": 24,
+    "needCoast": true,
     "adjTarget": [
-      "town"
+      "market",
+      "artisan"
     ],
-    "adjLabel": "町並隣接:貿易金+30%",
-    "desc": "毎月 鉄砲+12/Lv・大筒+3/Lv・文化+3/Lv・金+50/Lv"
+    "adjBonus": 0.3,
+    "desc": "港国限定：金収・鉄砲・大筒・文化&南蛮技術条件"
   }
 ];
 
-export const CASTLE_KEEP_TIERS = [
+export const HIGHWAY_FORTS = [
   {
+    "id": "bow_tower",
+    "name": "弓櫓",
+    "icon": "🏹",
+    "costGold": 300,
+    "buildDays": 14,
+    "hp": 220,
+    "range": 58,
+    "atk": 18,
+    "reqTech": null,
+    "desc": "街道を通る敵軍に矢を自動迎撃"
+  },
+  {
+    "id": "gun_tower",
+    "name": "鉄砲櫓",
+    "icon": "🔫",
+    "costGold": 460,
+    "buildDays": 18,
+    "hp": 260,
+    "range": 68,
+    "atk": 34,
+    "reqTech": "gun_smith",
+    "desc": "強力銃撃で敵を足止め＆大損害（要:鉄砲鍛冶）"
+  },
+  {
+    "id": "cannon_tower",
+    "name": "大筒櫓",
+    "icon": "💣",
+    "costGold": 680,
+    "buildDays": 22,
+    "hp": 300,
+    "range": 82,
+    "atk": 56,
+    "reqTech": "cannon",
+    "desc": "遠距離轟撃で侵攻軍を粉砕（要:大筒鋳造）"
+  },
+  {
+    "id": "sub_castle",
+    "name": "支城砦",
+    "icon": "🏰",
+    "costGold": 620,
+    "buildDays": 24,
+    "hp": 420,
+    "range": 55,
+    "atk": 26,
+    "reqTech": null,
+    "desc": "敵の進軍を食い止める街道上の堅固な砦"
+  }
+];
+
+export const KAKUSHIN_TECHS = [
+  {
+    "id": "waraji",
+    "branch": "ashigaru",
+    "branchName": "足軽",
     "tier": 1,
-    "name": "砦",
-    "minDef": 0,
-    "slots": 8,
-    "upgCost": 450,
-    "nextDef": 150
+    "name": "草鞋",
+    "icon": "👟",
+    "costGold": 400,
+    "days": 30,
+    "reqTech": null,
+    "reqArtisan": 0,
+    "reqSpecial": null,
+    "statKey": "統率",
+    "desc": "足軽・弓隊の進軍速度+18%"
   },
   {
+    "id": "yaribusuma",
+    "branch": "ashigaru",
+    "branchName": "足軽",
     "tier": 2,
-    "name": "平城",
-    "minDef": 150,
-    "slots": 12,
-    "upgCost": 850,
-    "nextDef": 260
+    "name": "槍衾",
+    "icon": "🔱",
+    "costGold": 700,
+    "days": 40,
+    "reqTech": "waraji",
+    "reqArtisan": 1,
+    "reqSpecial": null,
+    "statKey": "武勇",
+    "desc": "足軽の対騎馬攻撃+30%・戦法強化"
   },
   {
+    "id": "sangenyari",
+    "branch": "ashigaru",
+    "branchName": "足軽",
     "tier": 3,
-    "name": "平山城",
-    "minDef": 260,
-    "slots": 14,
-    "upgCost": 1450,
-    "nextDef": 360
+    "name": "三間槍",
+    "icon": "🗡",
+    "costGold": 1100,
+    "days": 50,
+    "reqTech": "yaribusuma",
+    "reqArtisan": 2,
+    "reqSpecial": null,
+    "statKey": "統率",
+    "desc": "全足軽部隊の野戦・攻城攻撃+22%"
   },
   {
+    "id": "tosei_gusoku",
+    "branch": "ashigaru",
+    "branchName": "足軽",
     "tier": 4,
-    "name": "巨城天守",
-    "minDef": 360,
-    "slots": 16,
-    "upgCost": 0,
-    "nextDef": 600
+    "name": "当世具足",
+    "icon": "🛡",
+    "costGold": 1600,
+    "days": 60,
+    "reqTech": "sangenyari",
+    "reqArtisan": 3,
+    "reqSpecial": null,
+    "statKey": "統率",
+    "desc": "全足軽の被ダメージ-25%・士気上限UP"
+  },
+  {
+    "id": "ranch_exp",
+    "branch": "cavalry",
+    "branchName": "騎馬",
+    "tier": 1,
+    "name": "良馬繁殖",
+    "icon": "🐴",
+    "costGold": 450,
+    "days": 32,
+    "reqTech": null,
+    "reqArtisan": 0,
+    "reqSpecial": "ranch",
+    "statKey": "政道",
+    "desc": "全牧場の軍馬生産量+35%"
+  },
+  {
+    "id": "teitetsu",
+    "branch": "cavalry",
+    "branchName": "騎馬",
+    "tier": 2,
+    "name": "蹄鉄",
+    "icon": "🧲",
+    "costGold": 750,
+    "days": 40,
+    "reqTech": "ranch_exp",
+    "reqArtisan": 1,
+    "reqSpecial": null,
+    "statKey": "統率",
+    "desc": "騎馬・鉄騎の進軍速度+22%"
+  },
+  {
+    "id": "akazonae",
+    "branch": "cavalry",
+    "branchName": "騎馬",
+    "tier": 3,
+    "name": "赤備え",
+    "icon": "🔥",
+    "costGold": 1200,
+    "days": 52,
+    "reqTech": "teitetsu",
+    "reqArtisan": 2,
+    "reqSpecial": null,
+    "statKey": "武勇",
+    "desc": "騎馬戦法威力+32%・突撃混乱率UP"
+  },
+  {
+    "id": "gunshin",
+    "branch": "cavalry",
+    "branchName": "騎馬",
+    "tier": 4,
+    "name": "軍神突撃",
+    "icon": "⚡",
+    "costGold": 1800,
+    "days": 64,
+    "reqTech": "akazonae",
+    "reqArtisan": 3,
+    "reqSpecial": null,
+    "statKey": "武勇",
+    "desc": "全騎馬・鉄騎の攻撃力+28%・闘志蓄積UP"
+  },
+  {
+    "id": "hayago",
+    "branch": "gun",
+    "branchName": "鉄砲",
+    "tier": 1,
+    "name": "早合",
+    "icon": "🎯",
+    "costGold": 500,
+    "days": 32,
+    "reqTech": null,
+    "reqArtisan": 0,
+    "reqSpecial": "smith",
+    "statKey": "知略",
+    "desc": "弓隊・鉄砲隊の射撃攻撃+20%"
+  },
+  {
+    "id": "gun_smith",
+    "branch": "gun",
+    "branchName": "鉄砲",
+    "tier": 2,
+    "name": "鉄砲鍛冶",
+    "icon": "🔫",
+    "costGold": 850,
+    "days": 42,
+    "reqTech": "hayago",
+    "reqArtisan": 1,
+    "reqSpecial": "smith",
+    "statKey": "政道",
+    "desc": "鍛冶場の鉄砲生産+40%＆【鉄砲櫓】解禁"
+  },
+  {
+    "id": "sandan",
+    "branch": "gun",
+    "branchName": "鉄砲",
+    "tier": 3,
+    "name": "三段構え",
+    "icon": "💥",
+    "costGold": 1350,
+    "days": 54,
+    "reqTech": "gun_smith",
+    "reqArtisan": 2,
+    "reqSpecial": null,
+    "statKey": "統率",
+    "desc": "鉄砲隊・騎馬鉄砲の戦法威力+38%&雨天ペナ半減"
+  },
+  {
+    "id": "bajozutsu",
+    "branch": "gun",
+    "branchName": "鉄砲",
+    "tier": 4,
+    "name": "馬上筒",
+    "icon": "🏇",
+    "costGold": 1900,
+    "days": 65,
+    "reqTech": "sandan",
+    "reqArtisan": 3,
+    "reqSpecial": null,
+    "statKey": "武勇",
+    "desc": "【騎馬鉄砲】威力+30%・必要鉄砲/馬軽減"
+  },
+  {
+    "id": "hajozuchi",
+    "branch": "siege",
+    "branchName": "兵器築城",
+    "tier": 1,
+    "name": "破城槌",
+    "icon": "🪵",
+    "costGold": 480,
+    "days": 32,
+    "reqTech": null,
+    "reqArtisan": 1,
+    "reqSpecial": null,
+    "statKey": "統率",
+    "desc": "全兵科の城壁破壊力+35%"
+  },
+  {
+    "id": "cannon",
+    "branch": "siege",
+    "branchName": "兵器築城",
+    "tier": 2,
+    "name": "大筒鋳造",
+    "icon": "💣",
+    "costGold": 900,
+    "days": 44,
+    "reqTech": "hajozuchi",
+    "reqArtisan": 2,
+    "reqSpecial": "smith",
+    "statKey": "政道",
+    "desc": "【大筒櫓】解禁＆鍛冶場の大筒生産+50%"
+  },
+  {
+    "id": "ishigaki",
+    "branch": "siege",
+    "branchName": "兵器築城",
+    "tier": 3,
+    "name": "石垣普請",
+    "icon": "🧱",
+    "costGold": 1300,
+    "days": 52,
+    "reqTech": "cannon",
+    "reqArtisan": 2,
+    "reqSpecial": null,
+    "statKey": "政道",
+    "desc": "全城の城壁上限+120＆城防御力+28%"
+  },
+  {
+    "id": "kunikuzushi",
+    "branch": "siege",
+    "branchName": "兵器築城",
+    "tier": 4,
+    "name": "国崩し",
+    "icon": "☄",
+    "costGold": 1950,
+    "days": 66,
+    "reqTech": "ishigaki",
+    "reqArtisan": 3,
+    "reqSpecial": "nanban",
+    "statKey": "知略",
+    "desc": "大筒隊・大筒櫓の攻撃+45%・城壁瞬間粉砕"
+  },
+  {
+    "id": "nikisaku",
+    "branch": "economy",
+    "branchName": "内政水軍",
+    "tier": 1,
+    "name": "二期作",
+    "icon": "🌾",
+    "costGold": 400,
+    "days": 28,
+    "reqTech": null,
+    "reqArtisan": 0,
+    "reqSpecial": null,
+    "statKey": "政道",
+    "desc": "水田・畑の収穫量+32%・人口自然増UP"
+  },
+  {
+    "id": "kenchi",
+    "branch": "economy",
+    "branchName": "内政水軍",
+    "tier": 2,
+    "name": "太閤検地",
+    "icon": "📏",
+    "costGold": 750,
+    "days": 38,
+    "reqTech": "nikisaku",
+    "reqArtisan": 1,
+    "reqSpecial": null,
+    "statKey": "政道",
+    "desc": "全城の商業・石高税収+22%・掌握回復増"
+  },
+  {
+    "id": "rakuichi",
+    "branch": "economy",
+    "branchName": "内政水軍",
+    "tier": 3,
+    "name": "楽市楽座",
+    "icon": "🏮",
+    "costGold": 1200,
+    "days": 48,
+    "reqTech": "kenchi",
+    "reqArtisan": 2,
+    "reqSpecial": null,
+    "statKey": "政道",
+    "desc": "【市】の金収入+38%＆米相場取引15%有利"
+  },
+  {
+    "id": "tekkosen",
+    "branch": "economy",
+    "branchName": "内政水軍",
+    "tier": 4,
+    "name": "鉄甲船",
+    "icon": "🚢",
+    "costGold": 1750,
+    "days": 60,
+    "reqTech": "rakuichi",
+    "reqArtisan": 3,
+    "reqSpecial": null,
+    "statKey": "統率",
+    "desc": "全港湾・漁戸収入+45%＆海城の防御+30%"
+  },
+  {
+    "id": "shinobi",
+    "branch": "scheme",
+    "branchName": "計略南蛮",
+    "tier": 1,
+    "name": "忍びの里",
+    "icon": "🥷",
+    "costGold": 450,
+    "days": 30,
+    "reqTech": null,
+    "reqArtisan": 0,
+    "reqSpecial": null,
+    "statKey": "知略",
+    "desc": "諜報・引き抜き成功率+25%＆伏兵威力UP"
+  },
+  {
+    "id": "ijutsu",
+    "branch": "scheme",
+    "branchName": "計略南蛮",
+    "tier": 2,
+    "name": "伝来医術",
+    "icon": "💊",
+    "costGold": 750,
+    "days": 38,
+    "reqTech": "shinobi",
+    "reqArtisan": 1,
+    "reqSpecial": "temple",
+    "statKey": "知略",
+    "desc": "戦闘終了時に負傷兵の28%が自動復帰＆寿命延伸"
+  },
+  {
+    "id": "nanban_tr",
+    "branch": "scheme",
+    "branchName": "計略南蛮",
+    "tier": 3,
+    "name": "南蛮貿易",
+    "icon": "✝",
+    "costGold": 1250,
+    "days": 50,
+    "reqTech": "ijutsu",
+    "reqArtisan": 2,
+    "reqSpecial": "nanban",
+    "statKey": "政道",
+    "desc": "南蛮町の全生産+45%＆鉄砲・大筒購入単価割引"
+  },
+  {
+    "id": "kappan",
+    "branch": "scheme",
+    "branchName": "計略南蛮",
+    "tier": 4,
+    "name": "活版印刷",
+    "icon": "📖",
+    "costGold": 1700,
+    "days": 58,
+    "reqTech": "nanban_tr",
+    "reqArtisan": 3,
+    "reqSpecial": "temple",
+    "statKey": "知略",
+    "desc": "全技術の開発日数-30%・威信+180・諸勢力友好増"
+  }
+];
+
+export const TECH_BRANCHES = [
+  { id: "ashigaru", name: "足軽",     icon: "🛡" },
+  { id: "cavalry",  name: "騎馬",     icon: "🐎" },
+  { id: "gun",      name: "鉄砲",     icon: "🔫" },
+  { id: "siege",    name: "兵器築城", icon: "💣" },
+  { id: "economy",  name: "内政水軍", icon: "🌾" },
+  { id: "scheme",   name: "計略南蛮", icon: "🥷" }
+];
+
+export const SHOSERYOKU_FACTIONS = [
+  {
+    "id": "saika",
+    "name": "雑賀衆",
+    "icon": "🔫",
+    "pid": 23,
+    "type": "鉄砲衆",
+    "bonusDesc": "援軍(鉄砲精鋭)・鉄砲献上"
+  },
+  {
+    "id": "negoro",
+    "name": "根来衆",
+    "icon": "🙏",
+    "pid": 3,
+    "type": "鉄砲僧兵",
+    "bonusDesc": "援軍(鉄砲僧兵)・兵糧献上"
+  },
+  {
+    "id": "iga",
+    "name": "伊賀衆",
+    "icon": "🥷",
+    "pid": 4,
+    "type": "忍者衆",
+    "bonusDesc": "敵城工作・奇襲援軍"
+  },
+  {
+    "id": "sakai",
+    "name": "堺衆",
+    "icon": "⚖",
+    "pid": 3,
+    "type": "商人衆",
+    "bonusDesc": "軍資金援助・大筒/鉄砲献上"
+  },
+  {
+    "id": "kuki",
+    "name": "九鬼水軍",
+    "icon": "⚓",
+    "pid": 6,
+    "type": "水軍衆",
+    "bonusDesc": "海城援軍・港収入UP"
+  },
+  {
+    "id": "hiei",
+    "name": "比叡山",
+    "icon": "⛩",
+    "pid": 2,
+    "type": "寺社衆",
+    "bonusDesc": "威信・研究加速・民忠回復"
+  },
+  {
+    "id": "togakushi",
+    "name": "戸隠衆",
+    "icon": "🌲",
+    "pid": 15,
+    "type": "忍者衆",
+    "bonusDesc": "信濃援軍・敵軍撹乱"
+  },
+  {
+    "id": "fuma",
+    "name": "風魔衆",
+    "icon": "🌑",
+    "pid": 18,
+    "type": "忍者衆",
+    "bonusDesc": "関東援軍・奇襲妨害"
+  }
+];
+
+export const UNIT_CLASSES = [
+  {
+    "id": "足軽",
+    "icon": "🛡",
+    "reqHorse": 0,
+    "reqGun": 0,
+    "reqCannon": 0,
+    "speed": 0.145,
+    "range": 0,
+    "fieldMult": 1.0,
+    "siegeMult": 1.08,
+    "wallDmg": 1.0,
+    "aptKey": "足軽",
+    "desc": "装備不要の基本兵種（騎馬に強い）"
+  },
+  {
+    "id": "弓隊",
+    "icon": "🏹",
+    "reqHorse": 0,
+    "reqGun": 0,
+    "reqCannon": 0,
+    "speed": 0.135,
+    "range": 55,
+    "fieldMult": 1.06,
+    "siegeMult": 1.05,
+    "wallDmg": 0.72,
+    "aptKey": "鉄砲",
+    "desc": "装備不要・遠距離援護射撃が可能"
+  },
+  {
+    "id": "騎馬",
+    "icon": "🐎",
+    "reqHorse": 1.0,
+    "reqGun": 0,
+    "reqCannon": 0,
+    "speed": 0.22,
+    "range": 0,
+    "fieldMult": 1.4,
+    "siegeMult": 0.9,
+    "wallDmg": 0.75,
+    "aptKey": "騎馬",
+    "desc": "軍馬1/兵・高速突撃（鉄砲に強い）"
+  },
+  {
+    "id": "鉄砲",
+    "icon": "🔫",
+    "reqHorse": 0,
+    "reqGun": 1.0,
+    "reqCannon": 0,
+    "speed": 0.13,
+    "range": 66,
+    "fieldMult": 1.42,
+    "siegeMult": 1.28,
+    "wallDmg": 0.85,
+    "aptKey": "鉄砲",
+    "desc": "鉄砲1/兵・強力遠距離斉射（足軽に強い）"
+  },
+  {
+    "id": "鉄騎",
+    "icon": "⚡",
+    "reqHorse": 1.0,
+    "reqGun": 1.0,
+    "reqCannon": 0,
+    "speed": 0.205,
+    "range": 58,
+    "fieldMult": 1.68,
+    "siegeMult": 1.38,
+    "wallDmg": 0.95,
+    "aptKey": "騎馬",
+    "desc": "軍馬1+鉄砲1/兵・機動力と射撃を兼備"
+  },
+  {
+    "id": "大筒",
+    "icon": "💣",
+    "reqHorse": 0,
+    "reqGun": 0,
+    "reqCannon": 0.08,
+    "speed": 0.105,
+    "range": 84,
+    "fieldMult": 1.18,
+    "siegeMult": 1.72,
+    "wallDmg": 3.6,
+    "aptKey": "兵器",
+    "desc": "大筒1門/12兵・城壁と櫓を超遠距離粉砕"
   }
 ];
 
@@ -249,271 +797,6 @@ export const OFFICER_RANKS = [
     "atkBonus": 0.22
   }
 ];
-
-export const SHINSEI_POLICIES = [
-  {
-    "id": "seido",
-    "name": "制度改新",
-    "maxLv": 3,
-    "reqLands": 1,
-    "enactCost": [
-      350,
-      700,
-      1200
-    ],
-    "upkeep": [
-      45,
-      95,
-      160
-    ],
-    "prestige": [
-      20,
-      45,
-      80
-    ],
-    "desc": "労力(AP)上限 +2/Lv・全領国の自主内政効率 +15%/Lv"
-  },
-  {
-    "id": "sairyo",
-    "name": "裁量権委譲",
-    "maxLv": 3,
-    "reqLands": 1,
-    "enactCost": [
-      300,
-      650,
-      1100
-    ],
-    "upkeep": [
-      40,
-      85,
-      145
-    ],
-    "prestige": [
-      15,
-      35,
-      65
-    ],
-    "desc": "城主・代官の自主開発力 +30%/Lv・家臣の具申効果 +25%/Lv"
-  },
-  {
-    "id": "rakuichi",
-    "name": "楽市楽座",
-    "maxLv": 3,
-    "reqLands": 1,
-    "enactCost": [
-      400,
-      800,
-      1400
-    ],
-    "upkeep": [
-      50,
-      100,
-      170
-    ],
-    "prestige": [
-      25,
-      55,
-      95
-    ],
-    "desc": "商業税収 +20%/Lv・毎月の商業＆文化自然成長ボーナス"
-  },
-  {
-    "id": "heino",
-    "name": "兵農分離",
-    "maxLv": 3,
-    "reqLands": 2,
-    "enactCost": [
-      450,
-      900,
-      1500
-    ],
-    "upkeep": [
-      60,
-      120,
-      200
-    ],
-    "prestige": [
-      25,
-      55,
-      90
-    ],
-    "desc": "徴兵時の民忠低下半減・毎月の全領国練度＆武装自動向上"
-  },
-  {
-    "id": "teppo",
-    "name": "鉄砲伝来",
-    "maxLv": 3,
-    "reqLands": 1,
-    "enactCost": [
-      450,
-      850,
-      1400
-    ],
-    "upkeep": [
-      55,
-      110,
-      180
-    ],
-    "prestige": [
-      20,
-      45,
-      80
-    ],
-    "desc": "鉄砲・鉄騎の徴兵費割引・会戦の射撃威力 +14%/Lv"
-  },
-  {
-    "id": "horoshu",
-    "name": "母衣衆結成",
-    "maxLv": 3,
-    "reqLands": 2,
-    "enactCost": [
-      450,
-      900,
-      1500
-    ],
-    "upkeep": [
-      55,
-      115,
-      190
-    ],
-    "prestige": [
-      25,
-      55,
-      95
-    ],
-    "desc": "会戦での突撃＆戦法奥義威力 +15%/Lv・毎刻士気回復増"
-  },
-  {
-    "id": "kangai",
-    "name": "灌漑整備",
-    "maxLv": 3,
-    "reqLands": 1,
-    "enactCost": [
-      350,
-      700,
-      1200
-    ],
-    "upkeep": [
-      40,
-      80,
-      130
-    ],
-    "prestige": [
-      15,
-      35,
-      60
-    ],
-    "desc": "秋収年貢米 +20%/Lv・人口増加加速・梅雨水害の被害半減"
-  },
-  {
-    "id": "tenkafubu",
-    "name": "天下布武（織田固有）",
-    "maxLv": 3,
-    "reqLands": 3,
-    "enactCost": [
-      800,
-      1500,
-      2400
-    ],
-    "upkeep": [
-      120,
-      220,
-      350
-    ],
-    "prestige": [
-      90,
-      180,
-      300
-    ],
-    "desc": "威信大幅UP・全軍攻撃 +12%/Lv・会戦勝利時の威風発生を強力化！"
-  }
-];
-
-export const TACTICAL_SKILLS = {
-  "sandan": {
-    "id": "sandan",
-    "name": "三段撃ち・鉄砲斉射",
-    "desc": "射程1〜3の敵に防御貫通の連続銃撃（威力1.45倍＋士気-25）",
-    "costMorale": 45,
-    "range": 3,
-    "officers": [
-      "織田信長",
-      "雑賀孫市",
-      "鈴木重朝",
-      "滝川一益",
-      "明智光秀",
-      "下間頼廉",
-      "九鬼嘉隆"
-    ]
-  },
-  "akazonae": {
-    "id": "akazonae",
-    "name": "赤備え・疾風猛突撃",
-    "desc": "隣接敵に反撃半減の超猛突撃（威力1.55倍＋高確率混乱＋士気-25）",
-    "costMorale": 45,
-    "range": 1,
-    "officers": [
-      "武田晴信",
-      "山県昌景",
-      "馬場信春",
-      "本多忠勝",
-      "井伊直政",
-      "柴田勝家",
-      "前田利家",
-      "前田慶次",
-      "北条綱成",
-      "加藤清正",
-      "福島正則",
-      "島左近"
-    ]
-  },
-  "kurumagakari": {
-    "id": "kurumagakari",
-    "name": "車懸り・八方薙ぎ",
-    "desc": "周囲1マスの全敵部隊を同時に強襲し、自隊士気を回復",
-    "costMorale": 45,
-    "range": 1,
-    "officers": [
-      "長尾景虎",
-      "柿崎景家",
-      "上泉信綱",
-      "長野業正",
-      "足利義輝",
-      "真柄直隆",
-      "鬼小島弥太郎",
-      "北畠具教"
-    ]
-  },
-  "shinsan": {
-    "id": "shinsan",
-    "name": "十面埋伏・神算鬼謀",
-    "desc": "射程1〜2の敵を奇襲包囲し大損害＋100%混乱＋士気-35",
-    "costMorale": 45,
-    "range": 2,
-    "officers": [
-      "竹中半兵衛",
-      "黒田官兵衛",
-      "真田昌幸",
-      "真田幸隆",
-      "山本勘助",
-      "太原雪斎",
-      "松永久秀",
-      "百地三太夫",
-      "服部半蔵",
-      "風魔小太郎",
-      "斎藤道三",
-      "宇佐美定満"
-    ]
-  },
-  "kobu": {
-    "id": "kobu",
-    "name": "軍配鼓舞・鉄壁再編",
-    "desc": "自軍全生存部隊の士気+22＆自隊の負傷兵を一部復帰",
-    "costMorale": 40,
-    "range": 0,
-    "officers": []
-  }
-};
 
 export const COURT_RANKS = [
   {
@@ -574,6 +857,86 @@ export const COURT_RANKS = [
   }
 ];
 
+export const INITIAL_FACTION_TECHS = {
+  "織田": [
+    "hayago"
+  ],
+  "武田": [
+    "ranch_exp",
+    "teitetsu"
+  ],
+  "長尾": [
+    "ranch_exp",
+    "waraji"
+  ],
+  "北条": [
+    "hajozuchi",
+    "nikisaku"
+  ],
+  "雑賀": [
+    "hayago",
+    "gun_smith"
+  ],
+  "本願寺": [
+    "hayago",
+    "gun_smith"
+  ],
+  "商人": [
+    "kenchi",
+    "hayago"
+  ],
+  "百地": [
+    "shinobi"
+  ],
+  "今川": [
+    "nikisaku"
+  ],
+  "松平": [
+    "waraji"
+  ],
+  "斎藤": [
+    "shinobi",
+    "hayago"
+  ],
+  "足利": [
+    "nikisaku"
+  ],
+  "朝倉": [
+    "waraji"
+  ],
+  "浅井": [
+    "nikisaku"
+  ],
+  "北畠": [
+    "waraji"
+  ],
+  "畠山": [
+    "nikisaku"
+  ],
+  "長野": [
+    "waraji"
+  ],
+  "神保": [
+    "nikisaku"
+  ],
+  "姉小路": [
+    "waraji"
+  ],
+  "筒井": [
+    "waraji"
+  ],
+  "若狭武田": [
+    "nikisaku"
+  ],
+  "里見": [
+    "ranch_exp"
+  ],
+  "佐竹": [
+    "ranch_exp",
+    "waraji"
+  ]
+};
+
 export const INITIAL_OFFICER_DB = {
   "織田信長": {
     "統率": 98,
@@ -584,7 +947,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 18,
     "lifespan": 101,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "A",
+      "鉄砲": "S",
+      "兵器": "A"
+    },
+    "art": "三段撃ち",
+    "loyalty": 95
   },
   "柴田勝家": {
     "統率": 92,
@@ -595,7 +966,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 30,
     "lifespan": 88,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "A",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "瓶割り突撃",
+    "loyalty": 86
   },
   "木下藤吉郎": {
     "統率": 94,
@@ -606,7 +985,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 15,
     "lifespan": 89,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "A",
+      "兵器": "S"
+    },
+    "art": "一夜城鼓舞",
+    "loyalty": 95
   },
   "前田利家": {
     "統率": 88,
@@ -617,7 +1004,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 103,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "A",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍の又左",
+    "loyalty": 95
   },
   "丹羽長秀": {
     "統率": 86,
@@ -628,7 +1023,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 17,
     "lifespan": 102,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "S"
+    },
+    "art": "奇襲混乱",
+    "loyalty": 95
   },
   "滝川一益": {
     "統率": 90,
@@ -639,7 +1042,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 27,
     "lifespan": 94,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "S",
+      "兵器": "B"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95
   },
   "池田恒興": {
     "統率": 82,
@@ -650,7 +1061,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 16,
     "lifespan": 88,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "佐々成政": {
     "統率": 86,
@@ -661,7 +1080,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 16,
     "lifespan": 94,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "林秀貞": {
     "統率": 72,
@@ -672,7 +1099,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 39,
     "lifespan": 98,
     "alive": true,
-    "merit": 60
+    "merit": 60,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "佐久間信盛": {
     "統率": 80,
@@ -683,7 +1118,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 24,
     "lifespan": 87,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "森可成": {
     "統率": 84,
@@ -694,7 +1137,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 29,
     "lifespan": 87,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "織田信行": {
     "統率": 74,
@@ -705,7 +1156,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 16,
     "lifespan": 90,
     "alive": true,
-    "merit": 60
+    "merit": 60,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "村井貞勝": {
     "統率": 70,
@@ -716,7 +1175,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 24,
     "lifespan": 99,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "本願寺顕如": {
     "統率": 92,
@@ -727,7 +1194,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 19,
     "lifespan": 98,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "C",
+      "鉄砲": "S",
+      "兵器": "A"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95
   },
   "下間頼廉": {
     "統率": 93,
@@ -738,7 +1213,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 15,
     "lifespan": 97,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "A",
+      "鉄砲": "S",
+      "兵器": "B"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95
   },
   "雑賀孫市": {
     "統率": 92,
@@ -749,7 +1232,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 18,
     "lifespan": 98,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "A",
+      "鉄砲": "S",
+      "兵器": "C"
+    },
+    "art": "八咫烏斉射",
+    "loyalty": 95
   },
   "本願寺教如": {
     "統率": 84,
@@ -760,7 +1251,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 88,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "下間頼龍": {
     "統率": 82,
@@ -771,7 +1270,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 20,
     "lifespan": 104,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "土橋守重": {
     "統率": 83,
@@ -782,7 +1289,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 28,
     "lifespan": 87,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "S",
+      "兵器": "C"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 86
   },
   "鈴木重朝": {
     "統率": 85,
@@ -793,7 +1308,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 20,
     "lifespan": 86,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "S",
+      "兵器": "C"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 86
   },
   "狐島吉次": {
     "統率": 78,
@@ -804,7 +1327,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 25,
     "lifespan": 85,
     "alive": true,
-    "merit": 60
+    "merit": 60,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "下間頼照": {
     "統率": 85,
@@ -815,7 +1346,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 35,
     "lifespan": 102,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "七里頼周": {
     "統率": 82,
@@ -826,7 +1365,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 34,
     "lifespan": 97,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "杉浦玄任": {
     "統率": 84,
@@ -837,7 +1384,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 38,
     "lifespan": 98,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "下間頼純": {
     "統率": 78,
@@ -848,7 +1403,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 32,
     "lifespan": 91,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "超勝寺実顕": {
     "統率": 76,
@@ -859,7 +1422,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 42,
     "lifespan": 93,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "鏑木頼信": {
     "統率": 80,
@@ -870,7 +1441,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 36,
     "lifespan": 95,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "宇津呂丹後": {
     "統率": 77,
@@ -881,7 +1460,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 40,
     "lifespan": 96,
     "alive": true,
-    "merit": 60
+    "merit": 60,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "足利義輝": {
     "統率": 88,
@@ -892,7 +1479,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 16,
     "lifespan": 100,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "A",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "剣豪将軍",
+    "loyalty": 95
   },
   "細川藤孝": {
     "統率": 84,
@@ -903,7 +1498,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 18,
     "lifespan": 92,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "S"
+    },
+    "art": "奇襲混乱",
+    "loyalty": 95
   },
   "三好長慶": {
     "統率": 94,
@@ -914,7 +1517,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 30,
     "lifespan": 101,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "A",
+      "兵器": "A"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95
   },
   "松永久秀": {
     "統率": 88,
@@ -925,7 +1536,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 42,
     "lifespan": 93,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "A",
+      "兵器": "S"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95
   },
   "十河一存": {
     "統率": 90,
@@ -936,7 +1555,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 20,
     "lifespan": 90,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "A",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "猛突撃",
+    "loyalty": 86
   },
   "三好義賢": {
     "統率": 88,
@@ -947,7 +1574,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 25,
     "lifespan": 91,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "安宅冬康": {
     "統率": 84,
@@ -958,7 +1593,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 24,
     "lifespan": 104,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "和田惟政": {
     "統率": 82,
@@ -969,7 +1612,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 22,
     "lifespan": 98,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "荒木村重": {
     "統率": 85,
@@ -980,7 +1631,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 17,
     "lifespan": 85,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "高山右近": {
     "統率": 86,
@@ -991,7 +1650,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 94,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "今井宗久": {
     "統率": 75,
@@ -1002,7 +1669,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 32,
     "lifespan": 86,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "S",
+      "兵器": "A"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95
   },
   "千利休": {
     "統率": 68,
@@ -1013,7 +1688,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 30,
     "lifespan": 101,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "A"
+    },
+    "art": "奇襲混乱",
+    "loyalty": 86
   },
   "津田宗及": {
     "統率": 72,
@@ -1024,7 +1707,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 28,
     "lifespan": 96,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "A"
+    },
+    "art": "奇襲混乱",
+    "loyalty": 86
   },
   "小西隆佐": {
     "統率": 74,
@@ -1035,7 +1726,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 31,
     "lifespan": 101,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "納屋助左衛門": {
     "統率": 70,
@@ -1046,7 +1745,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 26,
     "lifespan": 89,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "日比屋了珪": {
     "統率": 68,
@@ -1057,7 +1764,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 35,
     "lifespan": 87,
     "alive": true,
-    "merit": 60
+    "merit": 60,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "松浦隆信": {
     "統率": 84,
@@ -1068,7 +1783,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 23,
     "lifespan": 98,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "百地三太夫": {
     "統率": 90,
@@ -1079,7 +1802,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 40,
     "lifespan": 97,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "A",
+      "鉄砲": "A",
+      "兵器": "S"
+    },
+    "art": "伊賀忍法",
+    "loyalty": 95
   },
   "服部半蔵": {
     "統率": 89,
@@ -1090,7 +1821,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 15,
     "lifespan": 100,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "A",
+      "鉄砲": "A",
+      "兵器": "S"
+    },
+    "art": "鬼半蔵奇襲",
+    "loyalty": 95
   },
   "藤林長門守": {
     "統率": 87,
@@ -1101,7 +1840,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 38,
     "lifespan": 96,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "A",
+      "兵器": "B"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95
   },
   "滝野吉政": {
     "統率": 83,
@@ -1112,7 +1859,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 32,
     "lifespan": 86,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "植田光次": {
     "統率": 82,
@@ -1123,7 +1878,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 29,
     "lifespan": 99,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "望月出雲守": {
     "統率": 80,
@@ -1134,7 +1897,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 36,
     "lifespan": 99,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "伴長信": {
     "統率": 79,
@@ -1145,7 +1916,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 30,
     "lifespan": 105,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "浅井久政": {
     "統率": 76,
@@ -1156,7 +1935,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 26,
     "lifespan": 94,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "浅井長政": {
     "統率": 91,
@@ -1167,7 +1954,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 86,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "A",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "猛突撃",
+    "loyalty": 95
   },
   "磯野員昌": {
     "統率": 88,
@@ -1178,7 +1973,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 28,
     "lifespan": 85,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "A",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "猛突撃",
+    "loyalty": 86
   },
   "遠藤直経": {
     "統率": 83,
@@ -1189,7 +1992,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 21,
     "lifespan": 92,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "赤尾清綱": {
     "統率": 82,
@@ -1200,7 +2011,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 37,
     "lifespan": 102,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "海北綱親": {
     "統率": 85,
@@ -1211,7 +2030,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 41,
     "lifespan": 96,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "雨森清貞": {
     "統率": 84,
@@ -1222,7 +2049,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 39,
     "lifespan": 97,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "阿閉貞征": {
     "統率": 78,
@@ -1233,7 +2068,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 24,
     "lifespan": 93,
     "alive": true,
-    "merit": 60
+    "merit": 60,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "宮部継潤": {
     "統率": 83,
@@ -1244,7 +2087,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 24,
     "lifespan": 89,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "蒲生賢秀": {
     "統率": 82,
@@ -1255,7 +2106,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 18,
     "lifespan": 95,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "北畠具教": {
     "統率": 85,
@@ -1266,7 +2125,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 24,
     "lifespan": 105,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "A",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "猛突撃",
+    "loyalty": 95
   },
   "鳥屋尾満栄": {
     "統率": 80,
@@ -1277,7 +2144,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 33,
     "lifespan": 102,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "九鬼嘉隆": {
     "統率": 90,
@@ -1288,7 +2163,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 15,
     "lifespan": 98,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "S",
+      "兵器": "B"
+    },
+    "art": "鉄甲船砲撃",
+    "loyalty": 95
   },
   "長野具藤": {
     "統率": 76,
@@ -1299,7 +2182,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 18,
     "lifespan": 92,
     "alive": true,
-    "merit": 60
+    "merit": 60,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "神戸具盛": {
     "統率": 78,
@@ -1310,7 +2201,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 28,
     "lifespan": 98,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "木造具政": {
     "統率": 77,
@@ -1321,7 +2220,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 22,
     "lifespan": 104,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "関盛信": {
     "統率": 79,
@@ -1332,7 +2239,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 25,
     "lifespan": 95,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "朝倉宗滴": {
     "統率": 97,
@@ -1343,7 +2258,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 75,
     "lifespan": 105,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "A",
+      "鉄砲": "A",
+      "兵器": "A"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95
   },
   "朝倉義景": {
     "統率": 78,
@@ -1354,7 +2277,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 19,
     "lifespan": 96,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "朝倉景健": {
     "統率": 84,
@@ -1365,7 +2296,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 16,
     "lifespan": 93,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "真柄直隆": {
     "統率": 80,
@@ -1376,7 +2315,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 22,
     "lifespan": 103,
     "alive": true,
-    "merit": 60
+    "merit": 60,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "山崎吉家": {
     "統率": 85,
@@ -1387,7 +2334,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 38,
     "lifespan": 95,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "朝倉景鏡": {
     "統率": 79,
@@ -1398,7 +2353,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 26,
     "lifespan": 102,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "前波吉継": {
     "統率": 76,
@@ -1409,7 +2372,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 28,
     "lifespan": 93,
     "alive": true,
-    "merit": 60
+    "merit": 60,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "河合吉統": {
     "統率": 78,
@@ -1420,7 +2391,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 31,
     "lifespan": 103,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "富田長繁": {
     "統率": 84,
@@ -1431,7 +2410,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 16,
     "lifespan": 99,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "斎藤道三": {
     "統率": 96,
@@ -1442,7 +2429,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 58,
     "lifespan": 92,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "A",
+      "鉄砲": "A",
+      "兵器": "S"
+    },
+    "art": "蝮の毒牙",
+    "loyalty": 95
   },
   "斎藤義龍": {
     "統率": 89,
@@ -1453,7 +2448,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 25,
     "lifespan": 93,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "竹中半兵衛": {
     "統率": 95,
@@ -1464,7 +2467,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 15,
     "lifespan": 90,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "C",
+      "鉄砲": "A",
+      "兵器": "S"
+    },
+    "art": "十面埋伏",
+    "loyalty": 95
   },
   "明智光秀": {
     "統率": 94,
@@ -1475,7 +2486,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 24,
     "lifespan": 93,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "S",
+      "兵器": "A"
+    },
+    "art": "桔梗斉射",
+    "loyalty": 95
   },
   "稲葉一鉄": {
     "統率": 85,
@@ -1486,7 +2505,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 36,
     "lifespan": 95,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "安藤守就": {
     "統率": 83,
@@ -1497,7 +2524,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 48,
     "lifespan": 90,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "氏家卜全": {
     "統率": 84,
@@ -1508,7 +2543,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 39,
     "lifespan": 90,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "長井道利": {
     "統率": 82,
@@ -1519,7 +2562,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 42,
     "lifespan": 99,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "日根野弘就": {
     "統率": 83,
@@ -1530,7 +2581,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 34,
     "lifespan": 94,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "不破光治": {
     "統率": 80,
@@ -1541,7 +2600,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 28,
     "lifespan": 102,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "松平広忠": {
     "統率": 82,
@@ -1552,7 +2619,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 26,
     "lifespan": 104,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "竹千代": {
     "統率": 97,
@@ -1563,7 +2638,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 90,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "A",
+      "鉄砲": "A",
+      "兵器": "A"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95
   },
   "本多忠勝": {
     "統率": 94,
@@ -1574,7 +2657,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 92,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "A",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "蜻蛉切一閃",
+    "loyalty": 95
   },
   "酒井忠次": {
     "統率": 90,
@@ -1585,7 +2676,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 25,
     "lifespan": 96,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "榊原康政": {
     "統率": 91,
@@ -1596,7 +2695,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 102,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "井伊直政": {
     "統率": 92,
@@ -1607,7 +2714,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 101,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "S",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "猛突撃",
+    "loyalty": 95
   },
   "鳥居元忠": {
     "統率": 85,
@@ -1618,7 +2733,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 15,
     "lifespan": 97,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "大久保忠世": {
     "統率": 86,
@@ -1629,7 +2752,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 20,
     "lifespan": 101,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "石川数正": {
     "統率": 82,
@@ -1640,7 +2771,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 19,
     "lifespan": 104,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "渡辺守綱": {
     "統率": 83,
@@ -1651,7 +2790,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 16,
     "lifespan": 91,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "今川義元": {
     "統率": 93,
@@ -1662,7 +2809,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 33,
     "lifespan": 105,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "A",
+      "兵器": "A"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95
   },
   "太原雪斎": {
     "統率": 96,
@@ -1673,7 +2828,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 56,
     "lifespan": 100,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "A",
+      "兵器": "S"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95
   },
   "朝比奈泰朝": {
     "統率": 88,
@@ -1684,7 +2847,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 32,
     "lifespan": 104,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "岡部元信": {
     "統率": 87,
@@ -1695,7 +2866,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 30,
     "lifespan": 101,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "鵜殿長照": {
     "統率": 83,
@@ -1706,7 +2885,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 28,
     "lifespan": 98,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "井伊直盛": {
     "統率": 81,
@@ -1717,7 +2904,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 45,
     "lifespan": 94,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "飯尾連龍": {
     "統率": 80,
@@ -1728,7 +2923,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 31,
     "lifespan": 90,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "天野景貫": {
     "統率": 79,
@@ -1739,7 +2942,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 35,
     "lifespan": 91,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "今川氏真": {
     "統率": 68,
@@ -1750,7 +2961,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 93,
     "alive": true,
-    "merit": 60
+    "merit": 60,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "庵原忠胤": {
     "統率": 85,
@@ -1761,7 +2980,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 34,
     "lifespan": 97,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "葛山氏元": {
     "統率": 78,
@@ -1772,7 +2999,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 32,
     "lifespan": 94,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "瀬名氏俊": {
     "統率": 77,
@@ -1783,7 +3018,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 30,
     "lifespan": 104,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "畠山義総": {
     "統率": 86,
@@ -1794,7 +3037,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 60,
     "lifespan": 90,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "遊佐続光": {
     "統率": 80,
@@ -1805,7 +3056,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 35,
     "lifespan": 101,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "温井総貞": {
     "統率": 82,
@@ -1816,7 +3075,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 42,
     "lifespan": 101,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "長続連": {
     "統率": 85,
@@ -1827,7 +3094,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 36,
     "lifespan": 99,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "神保長職": {
     "統率": 84,
@@ -1838,7 +3113,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 38,
     "lifespan": 88,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "椎名康胤": {
     "統率": 81,
@@ -1849,7 +3132,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 34,
     "lifespan": 102,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "三宅総広": {
     "統率": 78,
@@ -1860,7 +3151,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 30,
     "lifespan": 100,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "武田晴信": {
     "統率": 100,
@@ -1871,7 +3170,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 31,
     "lifespan": 89,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "S",
+      "鉄砲": "A",
+      "兵器": "A"
+    },
+    "art": "風林火山",
+    "loyalty": 95
   },
   "武田信繁": {
     "統率": 94,
@@ -1882,7 +3189,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 27,
     "lifespan": 93,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "A",
+      "鉄砲": "A",
+      "兵器": "A"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95
   },
   "山本勘助": {
     "統率": 90,
@@ -1893,7 +3208,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 52,
     "lifespan": 91,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "A",
+      "兵器": "S"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95
   },
   "山県昌景": {
     "統率": 96,
@@ -1904,7 +3227,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 23,
     "lifespan": 94,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "S",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "赤備え突撃",
+    "loyalty": 95
   },
   "馬場信春": {
     "統率": 94,
@@ -1915,7 +3246,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 37,
     "lifespan": 85,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "S",
+      "鉄砲": "A",
+      "兵器": "B"
+    },
+    "art": "美濃守鉄壁",
+    "loyalty": 95
   },
   "高坂昌信": {
     "統率": 93,
@@ -1926,7 +3265,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 25,
     "lifespan": 105,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "A",
+      "兵器": "A"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95
   },
   "真田幸隆": {
     "統率": 90,
@@ -1937,7 +3284,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 39,
     "lifespan": 89,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "A",
+      "兵器": "S"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95
   },
   "内藤昌豊": {
     "統率": 91,
@@ -1948,7 +3303,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 30,
     "lifespan": 99,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "S",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "猛突撃",
+    "loyalty": 95
   },
   "秋山信友": {
     "統率": 87,
@@ -1959,7 +3322,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 25,
     "lifespan": 94,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "S",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "猛突撃",
+    "loyalty": 95
   },
   "板垣信方": {
     "統率": 89,
@@ -1970,7 +3341,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 52,
     "lifespan": 96,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "飯富虎昌": {
     "統率": 91,
@@ -1981,7 +3360,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 48,
     "lifespan": 86,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "S",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "猛突撃",
+    "loyalty": 95
   },
   "小山田信茂": {
     "統率": 84,
@@ -1992,7 +3379,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 22,
     "lifespan": 90,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "甘利虎泰": {
     "統率": 89,
@@ -2003,7 +3398,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 50,
     "lifespan": 100,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "穴山信君": {
     "統率": 83,
@@ -2014,7 +3417,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 18,
     "lifespan": 104,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "保科正俊": {
     "統率": 88,
@@ -2025,7 +3436,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 41,
     "lifespan": 93,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "A",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "猛突撃",
+    "loyalty": 95
   },
   "木曾義康": {
     "統率": 82,
@@ -2036,7 +3455,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 38,
     "lifespan": 91,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "村上義清": {
     "統率": 91,
@@ -2047,7 +3474,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 51,
     "lifespan": 90,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "S",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "猛突撃",
+    "loyalty": 95
   },
   "小笠原長時": {
     "統率": 82,
@@ -2058,7 +3493,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 38,
     "lifespan": 92,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "真田信綱": {
     "統率": 87,
@@ -2069,7 +3512,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 15,
     "lifespan": 98,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "多田満頼": {
     "統率": 84,
@@ -2080,7 +3531,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 46,
     "lifespan": 98,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "原虎胤": {
     "統率": 88,
@@ -2091,7 +3550,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 55,
     "lifespan": 105,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "A",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "猛突撃",
+    "loyalty": 95
   },
   "横田高松": {
     "統率": 86,
@@ -2102,7 +3569,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 62,
     "lifespan": 89,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "小幡憲重": {
     "統率": 85,
@@ -2113,7 +3588,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 35,
     "lifespan": 90,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "北条氏康": {
     "統率": 98,
@@ -2124,7 +3607,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 37,
     "lifespan": 85,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "A",
+      "鉄砲": "A",
+      "兵器": "S"
+    },
+    "art": "相模の獅子",
+    "loyalty": 95
   },
   "北条綱成": {
     "統率": 96,
@@ -2135,7 +3626,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 37,
     "lifespan": 94,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "S",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "黄備え突撃",
+    "loyalty": 95
   },
   "北条幻庵": {
     "統率": 80,
@@ -2146,7 +3645,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 59,
     "lifespan": 97,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "A"
+    },
+    "art": "奇襲混乱",
+    "loyalty": 95
   },
   "松田憲秀": {
     "統率": 82,
@@ -2157,7 +3664,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 32,
     "lifespan": 88,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "笠原康勝": {
     "統率": 83,
@@ -2168,7 +3683,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 28,
     "lifespan": 87,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "北条氏政": {
     "統率": 85,
@@ -2179,7 +3702,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 98,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "北条氏照": {
     "統率": 90,
@@ -2190,7 +3721,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 92,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "北条氏邦": {
     "統率": 88,
@@ -2201,7 +3740,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 90,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "北条氏規": {
     "統率": 87,
@@ -2212,7 +3759,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 102,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "大道寺政繁": {
     "統率": 84,
@@ -2223,7 +3778,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 19,
     "lifespan": 103,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "風魔小太郎": {
     "統率": 86,
@@ -2234,7 +3797,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 28,
     "lifespan": 98,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "A",
+      "鉄砲": "B",
+      "兵器": "S"
+    },
+    "art": "風魔幻術",
+    "loyalty": 95
   },
   "成田長泰": {
     "統率": 82,
@@ -2245,7 +3816,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 42,
     "lifespan": 98,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "長野業正": {
     "統率": 95,
@@ -2256,7 +3835,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 61,
     "lifespan": 89,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "A",
+      "鉄砲": "A",
+      "兵器": "B"
+    },
+    "art": "上州黄斑",
+    "loyalty": 95
   },
   "上泉信綱": {
     "統率": 90,
@@ -2267,7 +3854,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 44,
     "lifespan": 87,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "A",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "新陰流奥義",
+    "loyalty": 95
   },
   "長野業盛": {
     "統率": 84,
@@ -2278,7 +3873,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 16,
     "lifespan": 88,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "小幡信貞": {
     "統率": 85,
@@ -2289,7 +3892,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 24,
     "lifespan": 95,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "由良成繁": {
     "統率": 84,
@@ -2300,7 +3911,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 46,
     "lifespan": 97,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "長尾憲景": {
     "統率": 81,
@@ -2311,7 +3930,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 40,
     "lifespan": 87,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "疋田景兼": {
     "統率": 82,
@@ -2322,7 +3949,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 25,
     "lifespan": 85,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "長尾景虎": {
     "統率": 100,
@@ -2333,7 +3968,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 22,
     "lifespan": 96,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "S",
+      "鉄砲": "A",
+      "兵器": "B"
+    },
+    "art": "車懸り",
+    "loyalty": 95
   },
   "直江景綱": {
     "統率": 88,
@@ -2344,7 +3987,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 43,
     "lifespan": 92,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "A"
+    },
+    "art": "奇襲混乱",
+    "loyalty": 95
   },
   "柿崎景家": {
     "統率": 93,
@@ -2355,7 +4006,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 39,
     "lifespan": 105,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "S",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "鬼神猛撃",
+    "loyalty": 86
   },
   "宇佐美定満": {
     "統率": 92,
@@ -2366,7 +4025,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 63,
     "lifespan": 93,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "A",
+      "兵器": "S"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95
   },
   "斎藤朝信": {
     "統率": 90,
@@ -2377,7 +4044,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 25,
     "lifespan": 85,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "本庄繁長": {
     "統率": 91,
@@ -2388,7 +4063,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 89,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "S",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "猛突撃",
+    "loyalty": 95
   },
   "北条高広": {
     "統率": 86,
@@ -2399,7 +4082,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 35,
     "lifespan": 92,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "新発田長敦": {
     "統率": 85,
@@ -2410,7 +4101,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 16,
     "lifespan": 96,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "色部勝長": {
     "統率": 86,
@@ -2421,7 +4120,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 45,
     "lifespan": 103,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "中条藤資": {
     "統率": 85,
@@ -2432,7 +4139,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 52,
     "lifespan": 102,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "甘粕景持": {
     "統率": 88,
@@ -2443,7 +4158,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 26,
     "lifespan": 89,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "S",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "猛突撃",
+    "loyalty": 95
   },
   "鬼小島弥太郎": {
     "統率": 82,
@@ -2454,7 +4177,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 25,
     "lifespan": 105,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "S",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "猛突撃",
+    "loyalty": 86
   },
   "真田昌幸": {
     "統率": 96,
@@ -2465,7 +4196,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 89,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "B",
+      "鉄砲": "A",
+      "兵器": "S"
+    },
+    "art": "表裏比興",
+    "loyalty": 95
   },
   "黒田官兵衛": {
     "統率": 93,
@@ -2476,7 +4215,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 105,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "A",
+      "兵器": "S"
+    },
+    "art": "神算鬼謀",
+    "loyalty": 95
   },
   "島左近": {
     "統率": 93,
@@ -2487,7 +4234,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 15,
     "lifespan": 100,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "A",
+      "鉄砲": "A",
+      "兵器": "B"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95
   },
   "藤堂高虎": {
     "統率": 90,
@@ -2498,7 +4253,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 91,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "S"
+    },
+    "art": "奇襲混乱",
+    "loyalty": 95
   },
   "前田慶次": {
     "統率": 86,
@@ -2509,7 +4272,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 18,
     "lifespan": 102,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "S",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "傾奇御免",
+    "loyalty": 95
   },
   "蒲生氏郷": {
     "統率": 94,
@@ -2520,7 +4291,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 103,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "A",
+      "鉄砲": "S",
+      "兵器": "B"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95
   },
   "堀秀政": {
     "統率": 91,
@@ -2531,7 +4310,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 86,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "本多正信": {
     "統率": 75,
@@ -2542,7 +4329,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 87,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "A"
+    },
+    "art": "奇襲混乱",
+    "loyalty": 95
   },
   "大谷吉継": {
     "統率": 92,
@@ -2553,7 +4348,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 91,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "A",
+      "兵器": "A"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95
   },
   "石田三成": {
     "統率": 84,
@@ -2564,7 +4367,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 104,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "A"
+    },
+    "art": "奇襲混乱",
+    "loyalty": 95
   },
   "加藤清正": {
     "統率": 92,
@@ -2575,7 +4386,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 97,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "A",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "猛突撃",
+    "loyalty": 95
   },
   "福島正則": {
     "統率": 90,
@@ -2586,7 +4405,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 97,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "A",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "猛突撃",
+    "loyalty": 95
   },
   "山内一豊": {
     "統率": 82,
@@ -2597,7 +4424,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 94,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "筒井順慶": {
     "統率": 84,
@@ -2608,7 +4443,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 94,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "直江兼続": {
     "統率": 92,
@@ -2619,7 +4462,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 99,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "A",
+      "兵器": "S"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95
   },
   "小島職鎮": {
     "統率": 82,
@@ -2630,7 +4481,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 26,
     "lifespan": 94,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "寺島職定": {
     "統率": 79,
@@ -2641,7 +4500,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 30,
     "lifespan": 90,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "神保覚広": {
     "統率": 78,
@@ -2652,7 +4519,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 24,
     "lifespan": 92,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "神保氏張": {
     "統率": 81,
@@ -2663,7 +4538,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 22,
     "lifespan": 96,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "土肥政繁": {
     "統率": 80,
@@ -2674,7 +4557,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 25,
     "lifespan": 95,
     "alive": true,
-    "merit": 60
+    "merit": 60,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "唐人親広": {
     "統率": 76,
@@ -2685,7 +4576,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 28,
     "lifespan": 91,
     "alive": true,
-    "merit": 60
+    "merit": 60,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "姉小路良頼": {
     "統率": 84,
@@ -2696,7 +4595,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 32,
     "lifespan": 88,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "姉小路頼綱": {
     "統率": 85,
@@ -2707,7 +4614,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 92,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "三木直頼": {
     "統率": 83,
@@ -2718,7 +4633,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 54,
     "lifespan": 86,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "広瀬宗域": {
     "統率": 78,
@@ -2729,7 +4652,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 29,
     "lifespan": 93,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "江馬輝盛": {
     "統率": 82,
@@ -2740,7 +4671,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 17,
     "lifespan": 86,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "江馬時盛": {
     "統率": 79,
@@ -2751,7 +4690,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 42,
     "lifespan": 94,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "内ヶ島氏理": {
     "統率": 77,
@@ -2762,7 +4709,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 24,
     "lifespan": 90,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "塩屋秋貞": {
     "統率": 76,
@@ -2773,7 +4728,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 31,
     "lifespan": 89,
     "alive": true,
-    "merit": 60
+    "merit": 60,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "鈴木佐大夫": {
     "統率": 89,
@@ -2784,7 +4747,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 41,
     "lifespan": 96,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "S",
+      "兵器": "B"
+    },
+    "art": "雑賀二段撃",
+    "loyalty": 95
   },
   "岡吉正": {
     "統率": 82,
@@ -2795,7 +4766,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 26,
     "lifespan": 92,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "S",
+      "兵器": "C"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 86
   },
   "的場源四郎": {
     "統率": 80,
@@ -2806,7 +4785,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 24,
     "lifespan": 90,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "S",
+      "兵器": "C"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 86
   },
   "杉ノ坊明算": {
     "統率": 83,
@@ -2817,7 +4804,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 34,
     "lifespan": 94,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "S",
+      "兵器": "C"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 86
   },
   "津田算長": {
     "統率": 81,
@@ -2828,7 +4823,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 45,
     "lifespan": 95,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "S",
+      "兵器": "C"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 86
   },
   "湯川直光": {
     "統率": 82,
@@ -2839,7 +4842,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 36,
     "lifespan": 88,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "松倉重信": {
     "統率": 86,
@@ -2850,7 +4861,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 18,
     "lifespan": 94,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "森好之": {
     "統率": 81,
@@ -2861,7 +4880,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 24,
     "lifespan": 92,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "箸尾為綱": {
     "統率": 79,
@@ -2872,7 +4899,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 27,
     "lifespan": 90,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "十市遠勝": {
     "統率": 78,
@@ -2883,7 +4918,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 33,
     "lifespan": 89,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "柳生宗厳": {
     "統率": 82,
@@ -2894,7 +4937,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 25,
     "lifespan": 98,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "A",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "猛突撃",
+    "loyalty": 95
   },
   "宝蔵院胤栄": {
     "統率": 78,
@@ -2905,7 +4956,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 31,
     "lifespan": 99,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "武田信豊": {
     "統率": 83,
@@ -2916,7 +4975,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 38,
     "lifespan": 88,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "武田義統": {
     "統率": 80,
@@ -2927,7 +4994,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 26,
     "lifespan": 86,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "武田元明": {
     "統率": 77,
@@ -2938,7 +5013,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 88,
     "alive": true,
-    "merit": 60
+    "merit": 60,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "逸見昌経": {
     "統率": 84,
@@ -2949,7 +5032,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 28,
     "lifespan": 90,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "粟屋勝久": {
     "統率": 82,
@@ -2960,7 +5051,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 25,
     "lifespan": 94,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "熊谷直之": {
     "統率": 80,
@@ -2971,7 +5070,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 22,
     "lifespan": 96,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "太田資正": {
     "統率": 91,
@@ -2982,7 +5089,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 30,
     "lifespan": 95,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "A",
+      "兵器": "B"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95
   },
   "太田氏資": {
     "統率": 82,
@@ -2993,7 +5108,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 15,
     "lifespan": 86,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "遠山綱景": {
     "統率": 84,
@@ -3004,7 +5127,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 39,
     "lifespan": 88,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "富永直勝": {
     "統率": 83,
@@ -3015,7 +5146,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 34,
     "lifespan": 87,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "上田朝直": {
     "統率": 80,
@@ -3026,7 +5165,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 36,
     "lifespan": 94,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "千葉胤富": {
     "統率": 79,
@@ -3037,7 +5184,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 25,
     "lifespan": 92,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "里見義堯": {
     "統率": 92,
@@ -3048,7 +5203,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 40,
     "lifespan": 94,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "S",
+      "鉄砲": "A",
+      "兵器": "B"
+    },
+    "art": "房総水軍",
+    "loyalty": 95
   },
   "里見義弘": {
     "統率": 88,
@@ -3059,7 +5222,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 22,
     "lifespan": 88,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "正木時茂": {
     "統率": 90,
@@ -3070,7 +5241,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 38,
     "lifespan": 89,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "S",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "猛突撃",
+    "loyalty": 95
   },
   "正木時忠": {
     "統率": 84,
@@ -3081,7 +5260,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 31,
     "lifespan": 92,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "正木憲時": {
     "統率": 82,
@@ -3092,7 +5279,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 18,
     "lifespan": 88,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "酒井胤治": {
     "統率": 80,
@@ -3103,7 +5298,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 33,
     "lifespan": 90,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "佐竹義昭": {
     "統率": 89,
@@ -3114,7 +5317,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 21,
     "lifespan": 86,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "佐竹義重": {
     "統率": 93,
@@ -3125,7 +5336,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 98,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "S",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "鬼義重突撃",
+    "loyalty": 95
   },
   "真壁氏幹": {
     "統率": 85,
@@ -3136,7 +5355,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 16,
     "lifespan": 96,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "A",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "猛突撃",
+    "loyalty": 95
   },
   "江戸重通": {
     "統率": 80,
@@ -3147,7 +5374,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 22,
     "lifespan": 92,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "小野崎義昌": {
     "統率": 79,
@@ -3158,7 +5393,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 28,
     "lifespan": 90,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "小貫頼久": {
     "統率": 81,
@@ -3169,7 +5412,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 24,
     "lifespan": 95,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "織田信忠": {
     "統率": 91,
@@ -3180,7 +5431,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 90,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "森蘭丸": {
     "統率": 78,
@@ -3191,7 +5450,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 88,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "森長可": {
     "統率": 88,
@@ -3202,7 +5469,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 88,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "A",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "猛突撃",
+    "loyalty": 95
   },
   "河尻秀隆": {
     "統率": 84,
@@ -3213,7 +5488,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 25,
     "lifespan": 88,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "蜂須賀小六": {
     "統率": 83,
@@ -3224,7 +5507,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 26,
     "lifespan": 92,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "前野長康": {
     "統率": 80,
@@ -3235,7 +5526,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 24,
     "lifespan": 94,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "可児才蔵": {
     "統率": 82,
@@ -3246,7 +5545,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 96,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "平手政秀": {
     "統率": 76,
@@ -3257,7 +5564,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 59,
     "lifespan": 86,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "簗田政綱": {
     "統率": 80,
@@ -3268,7 +5583,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 22,
     "lifespan": 90,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "濃姫": {
     "統率": 76,
@@ -3279,7 +5602,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 17,
     "lifespan": 96,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "お市の方": {
     "統率": 74,
@@ -3290,7 +5621,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 88,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "武田勝頼": {
     "統率": 91,
@@ -3301,7 +5640,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 88,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "S",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "猛突撃",
+    "loyalty": 95
   },
   "真田信之": {
     "統率": 89,
@@ -3312,7 +5659,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 105,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "A"
+    },
+    "art": "奇襲混乱",
+    "loyalty": 95
   },
   "真田幸村": {
     "統率": 95,
@@ -3323,7 +5678,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 92,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "S",
+      "鉄砲": "A",
+      "兵器": "B"
+    },
+    "art": "日本一兵",
+    "loyalty": 95
   },
   "出浦盛清": {
     "統率": 84,
@@ -3334,7 +5697,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 16,
     "lifespan": 98,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "S"
+    },
+    "art": "奇襲混乱",
+    "loyalty": 95
   },
   "上杉景勝": {
     "統率": 91,
@@ -3345,7 +5716,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 96,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "甘粕景継": {
     "統率": 88,
@@ -3356,7 +5735,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 94,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "水原親憲": {
     "統率": 87,
@@ -3367,7 +5754,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 95,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "北条氏直": {
     "統率": 84,
@@ -3378,7 +5773,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 88,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "多目元忠": {
     "統率": 87,
@@ -3389,7 +5792,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 38,
     "lifespan": 88,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "甲斐姫": {
     "統率": 84,
@@ -3400,7 +5811,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 96,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "井伊直虎": {
     "統率": 82,
@@ -3411,7 +5830,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 18,
     "lifespan": 90,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "大久保忠教": {
     "統率": 80,
@@ -3422,7 +5849,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 98,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "小松姫": {
     "統率": 83,
@@ -3433,7 +5868,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 94,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "斎藤利三": {
     "統率": 87,
@@ -3444,7 +5887,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 18,
     "lifespan": 88,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "明智秀満": {
     "統率": 86,
@@ -3455,7 +5906,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 16,
     "lifespan": 88,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "細川忠興": {
     "統率": 87,
@@ -3466,7 +5925,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 100,
     "alive": true,
-    "merit": 380
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95
   },
   "中川清秀": {
     "統率": 84,
@@ -3477,7 +5944,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 88,
     "alive": true,
-    "merit": 180
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86
   },
   "立花道雪": {
     "統率": 96,
@@ -3488,7 +5963,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 39,
     "lifespan": 94,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "A",
+      "鉄砲": "A",
+      "兵器": "B"
+    },
+    "art": "雷神一閃",
+    "loyalty": 95
   },
   "立花宗茂": {
     "統率": 95,
@@ -3499,7 +5982,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 99,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "A",
+      "鉄砲": "A",
+      "兵器": "B"
+    },
+    "art": "西国無双",
+    "loyalty": 95
   },
   "高橋紹運": {
     "統率": 93,
@@ -3510,7 +6001,15 @@ export const INITIAL_OFFICER_DB = {
     "age": 14,
     "lifespan": 88,
     "alive": true,
-    "merit": 700
+    "merit": 700,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "A",
+      "鉄砲": "A",
+      "兵器": "B"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95
   }
 };
 
@@ -3538,10 +6037,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "coast",
     "gold": 3200,
     "rice": 4800,
-    "ash": 650,
-    "cav": 120,
-    "gun": 550,
-    "drg": 200,
+    "ash": 1520,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 94,
     "ar": 94,
     "mine": 0,
@@ -3560,40 +6059,54 @@ export const INITIAL_PROVINCES = {
     "lord": "本願寺顕如",
     "control": 72,
     "townGrid": [
-      null,
-      null,
-      null,
-      null,
       {
         "type": "paddy",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "town",
-        "lv": 2
+        "type": "market",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "barracks",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "smith",
-        "lv": 2
-      },
-      null,
-      {
-        "type": "barracks",
-        "lv": 1
+        "lv": 2,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "temple",
-        "lv": 2
+        "type": "artisan",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "ranch",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "fishery",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "nanban",
-        "lv": 1
-      },
-      null,
-      null,
-      null,
-      null,
-      null
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      }
     ],
     "center": [
       224,
@@ -3640,7 +6153,47 @@ export const INITIAL_PROVINCES = {
         272,
         770
       ]
-    ]
+    ],
+    "townPlots": [
+      [
+        224,
+        698
+      ],
+      [
+        245,
+        721
+      ],
+      [
+        255,
+        743
+      ],
+      [
+        241,
+        758
+      ],
+      [
+        224,
+        752
+      ],
+      [
+        192,
+        756
+      ],
+      [
+        190,
+        732
+      ],
+      [
+        200,
+        709
+      ]
+    ],
+    "isCoast": true,
+    "horses": 480,
+    "guns": 910,
+    "cannons": 18,
+    "autoManage": false,
+    "specialty": "鉄砲"
   },
   "2": {
     "name": "山城",
@@ -3667,10 +6220,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "fortress",
     "gold": 2000,
     "rice": 3000,
-    "ash": 500,
-    "cav": 180,
-    "gun": 220,
-    "drg": 100,
+    "ash": 1000,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 84,
     "ar": 84,
     "mine": 0,
@@ -3692,35 +6245,42 @@ export const INITIAL_PROVINCES = {
     "lord": "足利義輝",
     "control": 70,
     "townGrid": [
-      null,
-      null,
-      null,
-      null,
       {
         "type": "paddy",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "town",
-        "lv": 2
+        "type": "market",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "barracks",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
+      {
+        "type": "field",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
       {
         "type": "temple",
-        "lv": 2
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "smith",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
-      null,
-      null,
-      null,
       null,
       null
     ],
@@ -3757,7 +6317,47 @@ export const INITIAL_PROVINCES = {
         322,
         698
       ]
-    ]
+    ],
+    "townPlots": [
+      [
+        278,
+        638
+      ],
+      [
+        294,
+        665
+      ],
+      [
+        303,
+        692
+      ],
+      [
+        292,
+        716
+      ],
+      [
+        269,
+        702
+      ],
+      [
+        252,
+        678
+      ],
+      [
+        249,
+        654
+      ],
+      [
+        258,
+        643
+      ]
+    ],
+    "isCoast": false,
+    "horses": 440,
+    "guns": 480,
+    "cannons": 8,
+    "autoManage": false,
+    "specialty": "文化"
   },
   "3": {
     "name": "和泉",
@@ -3782,10 +6382,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "coast",
     "gold": 4500,
     "rice": 2500,
-    "ash": 400,
-    "cav": 100,
-    "gun": 450,
-    "drg": 160,
+    "ash": 1110,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 80,
     "ar": 92,
     "mine": 0,
@@ -3803,35 +6403,42 @@ export const INITIAL_PROVINCES = {
     "lord": "今井宗久",
     "control": 75,
     "townGrid": [
-      null,
-      null,
-      null,
-      null,
       {
-        "type": "town",
-        "lv": 2
+        "type": "paddy",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "town",
-        "lv": 2
-      },
-      {
-        "type": "smith",
-        "lv": 2
-      },
-      null,
-      {
-        "type": "nanban",
-        "lv": 2
+        "type": "market",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "barracks",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
-      null,
-      null,
-      null,
+      {
+        "type": "smith",
+        "lv": 2,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "artisan",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "ranch",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
       null,
       null
     ],
@@ -3868,7 +6475,47 @@ export const INITIAL_PROVINCES = {
         278,
         814
       ]
-    ]
+    ],
+    "townPlots": [
+      [
+        224,
+        790
+      ],
+      [
+        253,
+        787
+      ],
+      [
+        253,
+        815
+      ],
+      [
+        238,
+        829
+      ],
+      [
+        213,
+        833
+      ],
+      [
+        193,
+        830
+      ],
+      [
+        211,
+        809
+      ],
+      [
+        239,
+        786
+      ]
+    ],
+    "isCoast": true,
+    "horses": 420,
+    "guns": 770,
+    "cannons": 18,
+    "autoManage": false,
+    "specialty": "鉄砲"
   },
   "4": {
     "name": "伊賀",
@@ -3894,10 +6541,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "fortress",
     "gold": 1200,
     "rice": 1800,
-    "ash": 460,
-    "cav": 100,
-    "gun": 280,
-    "drg": 120,
+    "ash": 960,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 95,
     "ar": 88,
     "mine": 0,
@@ -3915,33 +6562,48 @@ export const INITIAL_PROVINCES = {
     "lord": "百地三太夫",
     "control": 75,
     "townGrid": [
-      null,
-      null,
-      null,
-      null,
       {
         "type": "paddy",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "smith",
-        "lv": 1
+        "type": "market",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "barracks",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
       {
-        "type": "ranch",
-        "lv": 1
+        "type": "field",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
+      {
+        "type": "temple",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "smith",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "dojo",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
       null
     ],
     "center": [
@@ -3973,7 +6635,47 @@ export const INITIAL_PROVINCES = {
         402,
         722
       ]
-    ]
+    ],
+    "townPlots": [
+      [
+        356,
+        726
+      ],
+      [
+        384,
+        732
+      ],
+      [
+        378,
+        748
+      ],
+      [
+        365,
+        772
+      ],
+      [
+        351,
+        774
+      ],
+      [
+        343,
+        759
+      ],
+      [
+        336,
+        741
+      ],
+      [
+        339,
+        727
+      ]
+    ],
+    "isCoast": false,
+    "horses": 380,
+    "guns": 560,
+    "cannons": 8,
+    "autoManage": false,
+    "specialty": "穀倉"
   },
   "5": {
     "name": "近江",
@@ -4001,10 +6703,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "river",
     "gold": 1800,
     "rice": 3400,
-    "ash": 560,
-    "cav": 240,
-    "gun": 250,
-    "drg": 100,
+    "ash": 1150,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 86,
     "ar": 84,
     "mine": 0,
@@ -4029,36 +6731,48 @@ export const INITIAL_PROVINCES = {
     "lord": "浅井久政",
     "control": 70,
     "townGrid": [
-      null,
-      null,
-      null,
-      null,
       {
         "type": "paddy",
-        "lv": 2
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "town",
-        "lv": 1
+        "type": "market",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "barracks",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
       {
-        "type": "ranch",
-        "lv": 1
+        "type": "field",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "temple",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "smith",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
-      null,
-      null,
-      null,
-      null,
+      {
+        "type": "dojo",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
       null
     ],
     "center": [
@@ -4094,7 +6808,47 @@ export const INITIAL_PROVINCES = {
         344,
         596
       ]
-    ]
+    ],
+    "townPlots": [
+      [
+        375,
+        611
+      ],
+      [
+        399,
+        623
+      ],
+      [
+        404,
+        648
+      ],
+      [
+        394,
+        677
+      ],
+      [
+        368,
+        682
+      ],
+      [
+        344,
+        669
+      ],
+      [
+        335,
+        643
+      ],
+      [
+        344,
+        617
+      ]
+    ],
+    "isCoast": false,
+    "horses": 500,
+    "guns": 510,
+    "cannons": 8,
+    "autoManage": false,
+    "specialty": "穀倉"
   },
   "6": {
     "name": "伊勢",
@@ -4122,10 +6876,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "coast",
     "gold": 1400,
     "rice": 2500,
-    "ash": 500,
-    "cav": 180,
-    "gun": 200,
-    "drg": 80,
+    "ash": 960,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 82,
     "ar": 80,
     "mine": 0,
@@ -4145,38 +6899,48 @@ export const INITIAL_PROVINCES = {
     "lord": "北畠具教",
     "control": 70,
     "townGrid": [
-      null,
-      null,
-      null,
-      null,
       {
         "type": "paddy",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "town",
-        "lv": 1
+        "type": "market",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "barracks",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
+      {
+        "type": "field",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
       {
         "type": "temple",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
-      null,
-      null,
-      null,
-      null,
+      {
+        "type": "smith",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
       null,
       null
     ],
     "center": [
-      425,
-      792
+      428,
+      766
     ],
     "poly": [
       [
@@ -4231,7 +6995,47 @@ export const INITIAL_PROVINCES = {
         462,
         692
       ]
-    ]
+    ],
+    "townPlots": [
+      [
+        428,
+        726
+      ],
+      [
+        442,
+        728
+      ],
+      [
+        442,
+        804
+      ],
+      [
+        435,
+        778
+      ],
+      [
+        414,
+        804
+      ],
+      [
+        393,
+        786
+      ],
+      [
+        405,
+        766
+      ],
+      [
+        411,
+        746
+      ]
+    ],
+    "isCoast": true,
+    "horses": 420,
+    "guns": 440,
+    "cannons": 8,
+    "autoManage": false,
+    "specialty": "穀倉"
   },
   "7": {
     "name": "越前",
@@ -4258,10 +7062,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "river",
     "gold": 1900,
     "rice": 3200,
-    "ash": 580,
-    "cav": 220,
-    "gun": 240,
-    "drg": 100,
+    "ash": 1140,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 88,
     "ar": 85,
     "mine": 1,
@@ -4281,36 +7085,48 @@ export const INITIAL_PROVINCES = {
     "lord": "朝倉宗滴",
     "control": 72,
     "townGrid": [
-      null,
-      null,
-      null,
-      null,
       {
         "type": "paddy",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "town",
-        "lv": 1
+        "type": "market",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "barracks",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
+      {
+        "type": "field",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
       {
         "type": "temple",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "smith",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
-      null,
-      null,
-      null,
-      null,
+      {
+        "type": "fishery",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
       null
     ],
     "center": [
@@ -4358,7 +7174,47 @@ export const INITIAL_PROVINCES = {
         488,
         532
       ]
-    ]
+    ],
+    "townPlots": [
+      [
+        386,
+        473
+      ],
+      [
+        407,
+        494
+      ],
+      [
+        426,
+        512
+      ],
+      [
+        411,
+        542
+      ],
+      [
+        386,
+        552
+      ],
+      [
+        361,
+        533
+      ],
+      [
+        355,
+        507
+      ],
+      [
+        365,
+        487
+      ]
+    ],
+    "isCoast": true,
+    "horses": 480,
+    "guns": 500,
+    "cannons": 8,
+    "autoManage": false,
+    "specialty": "穀倉"
   },
   "8": {
     "name": "美濃",
@@ -4387,10 +7243,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "mountain",
     "gold": 2800,
     "rice": 4500,
-    "ash": 700,
-    "cav": 340,
-    "gun": 320,
-    "drg": 160,
+    "ash": 1520,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 92,
     "ar": 88,
     "mine": 0,
@@ -4416,36 +7272,48 @@ export const INITIAL_PROVINCES = {
     "lord": "斎藤道三",
     "control": 72,
     "townGrid": [
-      null,
-      null,
-      null,
-      null,
       {
         "type": "paddy",
-        "lv": 2
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "town",
-        "lv": 1
+        "type": "market",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "barracks",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "smith",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
       {
-        "type": "barracks",
-        "lv": 1
+        "type": "artisan",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "ranch",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
-      null,
-      null,
-      null,
-      null,
+      {
+        "type": "dojo",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
       null
     ],
     "center": [
@@ -4489,7 +7357,47 @@ export const INITIAL_PROVINCES = {
         520,
         548
       ]
-    ]
+    ],
+    "townPlots": [
+      [
+        502,
+        563
+      ],
+      [
+        533,
+        574
+      ],
+      [
+        542,
+        600
+      ],
+      [
+        533,
+        626
+      ],
+      [
+        502,
+        619
+      ],
+      [
+        467,
+        620
+      ],
+      [
+        463,
+        593
+      ],
+      [
+        476,
+        569
+      ]
+    ],
+    "isCoast": false,
+    "horses": 660,
+    "guns": 640,
+    "cannons": 8,
+    "autoManage": false,
+    "specialty": "穀倉"
   },
   "9": {
     "name": "尾張",
@@ -4514,10 +7422,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "river",
     "gold": 2600,
     "rice": 4800,
-    "ash": 560,
-    "cav": 240,
-    "gun": 340,
-    "drg": 120,
+    "ash": 1260,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 84,
     "ar": 84,
     "mine": 0,
@@ -4556,39 +7464,48 @@ export const INITIAL_PROVINCES = {
     "lord": "織田信長",
     "control": 68,
     "townGrid": [
-      null,
-      null,
-      null,
-      null,
       {
         "type": "paddy",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "town",
-        "lv": 2
+        "type": "market",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "barracks",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "smith",
-        "lv": 2
+        "lv": 2,
+        "remDays": 0,
+        "builder": null
       },
-      null,
       {
-        "type": "barracks",
-        "lv": 1
+        "type": "artisan",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "ranch",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "temple",
-        "lv": 1
+        "type": "fishery",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
-      null,
-      null,
-      null,
       null
     ],
     "center": [
@@ -4644,7 +7561,47 @@ export const INITIAL_PROVINCES = {
         468,
         632
       ]
-    ]
+    ],
+    "townPlots": [
+      [
+        493,
+        650
+      ],
+      [
+        519,
+        652
+      ],
+      [
+        519,
+        674
+      ],
+      [
+        514,
+        699
+      ],
+      [
+        493,
+        714
+      ],
+      [
+        480,
+        685
+      ],
+      [
+        456,
+        674
+      ],
+      [
+        467,
+        652
+      ]
+    ],
+    "isCoast": true,
+    "horses": 520,
+    "guns": 620,
+    "cannons": 18,
+    "autoManage": false,
+    "specialty": "南蛮港"
   },
   "10": {
     "name": "三河",
@@ -4670,10 +7627,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "plain",
     "gold": 1500,
     "rice": 3000,
-    "ash": 520,
-    "cav": 280,
-    "gun": 180,
-    "drg": 100,
+    "ash": 1080,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 88,
     "ar": 84,
     "mine": 0,
@@ -4698,35 +7655,42 @@ export const INITIAL_PROVINCES = {
     "lord": "松平広忠",
     "control": 72,
     "townGrid": [
-      null,
-      null,
-      null,
-      null,
       {
         "type": "paddy",
-        "lv": 2
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "town",
-        "lv": 1
+        "type": "market",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "barracks",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "ranch",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
       {
-        "type": "barracks",
-        "lv": 1
+        "type": "artisan",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "smith",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
-      null,
-      null,
-      null,
       null,
       null
     ],
@@ -4783,7 +7747,47 @@ export const INITIAL_PROVINCES = {
         636,
         704
       ]
-    ]
+    ],
+    "townPlots": [
+      [
+        568,
+        673
+      ],
+      [
+        599,
+        687
+      ],
+      [
+        605,
+        713
+      ],
+      [
+        594,
+        744
+      ],
+      [
+        568,
+        732
+      ],
+      [
+        548,
+        724
+      ],
+      [
+        542,
+        708
+      ],
+      [
+        550,
+        692
+      ]
+    ],
+    "isCoast": false,
+    "horses": 540,
+    "guns": 440,
+    "cannons": 8,
+    "autoManage": false,
+    "specialty": "穀倉"
   },
   "11": {
     "name": "遠江",
@@ -4808,10 +7812,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "coast",
     "gold": 1600,
     "rice": 3000,
-    "ash": 500,
-    "cav": 250,
-    "gun": 180,
-    "drg": 80,
+    "ash": 1010,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 86,
     "ar": 84,
     "mine": 0,
@@ -4828,32 +7832,42 @@ export const INITIAL_PROVINCES = {
     "lord": "朝比奈泰朝",
     "control": 70,
     "townGrid": [
-      null,
-      null,
-      null,
-      null,
       {
         "type": "paddy",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "town",
-        "lv": 1
+        "type": "market",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "barracks",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "ranch",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
       {
-        "type": "barracks",
-        "lv": 1
+        "type": "artisan",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
-      null,
-      null,
-      null,
-      null,
+      {
+        "type": "smith",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
       null,
       null
     ],
@@ -4906,7 +7920,47 @@ export const INITIAL_PROVINCES = {
         686,
         634
       ]
-    ]
+    ],
+    "townPlots": [
+      [
+        672,
+        692
+      ],
+      [
+        703,
+        706
+      ],
+      [
+        712,
+        732
+      ],
+      [
+        694,
+        758
+      ],
+      [
+        672,
+        754
+      ],
+      [
+        648,
+        752
+      ],
+      [
+        639,
+        732
+      ],
+      [
+        651,
+        707
+      ]
+    ],
+    "isCoast": true,
+    "horses": 490,
+    "guns": 420,
+    "cannons": 8,
+    "autoManage": false,
+    "specialty": "穀倉"
   },
   "12": {
     "name": "加賀",
@@ -4932,10 +7986,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "fortress",
     "gold": 2200,
     "rice": 3800,
-    "ash": 680,
-    "cav": 140,
-    "gun": 360,
-    "drg": 120,
+    "ash": 1300,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 88,
     "ar": 86,
     "mine": 0,
@@ -4953,36 +8007,48 @@ export const INITIAL_PROVINCES = {
     "lord": "下間頼照",
     "control": 72,
     "townGrid": [
-      null,
-      null,
-      null,
-      null,
       {
         "type": "paddy",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "town",
-        "lv": 1
+        "type": "market",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "barracks",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "smith",
-        "lv": 2
-      },
-      null,
-      {
-        "type": "barracks",
-        "lv": 1
+        "lv": 2,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "temple",
-        "lv": 1
+        "type": "artisan",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
-      null,
-      null,
-      null,
-      null,
+      {
+        "type": "ranch",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "fishery",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
       null
     ],
     "center": [
@@ -5022,7 +8088,47 @@ export const INITIAL_PROVINCES = {
         490,
         494
       ]
-    ]
+    ],
+    "townPlots": [
+      [
+        460,
+        385
+      ],
+      [
+        491,
+        386
+      ],
+      [
+        500,
+        412
+      ],
+      [
+        486,
+        443
+      ],
+      [
+        460,
+        452
+      ],
+      [
+        429,
+        438
+      ],
+      [
+        442,
+        412
+      ],
+      [
+        450,
+        400
+      ]
+    ],
+    "isCoast": true,
+    "horses": 420,
+    "guns": 640,
+    "cannons": 18,
+    "autoManage": false,
+    "specialty": "鉄砲"
   },
   "13": {
     "name": "能登",
@@ -5046,10 +8152,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "coast",
     "gold": 1400,
     "rice": 2600,
-    "ash": 440,
-    "cav": 150,
-    "gun": 160,
-    "drg": 60,
+    "ash": 810,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 82,
     "ar": 78,
     "mine": 0,
@@ -5065,38 +8171,53 @@ export const INITIAL_PROVINCES = {
     "lord": "畠山義総",
     "control": 70,
     "townGrid": [
-      null,
-      null,
-      null,
-      null,
       {
         "type": "paddy",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "town",
-        "lv": 1
+        "type": "market",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "barracks",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "field",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "temple",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
       {
-        "type": "barracks",
-        "lv": 1
+        "type": "smith",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
+      {
+        "type": "fishery",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
       null
     ],
     "center": [
-      516,
-      292
+      500,
+      318
     ],
     "poly": [
       [
@@ -5155,7 +8276,47 @@ export const INITIAL_PROVINCES = {
         580,
         214
       ]
-    ]
+    ],
+    "townPlots": [
+      [
+        500,
+        278
+      ],
+      [
+        509,
+        307
+      ],
+      [
+        516,
+        318
+      ],
+      [
+        514,
+        343
+      ],
+      [
+        489,
+        347
+      ],
+      [
+        479,
+        335
+      ],
+      [
+        479,
+        310
+      ],
+      [
+        478,
+        291
+      ]
+    ],
+    "isCoast": true,
+    "horses": 370,
+    "guns": 380,
+    "cannons": 8,
+    "autoManage": false,
+    "specialty": "南蛮港"
   },
   "14": {
     "name": "南信濃",
@@ -5184,10 +8345,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "mountain",
     "gold": 1800,
     "rice": 3400,
-    "ash": 550,
-    "cav": 550,
-    "gun": 160,
-    "drg": 150,
+    "ash": 1410,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 95,
     "ar": 88,
     "mine": 0,
@@ -5205,32 +8366,42 @@ export const INITIAL_PROVINCES = {
     "lord": "山県昌景",
     "control": 70,
     "townGrid": [
-      null,
-      null,
-      null,
-      null,
       {
         "type": "paddy",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "ranch",
-        "lv": 2
+        "type": "market",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "barracks",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
+      {
+        "type": "ranch",
+        "lv": 2,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "artisan",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
       {
         "type": "smith",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
-      null,
-      null,
-      null,
-      null,
       null,
       null
     ],
@@ -5283,7 +8454,47 @@ export const INITIAL_PROVINCES = {
         748,
         566
       ]
-    ]
+    ],
+    "townPlots": [
+      [
+        702,
+        528
+      ],
+      [
+        733,
+        542
+      ],
+      [
+        729,
+        568
+      ],
+      [
+        726,
+        596
+      ],
+      [
+        702,
+        608
+      ],
+      [
+        671,
+        594
+      ],
+      [
+        662,
+        568
+      ],
+      [
+        671,
+        542
+      ]
+    ],
+    "isCoast": false,
+    "horses": 860,
+    "guns": 470,
+    "cannons": 18,
+    "autoManage": false,
+    "specialty": "名馬"
   },
   "15": {
     "name": "北信濃",
@@ -5311,10 +8522,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "mountain",
     "gold": 2000,
     "rice": 3800,
-    "ash": 580,
-    "cav": 580,
-    "gun": 200,
-    "drg": 160,
+    "ash": 1520,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 96,
     "ar": 90,
     "mine": 0,
@@ -5336,33 +8547,48 @@ export const INITIAL_PROVINCES = {
     "lord": "高坂昌信",
     "control": 70,
     "townGrid": [
-      null,
-      null,
-      null,
-      null,
       {
         "type": "paddy",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "ranch",
-        "lv": 2
+        "type": "market",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "barracks",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
+      {
+        "type": "ranch",
+        "lv": 2,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "artisan",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
       {
         "type": "smith",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
+      {
+        "type": "dojo",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
       null
     ],
     "center": [
@@ -5414,7 +8640,47 @@ export const INITIAL_PROVINCES = {
         696,
         308
       ]
-    ]
+    ],
+    "townPlots": [
+      [
+        738,
+        372
+      ],
+      [
+        769,
+        386
+      ],
+      [
+        777,
+        412
+      ],
+      [
+        764,
+        443
+      ],
+      [
+        738,
+        447
+      ],
+      [
+        707,
+        438
+      ],
+      [
+        698,
+        412
+      ],
+      [
+        707,
+        386
+      ]
+    ],
+    "isCoast": false,
+    "horses": 900,
+    "guns": 520,
+    "cannons": 18,
+    "autoManage": false,
+    "specialty": "名馬"
   },
   "16": {
     "name": "駿河",
@@ -5440,10 +8706,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "coast",
     "gold": 2600,
     "rice": 4200,
-    "ash": 620,
-    "cav": 340,
-    "gun": 250,
-    "drg": 120,
+    "ash": 1330,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 88,
     "ar": 86,
     "mine": 1,
@@ -5461,41 +8727,53 @@ export const INITIAL_PROVINCES = {
     "lord": "今川義元",
     "control": 72,
     "townGrid": [
-      null,
-      null,
-      null,
-      null,
       {
         "type": "paddy",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "town",
-        "lv": 2
+        "type": "market",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "barracks",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "ranch",
-        "lv": 1
-      },
-      null,
-      {
-        "type": "barracks",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "temple",
-        "lv": 1
+        "type": "artisan",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
-      null,
-      null,
-      null,
-      null,
+      {
+        "type": "smith",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "fishery",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
       null
     ],
     "center": [
-      787,
-      694
+      800,
+      682
     ],
     "poly": [
       [
@@ -5574,7 +8852,47 @@ export const INITIAL_PROVINCES = {
         746,
         634
       ]
-    ]
+    ],
+    "townPlots": [
+      [
+        800,
+        654
+      ],
+      [
+        831,
+        656
+      ],
+      [
+        814,
+        682
+      ],
+      [
+        780,
+        717
+      ],
+      [
+        795,
+        695
+      ],
+      [
+        762,
+        696
+      ],
+      [
+        762,
+        668
+      ],
+      [
+        778,
+        655
+      ]
+    ],
+    "isCoast": true,
+    "horses": 620,
+    "guns": 530,
+    "cannons": 8,
+    "autoManage": false,
+    "specialty": "南蛮港"
   },
   "17": {
     "name": "甲斐",
@@ -5602,10 +8920,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "mountain",
     "gold": 4500,
     "rice": 7200,
-    "ash": 850,
-    "cav": 1050,
-    "gun": 350,
-    "drg": 280,
+    "ash": 2530,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 100,
     "ar": 96,
     "mine": 3,
@@ -5627,40 +8945,54 @@ export const INITIAL_PROVINCES = {
     "lord": "武田晴信",
     "control": 76,
     "townGrid": [
-      null,
-      null,
-      null,
-      null,
       {
         "type": "paddy",
-        "lv": 2
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "ranch",
-        "lv": 2
-      },
-      null,
-      {
-        "type": "smith",
-        "lv": 1
+        "type": "market",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "barracks",
-        "lv": 2
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "temple",
-        "lv": 1
+        "type": "ranch",
+        "lv": 2,
+        "remDays": 0,
+        "builder": null
       },
-      null,
-      null,
-      null,
-      null,
-      null
+      {
+        "type": "artisan",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "smith",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "dojo",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "artisan",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      }
     ],
     "center": [
       820,
@@ -5707,7 +9039,47 @@ export const INITIAL_PROVINCES = {
         908,
         600
       ]
-    ]
+    ],
+    "townPlots": [
+      [
+        820,
+        538
+      ],
+      [
+        851,
+        552
+      ],
+      [
+        860,
+        578
+      ],
+      [
+        846,
+        609
+      ],
+      [
+        820,
+        606
+      ],
+      [
+        789,
+        604
+      ],
+      [
+        780,
+        578
+      ],
+      [
+        793,
+        556
+      ]
+    ],
+    "isCoast": false,
+    "horses": 1490,
+    "guns": 790,
+    "cannons": 18,
+    "autoManage": false,
+    "specialty": "金山"
   },
   "18": {
     "name": "相模",
@@ -5732,10 +9104,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "coast",
     "gold": 3800,
     "rice": 6800,
-    "ash": 850,
-    "cav": 520,
-    "gun": 380,
-    "drg": 200,
+    "ash": 1950,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 96,
     "ar": 94,
     "mine": 0,
@@ -5757,40 +9129,54 @@ export const INITIAL_PROVINCES = {
     "lord": "北条氏康",
     "control": 76,
     "townGrid": [
-      null,
-      null,
-      null,
-      null,
       {
         "type": "paddy",
-        "lv": 2
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "town",
-        "lv": 2
-      },
-      {
-        "type": "ranch",
-        "lv": 1
-      },
-      null,
-      {
-        "type": "smith",
-        "lv": 1
+        "type": "market",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "barracks",
-        "lv": 2
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "ranch",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "artisan",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "smith",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "fishery",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "nanban",
-        "lv": 1
-      },
-      null,
-      null,
-      null,
-      null,
-      null
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      }
     ],
     "center": [
       934,
@@ -5849,7 +9235,47 @@ export const INITIAL_PROVINCES = {
         1006,
         616
       ]
-    ]
+    ],
+    "townPlots": [
+      [
+        934,
+        597
+      ],
+      [
+        959,
+        603
+      ],
+      [
+        974,
+        624
+      ],
+      [
+        949,
+        636
+      ],
+      [
+        914,
+        659
+      ],
+      [
+        901,
+        636
+      ],
+      [
+        913,
+        616
+      ],
+      [
+        918,
+        597
+      ]
+    ],
+    "isCoast": true,
+    "horses": 880,
+    "guns": 740,
+    "cannons": 18,
+    "autoManage": false,
+    "specialty": "南蛮港"
   },
   "19": {
     "name": "上野",
@@ -5876,10 +9302,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "mountain",
     "gold": 1600,
     "rice": 3000,
-    "ash": 560,
-    "cav": 320,
-    "gun": 200,
-    "drg": 120,
+    "ash": 1200,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 92,
     "ar": 86,
     "mine": 1,
@@ -5897,33 +9323,48 @@ export const INITIAL_PROVINCES = {
     "lord": "長野業正",
     "control": 72,
     "townGrid": [
-      null,
-      null,
-      null,
-      null,
       {
         "type": "paddy",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "ranch",
-        "lv": 1
+        "type": "market",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "barracks",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
+      {
+        "type": "field",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "temple",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
       {
         "type": "smith",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
+      {
+        "type": "dojo",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
       null
     ],
     "center": [
@@ -5975,7 +9416,47 @@ export const INITIAL_PROVINCES = {
         1036,
         412
       ]
-    ]
+    ],
+    "townPlots": [
+      [
+        898,
+        391
+      ],
+      [
+        929,
+        405
+      ],
+      [
+        938,
+        431
+      ],
+      [
+        924,
+        462
+      ],
+      [
+        898,
+        471
+      ],
+      [
+        867,
+        457
+      ],
+      [
+        858,
+        431
+      ],
+      [
+        867,
+        405
+      ]
+    ],
+    "isCoast": false,
+    "horses": 600,
+    "guns": 480,
+    "cannons": 8,
+    "autoManage": false,
+    "specialty": "穀倉"
   },
   "20": {
     "name": "越後",
@@ -6001,10 +9482,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "river",
     "gold": 4800,
     "rice": 7800,
-    "ash": 1000,
-    "cav": 900,
-    "gun": 550,
-    "drg": 300,
+    "ash": 2750,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 100,
     "ar": 98,
     "mine": 2,
@@ -6032,40 +9513,54 @@ export const INITIAL_PROVINCES = {
     "lord": "長尾景虎",
     "control": 76,
     "townGrid": [
-      null,
-      null,
-      null,
-      null,
       {
         "type": "paddy",
-        "lv": 2
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "town",
-        "lv": 2
-      },
-      {
-        "type": "ranch",
-        "lv": 2
-      },
-      null,
-      {
-        "type": "smith",
-        "lv": 1
+        "type": "market",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "barracks",
-        "lv": 2
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "temple",
-        "lv": 1
+        "type": "ranch",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
-      null,
-      null,
-      null,
-      null
+      {
+        "type": "artisan",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "smith",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "fishery",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "nanban",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      }
     ],
     "center": [
       827,
@@ -6136,7 +9631,47 @@ export const INITIAL_PROVINCES = {
         1074,
         124
       ]
-    ]
+    ],
+    "townPlots": [
+      [
+        827,
+        235
+      ],
+      [
+        853,
+        218
+      ],
+      [
+        867,
+        249
+      ],
+      [
+        853,
+        280
+      ],
+      [
+        827,
+        289
+      ],
+      [
+        796,
+        275
+      ],
+      [
+        809,
+        252
+      ],
+      [
+        837,
+        223
+      ]
+    ],
+    "isCoast": true,
+    "horses": 1360,
+    "guns": 1010,
+    "cannons": 18,
+    "autoManage": false,
+    "specialty": "金山"
   },
   "21": {
     "name": "越中",
@@ -6163,10 +9698,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "river",
     "gold": 1700,
     "rice": 3400,
-    "ash": 540,
-    "cav": 220,
-    "gun": 210,
-    "drg": 90,
+    "ash": 1060,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 85,
     "ar": 83,
     "mine": 1,
@@ -6185,32 +9720,42 @@ export const INITIAL_PROVINCES = {
     "lord": "神保長職",
     "control": 70,
     "townGrid": [
-      null,
-      null,
-      null,
-      null,
       {
         "type": "paddy",
-        "lv": 2
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "town",
-        "lv": 1
+        "type": "market",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "barracks",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "field",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "temple",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "smith",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
-      {
-        "type": "barracks",
-        "lv": 1
-      },
-      null,
-      null,
-      null,
-      null,
-      null,
       null,
       null
     ],
@@ -6247,7 +9792,47 @@ export const INITIAL_PROVINCES = {
         652,
         362
       ]
-    ]
+    ],
+    "townPlots": [
+      [
+        592,
+        368
+      ],
+      [
+        618,
+        355
+      ],
+      [
+        627,
+        386
+      ],
+      [
+        616,
+        415
+      ],
+      [
+        587,
+        415
+      ],
+      [
+        563,
+        410
+      ],
+      [
+        557,
+        386
+      ],
+      [
+        577,
+        374
+      ]
+    ],
+    "isCoast": true,
+    "horses": 470,
+    "guns": 460,
+    "cannons": 8,
+    "autoManage": false,
+    "specialty": "穀倉"
   },
   "22": {
     "name": "飛騨",
@@ -6275,10 +9860,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "mountain",
     "gold": 1400,
     "rice": 2400,
-    "ash": 440,
-    "cav": 160,
-    "gun": 180,
-    "drg": 70,
+    "ash": 850,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 86,
     "ar": 82,
     "mine": 2,
@@ -6297,33 +9882,48 @@ export const INITIAL_PROVINCES = {
     "lord": "姉小路良頼",
     "control": 72,
     "townGrid": [
-      null,
-      null,
-      null,
-      null,
       {
         "type": "paddy",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "town",
-        "lv": 1
+        "type": "market",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "barracks",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "field",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "temple",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "smith",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
       {
-        "type": "temple",
-        "lv": 1
+        "type": "dojo",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
-      null,
-      null,
-      null,
-      null,
-      null,
       null
     ],
     "center": [
@@ -6359,7 +9959,47 @@ export const INITIAL_PROVINCES = {
         636,
         496
       ]
-    ]
+    ],
+    "townPlots": [
+      [
+        566,
+        459
+      ],
+      [
+        597,
+        466
+      ],
+      [
+        606,
+        492
+      ],
+      [
+        592,
+        523
+      ],
+      [
+        566,
+        527
+      ],
+      [
+        535,
+        518
+      ],
+      [
+        526,
+        492
+      ],
+      [
+        541,
+        471
+      ]
+    ],
+    "isCoast": false,
+    "horses": 390,
+    "guns": 410,
+    "cannons": 8,
+    "autoManage": false,
+    "specialty": "金山"
   },
   "23": {
     "name": "紀伊",
@@ -6384,10 +10024,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "coast",
     "gold": 2100,
     "rice": 3000,
-    "ash": 480,
-    "cav": 110,
-    "gun": 540,
-    "drg": 180,
+    "ash": 1310,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 95,
     "ar": 94,
     "mine": 0,
@@ -6407,36 +10047,48 @@ export const INITIAL_PROVINCES = {
     "lord": "鈴木佐大夫",
     "control": 74,
     "townGrid": [
-      null,
-      null,
-      null,
-      null,
       {
-        "type": "smith",
-        "lv": 2
+        "type": "paddy",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "smith",
-        "lv": 1
+        "type": "market",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      {
-        "type": "town",
-        "lv": 1
-      },
-      null,
       {
         "type": "barracks",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "temple",
-        "lv": 1
+        "type": "smith",
+        "lv": 2,
+        "remDays": 0,
+        "builder": null
       },
-      null,
-      null,
-      null,
-      null,
-      null,
+      {
+        "type": "artisan",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "ranch",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "fishery",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
       null
     ],
     "center": [
@@ -6480,7 +10132,47 @@ export const INITIAL_PROVINCES = {
         388,
         876
       ]
-    ]
+    ],
+    "townPlots": [
+      [
+        248,
+        876
+      ],
+      [
+        279,
+        890
+      ],
+      [
+        288,
+        916
+      ],
+      [
+        274,
+        947
+      ],
+      [
+        248,
+        949
+      ],
+      [
+        227,
+        933
+      ],
+      [
+        209,
+        909
+      ],
+      [
+        222,
+        885
+      ]
+    ],
+    "isCoast": true,
+    "horses": 450,
+    "guns": 880,
+    "cannons": 18,
+    "autoManage": false,
+    "specialty": "鉄砲"
   },
   "24": {
     "name": "大和",
@@ -6508,10 +10200,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "plain",
     "gold": 1800,
     "rice": 3100,
-    "ash": 500,
-    "cav": 190,
-    "gun": 230,
-    "drg": 90,
+    "ash": 1010,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 86,
     "ar": 84,
     "mine": 0,
@@ -6530,32 +10222,42 @@ export const INITIAL_PROVINCES = {
     "lord": "筒井順慶",
     "control": 70,
     "townGrid": [
-      null,
-      null,
-      null,
-      null,
       {
         "type": "paddy",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "town",
-        "lv": 1
+        "type": "market",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "barracks",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "field",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "temple",
-        "lv": 2
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
       {
-        "type": "barracks",
-        "lv": 1
+        "type": "smith",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
-      null,
-      null,
-      null,
-      null,
       null,
       null
     ],
@@ -6592,7 +10294,47 @@ export const INITIAL_PROVINCES = {
         342,
         788
       ]
-    ]
+    ],
+    "townPlots": [
+      [
+        306,
+        761
+      ],
+      [
+        321,
+        776
+      ],
+      [
+        339,
+        794
+      ],
+      [
+        327,
+        813
+      ],
+      [
+        306,
+        807
+      ],
+      [
+        290,
+        801
+      ],
+      [
+        287,
+        777
+      ],
+      [
+        292,
+        765
+      ]
+    ],
+    "isCoast": false,
+    "horses": 440,
+    "guns": 480,
+    "cannons": 8,
+    "autoManage": false,
+    "specialty": "文化"
   },
   "25": {
     "name": "若狭",
@@ -6617,10 +10359,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "coast",
     "gold": 1400,
     "rice": 2200,
-    "ash": 420,
-    "cav": 150,
-    "gun": 170,
-    "drg": 60,
+    "ash": 800,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 84,
     "ar": 82,
     "mine": 0,
@@ -6637,38 +10379,48 @@ export const INITIAL_PROVINCES = {
     "lord": "武田信豊",
     "control": 70,
     "townGrid": [
-      null,
-      null,
-      null,
-      null,
       {
         "type": "paddy",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "town",
-        "lv": 1
+        "type": "market",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "barracks",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
+      {
+        "type": "field",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
       {
         "type": "temple",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
-      null,
-      null,
-      null,
-      null,
+      {
+        "type": "smith",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
       null,
       null
     ],
     "center": [
-      296,
-      572
+      302,
+      566
     ],
     "poly": [
       [
@@ -6699,7 +10451,47 @@ export const INITIAL_PROVINCES = {
         342,
         592
       ]
-    ]
+    ],
+    "townPlots": [
+      [
+        302,
+        552
+      ],
+      [
+        322,
+        542
+      ],
+      [
+        328,
+        566
+      ],
+      [
+        311,
+        577
+      ],
+      [
+        280,
+        585
+      ],
+      [
+        294,
+        580
+      ],
+      [
+        286,
+        566
+      ],
+      [
+        326,
+        580
+      ]
+    ],
+    "isCoast": true,
+    "horses": 370,
+    "guns": 390,
+    "cannons": 8,
+    "autoManage": false,
+    "specialty": "南蛮港"
   },
   "26": {
     "name": "武蔵",
@@ -6726,10 +10518,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "plain",
     "gold": 2800,
     "rice": 5200,
-    "ash": 760,
-    "cav": 480,
-    "gun": 300,
-    "drg": 160,
+    "ash": 1700,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 92,
     "ar": 90,
     "mine": 0,
@@ -6750,36 +10542,48 @@ export const INITIAL_PROVINCES = {
     "lord": "北条氏照",
     "control": 72,
     "townGrid": [
-      null,
-      null,
-      null,
-      null,
       {
         "type": "paddy",
-        "lv": 2
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "town",
-        "lv": 1
+        "type": "market",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "barracks",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "ranch",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
       {
-        "type": "barracks",
-        "lv": 1
+        "type": "artisan",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "smith",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
-      null,
-      null,
-      null,
-      null,
+      {
+        "type": "fishery",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
       null
     ],
     "center": [
@@ -6819,7 +10623,47 @@ export const INITIAL_PROVINCES = {
         1082,
         520
       ]
-    ]
+    ],
+    "townPlots": [
+      [
+        1016,
+        503
+      ],
+      [
+        1047,
+        506
+      ],
+      [
+        1053,
+        532
+      ],
+      [
+        1037,
+        557
+      ],
+      [
+        1016,
+        572
+      ],
+      [
+        985,
+        558
+      ],
+      [
+        976,
+        532
+      ],
+      [
+        987,
+        508
+      ]
+    ],
+    "isCoast": true,
+    "horses": 800,
+    "guns": 620,
+    "cannons": 18,
+    "autoManage": false,
+    "specialty": "穀倉"
   },
   "27": {
     "name": "上総安房",
@@ -6843,10 +10687,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "coast",
     "gold": 1900,
     "rice": 3600,
-    "ash": 560,
-    "cav": 280,
-    "gun": 220,
-    "drg": 100,
+    "ash": 1160,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 90,
     "ar": 86,
     "mine": 0,
@@ -6863,36 +10707,48 @@ export const INITIAL_PROVINCES = {
     "lord": "里見義堯",
     "control": 74,
     "townGrid": [
-      null,
-      null,
-      null,
-      null,
       {
         "type": "paddy",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "town",
-        "lv": 1
+        "type": "market",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "barracks",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "ranch",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
       {
-        "type": "barracks",
-        "lv": 1
+        "type": "artisan",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "smith",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
-      null,
-      null,
-      null,
-      null,
+      {
+        "type": "fishery",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
       null
     ],
     "center": [
@@ -6928,7 +10784,47 @@ export const INITIAL_PROVINCES = {
         1156,
         652
       ]
-    ]
+    ],
+    "townPlots": [
+      [
+        1132,
+        598
+      ],
+      [
+        1152,
+        621
+      ],
+      [
+        1148,
+        638
+      ],
+      [
+        1132,
+        664
+      ],
+      [
+        1106,
+        669
+      ],
+      [
+        1103,
+        643
+      ],
+      [
+        1099,
+        619
+      ],
+      [
+        1112,
+        603
+      ]
+    ],
+    "isCoast": true,
+    "horses": 540,
+    "guns": 480,
+    "cannons": 8,
+    "autoManage": false,
+    "specialty": "名馬"
   },
   "28": {
     "name": "常陸",
@@ -6954,10 +10850,10 @@ export const INITIAL_PROVINCES = {
     "b_map": "plain",
     "gold": 2400,
     "rice": 4600,
-    "ash": 680,
-    "cav": 420,
-    "gun": 280,
-    "drg": 140,
+    "ash": 1520,
+    "cav": 0,
+    "gun": 0,
+    "drg": 0,
     "tr": 91,
     "ar": 88,
     "mine": 2,
@@ -6978,36 +10874,48 @@ export const INITIAL_PROVINCES = {
     "lord": "佐竹義昭",
     "control": 74,
     "townGrid": [
-      null,
-      null,
-      null,
-      null,
       {
         "type": "paddy",
-        "lv": 2
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
-        "type": "town",
-        "lv": 1
-      },
-      {
-        "type": "ranch",
-        "lv": 1
-      },
-      null,
-      {
-        "type": "smith",
-        "lv": 1
+        "type": "market",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
       {
         "type": "barracks",
-        "lv": 1
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
       },
-      null,
-      null,
-      null,
-      null,
-      null,
+      {
+        "type": "ranch",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "artisan",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "smith",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
+      {
+        "type": "fishery",
+        "lv": 1,
+        "remDays": 0,
+        "builder": null
+      },
       null
     ],
     "center": [
@@ -7051,7 +10959,47 @@ export const INITIAL_PROVINCES = {
         1182,
         474
       ]
-    ]
+    ],
+    "townPlots": [
+      [
+        1136,
+        424
+      ],
+      [
+        1167,
+        438
+      ],
+      [
+        1164,
+        464
+      ],
+      [
+        1162,
+        495
+      ],
+      [
+        1136,
+        504
+      ],
+      [
+        1105,
+        490
+      ],
+      [
+        1096,
+        464
+      ],
+      [
+        1105,
+        438
+      ]
+    ],
+    "isCoast": true,
+    "horses": 720,
+    "guns": 580,
+    "cannons": 8,
+    "autoManage": false,
+    "specialty": "金山"
   }
 };
 

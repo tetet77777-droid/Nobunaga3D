@@ -1,13 +1,13 @@
 {
-  "name": "信長の野望 - 戦国群雄伝",
-  "short_name": "信長の野望",
-  "description": "全国20か国・全武将収録 戦国戦略シミュレーションゲーム",
+  "name": "信長の野望 - 革新再現版",
+  "short_name": "信長・革新",
+  "description": "全国1枚3Dマップ箱庭・技術ツリー・諸勢力・戦法連携（28か国・267武将）",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0d1620",
-  "theme_color": "#111927",
+  "background_color": "#11100e",
+  "theme_color": "#13110e",
   "icons": [
     {
       "src": "./icons/icon-192.png",

@@ -27,11 +27,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 if __name__ == "__main__":
     local_ip = get_local_ip()
     print("=" * 60)
-    print(" 信長の野望 PWA ローカルサーバー起動中")
+    print(" 信長の野望・革新再現版 PWA ローカルサーバー起動中")
     print(f" PC確認用 URL     : http://localhost:{PORT}")
     print(f" AndroidスマホURL : http://{local_ip}:{PORT}")
     print(" ※同じWi-Fiに接続したAndroidのChromeで上記URLを開いてください")
-    print(" 終了するには Ctrl+C を押してください")
     print("=" * 60)
     with socketserver.TCPServer(("", PORT), Handler) as httpd:
         httpd.serve_forever()

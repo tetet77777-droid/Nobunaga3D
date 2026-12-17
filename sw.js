@@ -1,14 +1,14 @@
-const CACHE_NAME = "nobunaga-pwa-v9";
+const CACHE_NAME = "nobunaga-kakushin-v10";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./css/style.css?v=9",
+  "./css/style.css?v=10",
   "./assets/japan_relief.jpg",
-  "./js/data.js?v=9",
-  "./js/engine.js?v=9",
-  "./js/storage.js?v=9",
-  "./js/ui.js?v=9",
+  "./js/data.js?v=10",
+  "./js/engine.js?v=10",
+  "./js/storage.js?v=10",
+  "./js/ui.js?v=10",
   "./icons/icon-192.png",
   "./icons/icon-512.png"
 ];
@@ -29,7 +29,7 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
-// ネットワーク優先（最新ファイルを常に取得し、オフライン時のみキャッシュ使用）
+// ネットワーク優先（常に最新ファイルを取得、オフライン時のみキャッシュ使用）
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   event.respondWith(

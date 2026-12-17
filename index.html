@@ -3,59 +3,50 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#14110f" />
+  <meta name="theme-color" content="#13110e" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>信長の野望 - 戦国群雄伝 大志×天下創世</title>
+  <title>信長の野望 - 革新再現版 (28国/267将)</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-  <link rel="stylesheet" href="./css/style.css?v=9" />
+  <link rel="stylesheet" href="./css/style.css?v=10" />
 </head>
 <body>
   <div id="app">
-    <!-- 上部固定ヘッダー（金箔進行オーブ＋和風ステータス帯） -->
     <header class="top-header">
-      <button id="btn-hdr-next-turn" class="turn-orb-btn" title="翌月へ進める" aria-label="翌月へ進める">
+      <button id="btn-hdr-next-month" class="turn-orb-btn" title="翌月まで一括進行" aria-label="翌月まで一括進行">
         <span class="orb-arrows">»</span>
         <span class="orb-sub">翌月</span>
       </button>
       <div class="hdr-center">
         <div class="hdr-row-1">
-          <span id="hdr-date" class="hdr-date">1551年 1月</span>
-          <span id="hdr-treasury" class="hdr-treasury">💰0 🌾0</span>
+          <span id="hdr-date" class="hdr-date">1551年 1月 1日</span>
+          <span id="hdr-season" class="badge badge-season">❄冬・晴</span>
+          <span id="hdr-ver" class="badge badge-ver">革新V10</span>
         </div>
         <div class="hdr-row-2">
-          <span id="hdr-daimyo" class="hdr-daimyo">🌸織田信長</span>
-          <div class="hdr-metrics">
-            <span id="hdr-prestige" class="badge badge-prestige">👑威信 150</span>
-            <span id="hdr-ap" class="badge badge-ap">🔨労力 24/24</span>
-          </div>
+          <span id="hdr-treasury" class="hdr-treasury">💰0 🌾0</span>
+          <span id="hdr-prestige" class="badge badge-prestige">👑威信 150</span>
         </div>
       </div>
       <div class="hdr-right">
-        <button id="btn-system-menu" class="icon-btn" aria-label="セーブ・設定">⚙</button>
+        <button id="btn-system-menu" class="icon-btn" aria-label="設定・セーブ">⚙</button>
       </div>
     </header>
 
-    <!-- メイン戦略ビュー -->
-    <main id="strategy-view"></main>
+    <main id="main-view"></main>
 
-    <!-- 『大志』決戦（Kessen）ビュー -->
-    <section id="battle-view" style="display:none;"></section>
-
-    <!-- 下部固定5タブバー -->
     <nav id="bottom-tab-bar" aria-label="メインナビゲーション">
       <button class="tab-btn active" data-tab="map"><span class="t-ico">🗾</span><span>全国図</span></button>
-      <button class="tab-btn" data-tab="town"><span class="t-ico">🏘</span><span>城下町</span></button>
-      <button class="tab-btn" data-tab="officers"><span class="t-ico">⚔</span><span>家臣団</span></button>
-      <button class="tab-btn" data-tab="factions"><span class="t-ico">📜</span><span>政策・勢力</span></button>
-      <button class="tab-btn" data-tab="turn"><span class="t-ico">⏳</span><span>進行・史</span></button>
+      <button class="tab-btn" data-tab="build"><span class="t-ico">🏗</span><span>町並・櫓</span></button>
+      <button class="tab-btn" data-tab="tech"><span class="t-ico">🔬</span><span>技術開発</span></button>
+      <button class="tab-btn" data-tab="roster"><span class="t-ico">⚔</span><span>家臣・衆</span></button>
+      <button class="tab-btn" data-tab="log"><span class="t-ico">📜</span><span>記録・進行</span></button>
     </nav>
   </div>
 
-  <!-- ボトムシート & モーダル -->
   <div id="sheet-backdrop" class="sheet-backdrop"></div>
   <div id="bottom-sheet" class="bottom-sheet" role="dialog" aria-modal="true">
     <div class="sheet-header">
@@ -65,14 +56,13 @@
     <div id="sheet-body"></div>
   </div>
 
-  <!-- トースト通知 -->
   <div id="toast" class="toast" role="status"></div>
 
-  <script type="module" src="./js/ui.js?v=9"></script>
+  <script type="module" src="./js/ui.js?v=10"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js?v=9").then((reg) => {
+        navigator.serviceWorker.register("./sw.js?v=10").then((reg) => {
           reg.update();
         }).catch(() => {});
       });
