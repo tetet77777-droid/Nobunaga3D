@@ -1,13 +1,13 @@
-const CACHE_NAME = "nobunaga-reppuden-v11";
+const CACHE_NAME = "nobunaga-reppuden-v12";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./css/style.css?v=11",
-  "./js/data.js?v=11",
-  "./js/engine.js?v=11",
-  "./js/storage.js?v=11",
-  "./js/ui.js?v=11",
+  "./css/style.css?v=12",
+  "./js/data.js?v=12",
+  "./js/engine.js?v=12",
+  "./js/storage.js?v=12",
+  "./js/ui.js?v=12",
   "./icons/icon-192.png",
   "./icons/icon-512.png"
 ];

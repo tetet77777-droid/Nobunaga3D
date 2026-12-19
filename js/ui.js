@@ -1,6 +1,6 @@
 // ============================================================
-// 信長の野望 - 烈風伝再現版 UI＆2D箱庭Canvasレンダラー (Ver.11)
-// ・Canvas 2Dによる44×34全国箱庭マップ（季節変化・自動接続街道・水田/町並/天守・勢力境界線）
+// 信長の野望 - 烈風伝再現版 UI＆2D箱庭Canvasレンダラー (Ver.12 - 90×70高精細大箱庭)
+// ・Canvas 2Dによる90×70（6,300マス）全国大箱庭マップ（季節変化・自動接続街道・水田/町並/天守・勢力境界線）
 // ・タップ一発で開墾・町並・街道・治水・牧場・鍛冶・寺社・砦・支城築城
 // ・全国マップ上の軍団移動→敵接触で「別画面・9×9戦術合戦（野戦/攻城戦）」へ移行
 // ============================================================
@@ -19,7 +19,7 @@ import {
   UNIT_CLASSES,
   COURT_RANKS,
   COLOR_MAP,
-} from "./data.js?v=11";
+} from "./data.js?v=12";
 
 import {
   tileKey,
@@ -43,6 +43,7 @@ import {
   cmdDevelopTile,
   cmdDemolishTile,
   cmdBuildRoad,
+  cmdBuildRoadPath,
   cmdBuildDike,
   canBuildSubCastleAt,
   cmdBuildSubCastle,
@@ -81,14 +82,14 @@ import {
   applyBattleResult,
   endPlayerTurn,
   continueAiTurn,
-} from "./engine.js?v=11";
+} from "./engine.js?v=12";
 
 import {
   saveGameSlot,
   loadGameSlot,
   getAllSaveSlots,
   exportSaveJson,
-} from "./storage.js?v=11";
+} from "./storage.js?v=12";
 
 const BASE_TILE = 34;
 
@@ -117,7 +118,7 @@ class ReppudenApp {
     this.cam = {
       wx: (owari.x + 0.5) * BASE_TILE,
       wy: (owari.y + 0.5) * BASE_TILE,
-      zoom: 1.15,
+      zoom: 0.88,
     };
 
     this.bindGlobalEvents();
@@ -187,7 +188,7 @@ class ReppudenApp {
   focusTile(x, y, zoom = null) {
     this.cam.wx = (x + 0.5) * BASE_TILE;
     this.cam.wy = (y + 0.5) * BASE_TILE;
-    if (zoom !== null) this.cam.zoom = Math.max(0.42, Math.min(2.4, zoom));
+    if (zoom !== null) this.cam.zoom = Math.max(0.13, Math.min(2.4, zoom));
   }
 
   renderAll() {
@@ -245,7 +246,7 @@ class ReppudenApp {
           ${
             marchingArmy
               ? `<div class="mode-pill march-mode">🚩 進軍先タップ（残機動${marchingArmy.remMove}）<button class="btn-xs btn-secondary" id="btn-cancel-march" style="margin-left:4px;">解除</button></div>`
-              : `<div class="mode-pill">🗾 烈風伝箱庭 (${x},${y})</div>`
+              : `<div class="mode-pill">🗾 90×70大箱庭 (${x},${y})</div>`
           }
         </div>
 
@@ -285,13 +286,13 @@ class ReppudenApp {
       b.addEventListener("click", () => { this.mapOverlay = b.dataset.ov; this.renderAll(); });
     });
     document.getElementById("btn-z-in").addEventListener("click", () => { this.cam.zoom = Math.min(2.4, this.cam.zoom * 1.28); this.drawReppudenCanvas(terrMap); });
-    document.getElementById("btn-z-out").addEventListener("click", () => { this.cam.zoom = Math.max(0.42, this.cam.zoom / 1.28); this.drawReppudenCanvas(terrMap); });
+    document.getElementById("btn-z-out").addEventListener("click", () => { this.cam.zoom = Math.max(0.13, this.cam.zoom / 1.28); this.drawReppudenCanvas(terrMap); });
     document.getElementById("btn-z-home").addEventListener("click", () => {
       const home = Object.values(s.castles).find((c) => c.owner === "織田" && c.isMain) || Object.values(s.castles)[0];
-      if (home) { s.selectedTile = { x: home.x, y: home.y }; this.focusTile(home.x, home.y, 1.25); this.renderAll(); }
+      if (home) { s.selectedTile = { x: home.x, y: home.y }; this.focusTile(home.x, home.y, 0.92); this.renderAll(); }
     });
     document.getElementById("btn-z-all").addEventListener("click", () => {
-      this.cam = { wx: (GRID_W * BASE_TILE) / 2, wy: (GRID_H * BASE_TILE) / 2, zoom: 0.44 };
+      const wEl = document.getElementById('map-canvas-wrap'); const fitZ = wEl ? Math.min(wEl.clientWidth / (GRID_W * BASE_TILE), wEl.clientHeight / (GRID_H * BASE_TILE)) * 0.96 : 0.14; this.cam = { wx: (GRID_W * BASE_TILE) / 2, wy: (GRID_H * BASE_TILE) / 2, zoom: Math.max(0.13, fitZ) };
       this.drawReppudenCanvas(terrMap);
     });
   }
@@ -490,10 +491,12 @@ class ReppudenApp {
           ctx.strokeRect(px + 2, py + 2, T - 4, T - 4);
         }
 
-        // マス目グリッド線
-        ctx.strokeStyle = "rgba(0,0,0,0.2)";
-        ctx.lineWidth = 0.7;
-        ctx.strokeRect(px, py, T, T);
+        // マス目グリッド線（引きズーム時は省略して超高速＆見やすく）
+        if (T >= 11) {
+          ctx.strokeStyle = "rgba(0,0,0,0.2)";
+          ctx.lineWidth = 0.65;
+          ctx.strokeRect(px, py, T, T);
+        }
 
         // 支配勢力の外周境界線（烈風伝の勢力圏表示！）
         if (domCid && s.castles[domCid]) {
@@ -543,29 +546,34 @@ class ReppudenApp {
       const px = ox + c.x * T, py = oy + c.y * T;
       const col = COLOR_MAP[c.owner] || "#94a3b8";
 
+      const drawS = Math.max(T, c.isMain ? 10 : 7);
+      const dpx = px + (T - drawS) / 2;
+      const dpy = py + (T - drawS) / 2;
       // 城の石垣土台＋大名色枠
       ctx.fillStyle = col;
-      ctx.fillRect(px + 1, py + 1, T - 2, T - 2);
+      ctx.fillRect(dpx + 0.5, dpy + 0.5, drawS - 1, drawS - 1);
       ctx.strokeStyle = c.isMain ? "#fef08a" : "#e2e8f0";
-      ctx.lineWidth = c.isMain ? 2.2 : 1.4;
-      ctx.strokeRect(px + 1.5, py + 1.5, T - 3, T - 3);
+      ctx.lineWidth = c.isMain ? Math.max(1.3, Math.min(2.2, drawS * 0.1)) : 1.2;
+      ctx.strokeRect(dpx + 1, dpy + 1, drawS - 2, drawS - 2);
 
       // 白壁天守のドットイラスト
-      ctx.fillStyle = "#f8fafc";
-      if (c.isMain) {
-        ctx.fillRect(px + T * 0.2, py + T * 0.48, T * 0.6, T * 0.36);
-        ctx.fillRect(px + T * 0.3, py + T * 0.25, T * 0.4, T * 0.25);
-        ctx.fillStyle = "#1e293b";
-        ctx.fillRect(px + T * 0.14, py + T * 0.44, T * 0.72, T * 0.09);
-        ctx.fillRect(px + T * 0.24, py + T * 0.2, T * 0.52, T * 0.09);
-      } else {
-        ctx.fillRect(px + T * 0.26, py + T * 0.38, T * 0.48, T * 0.42);
-        ctx.fillStyle = "#334155";
-        ctx.fillRect(px + T * 0.2, py + T * 0.32, T * 0.6, T * 0.1);
+      if (drawS >= 14) {
+        ctx.fillStyle = "#f8fafc";
+        if (c.isMain) {
+          ctx.fillRect(dpx + drawS * 0.2, dpy + drawS * 0.48, drawS * 0.6, drawS * 0.36);
+          ctx.fillRect(dpx + drawS * 0.3, dpy + drawS * 0.25, drawS * 0.4, drawS * 0.25);
+          ctx.fillStyle = "#1e293b";
+          ctx.fillRect(dpx + drawS * 0.14, dpy + drawS * 0.44, drawS * 0.72, drawS * 0.09);
+          ctx.fillRect(dpx + drawS * 0.24, dpy + drawS * 0.2, drawS * 0.52, drawS * 0.09);
+        } else {
+          ctx.fillRect(dpx + drawS * 0.26, dpy + drawS * 0.38, drawS * 0.48, drawS * 0.42);
+          ctx.fillStyle = "#334155";
+          ctx.fillRect(dpx + drawS * 0.2, dpy + drawS * 0.32, drawS * 0.6, drawS * 0.1);
+        }
       }
 
-      // 城名プレート（拡大時・または本城）
-      if (T >= 22 || c.isMain) {
+      // 城名プレート（全体引き時は本城のみ、拡大時は支城も表示）
+      if (T >= 18 || (c.isMain && T >= 10)) {
         const lbl = c.name.slice(0, 5);
         const fs = Math.max(8, Math.min(11, Math.floor(T * 0.31)));
         ctx.font = `800 ${fs}px sans-serif`;
@@ -590,17 +598,20 @@ class ReppudenApp {
       const px = ox + a.x * T, py = oy + a.y * T;
       const col = COLOR_MAP[a.owner] || "#38bdf8";
       ctx.fillStyle = col;
+      const rad = Math.max(5.5, T * 0.42);
       ctx.beginPath();
-      ctx.arc(px + T * 0.5, py + T * 0.5, T * 0.42, 0, Math.PI * 2);
+      ctx.arc(px + T * 0.5, py + T * 0.5, rad, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = a.owner === "織田" && a.remMove > 0 ? "#fef08a" : "#ffffff";
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 2.0;
       ctx.stroke();
 
-      ctx.fillStyle = "#ffffff";
-      ctx.font = `900 ${Math.max(8, Math.floor(T * 0.28))}px sans-serif`;
-      ctx.textAlign = "center";
-      ctx.fillText(`${tot}`, px + T * 0.5, py + T * 0.6);
+      if (T >= 14) {
+        ctx.fillStyle = "#ffffff";
+        ctx.font = `900 ${Math.max(8, Math.floor(T * 0.28))}px sans-serif`;
+        ctx.textAlign = "center";
+        ctx.fillText(`${tot}`, px + T * 0.5, py + T * 0.6);
+      }
     }
 
     // 5. 選択カーソル枠
@@ -687,7 +698,7 @@ class ReppudenApp {
       } else if (e.touches.length === 2 && pDist > 0) {
         e.preventDefault();
         const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-        this.cam.zoom = Math.max(0.42, Math.min(2.4, pZoom * (dist / pDist)));
+        this.cam.zoom = Math.max(0.13, Math.min(2.4, pZoom * (dist / pDist)));
         moved = 99;
         this.drawReppudenCanvas(terrMap);
       }
@@ -717,7 +728,7 @@ class ReppudenApp {
     wrap.addEventListener("mouseleave", () => { dragging = false; });
     wrap.addEventListener("wheel", (e) => {
       e.preventDefault();
-      this.cam.zoom = Math.max(0.42, Math.min(2.4, this.cam.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+      this.cam.zoom = Math.max(0.13, Math.min(2.4, this.cam.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
       this.drawReppudenCanvas(terrMap);
     }, { passive: false });
   }
@@ -759,7 +770,7 @@ class ReppudenApp {
     if (castle) {
       const isOda = castle.owner === "織田";
       const out = calcCastleOutput(s, castle.id, terrMap);
-      const scaleName = !castle.isMain ? "支城(3×3)" : castle.scale >= 3 ? "巨城(7×7)" : castle.scale === 2 ? "平城(5×5)" : "小城(5×5)";
+      const scaleName = !castle.isMain ? "支城(5×5)" : castle.scale >= 3 ? "巨城(11×11)" : castle.scale === 2 ? "平城(9×9)" : "小城(7×7)";
       return `
         <div class="inspector-card">
           <div class="ins-head">
@@ -852,13 +863,17 @@ class ReppudenApp {
             <button class="cmd-btn cmd-road" id="t-road" ${td.road || tCode === 0 || tCode === 4 ? "disabled" : ""}>🛣 ${tCode === 5 ? "架橋" : "街道"}(${ROAD_COST_GOLD})</button>
             <button class="cmd-btn cmd-mil" id="t-more2" ${td.dev ? "disabled" : ""}>⚒ 牧/鍛/寺/砦</button>
           </div>
-          ${nearRiver && !td.dike ? `<button class="btn-xs btn-save full-w" id="t-dike">🌊 治水堤防を築造（金${DIKE_COST_GOLD}・水田+20%）</button>` : ""}
+          <div class="inline-row">
+            ${!td.road && tCode !== 0 && tCode !== 4 ? `<button class="btn-xs btn-secondary half-col" id="t-rpath">🛣 ここ迄一括街道</button>` : ""}
+            ${nearRiver && !td.dike ? `<button class="btn-xs btn-save half-col" id="t-dike">🌊 治水堤防(金${DIKE_COST_GOLD})</button>` : ""}
+          </div>
         `
             : `
-          <div class="cmd-grid-3">
-            <button class="cmd-btn cmd-subc" id="t-subc" ${!subChk.ok ? "disabled" : ""}>🏰 支城築城(金${SUB_CASTLE_COST_GOLD})</button>
-            <button class="cmd-btn cmd-road" id="t-road" ${td.road || tCode === 0 || tCode === 4 ? "disabled" : ""}>🛣 街道敷設(${ROAD_COST_GOLD})</button>
-            <button class="cmd-btn cmd-trn" id="t-subinfo">${subChk.ok ? "✨ 築城可能！" : "ℹ 築城条件"}</button>
+          <div class="cmd-grid-4">
+            <button class="cmd-btn cmd-subc" id="t-subc" ${!subChk.ok ? "disabled" : ""}>🏰 支城築城</button>
+            <button class="cmd-btn cmd-road" id="t-road" ${td.road || tCode === 0 || tCode === 4 ? "disabled" : ""}>🛣 1マス道</button>
+            <button class="cmd-btn cmd-town" id="t-rpath" ${td.road || tCode === 0 || tCode === 4 ? "disabled" : ""}>🛣 一括街道</button>
+            <button class="cmd-btn cmd-trn" id="t-subinfo">${subChk.ok ? "✨ 築城可" : "ℹ 築城条件"}</button>
           </div>
         `
         }
@@ -874,7 +889,7 @@ class ReppudenApp {
     if (army) {
       const mBtn = document.getElementById("a-march");
       if (mBtn) mBtn.addEventListener("click", () => { this.marchingArmyId = army.id; this.renderAll(); this.showToast("進軍先の黄色/赤マスをタップしてください"); });
-      document.getElementById("a-focus").addEventListener("click", () => { this.focusTile(army.x, army.y, 1.35); this.renderAll(); });
+      document.getElementById("a-focus").addEventListener("click", () => { this.focusTile(army.x, army.y, 0.96); this.renderAll(); });
       document.getElementById("a-info").addEventListener("click", () => {
         this.showAlert(`🚩 ${army.owner}軍団 詳細`, army.units.map((u) => `${getUnitClassMeta(u.unitClass).icon} ${u.leader}（${u.unitClass}）：${u.count}名`).join("\n"));
       });
@@ -907,6 +922,8 @@ class ReppudenApp {
     if (del) del.addEventListener("click", () => { const r = cmdDemolishTile(s, x, y); this.showToast(r.msg, !r.ok); this.renderAll(); });
     const rd = document.getElementById("t-road");
     if (rd) rd.addEventListener("click", () => { const r = cmdBuildRoad(s, x, y); this.showToast(r.msg, !r.ok); this.renderAll(); });
+    const rp = document.getElementById("t-rpath");
+    if (rp) rp.addEventListener("click", () => { const r = cmdBuildRoadPath(s, x, y); this.showToast(r.msg, !r.ok); this.renderAll(); });
     const dk = document.getElementById("t-dike");
     if (dk) dk.addEventListener("click", () => { const r = cmdBuildDike(s, x, y); this.showToast(r.msg, !r.ok); this.renderAll(); });
     const more = document.getElementById("t-more2") || document.getElementById("t-more");
@@ -917,7 +934,7 @@ class ReppudenApp {
     const subi = document.getElementById("t-subinfo");
     if (subi) subi.addEventListener("click", () => {
       const chk = canBuildSubCastleAt(s, x, y);
-      this.showToast(chk.ok ? "このマスに支城を築城できます（周囲3×3を領土化）" : `築城不可: ${chk.reason}`, !chk.ok);
+      this.showToast(chk.ok ? "このマスに支城を築城できます（周囲5×5を領土化）" : `築城不可: ${chk.reason}`, !chk.ok);
     });
   }
 
@@ -953,7 +970,7 @@ class ReppudenApp {
       `<div class="sheet-note">
         最寄りの【${chk.srcCastle.name}】より城代1名と資材を送り、新たな支城を築きます。<br>
         <b>必要:</b> 金${SUB_CASTLE_COST_GOLD}・兵糧${SUB_CASTLE_COST_RICE}・行動力${SUB_CASTLE_COST_AP}<br>
-        <b>効果:</b> 周囲3×3マスを織田領に取り込み、前線拠点・箱庭開拓が可能に！（威信+12）
+        <b>効果:</b> 周囲5×5マス（最大24マス）を織田領に取り込み、前線拠点・箱庭開拓が可能に！（威信+12）
       </div>
       <div class="form-block"><label>新しい支城の名前</label><input id="sc-name" class="form-input full-w" value="墨俣城"/></div>
       <button class="btn-primary full-w mt-6" id="sc-go">🏰 支城を築城する！</button>`
@@ -1180,7 +1197,7 @@ class ReppudenApp {
     container.querySelectorAll("[data-jump-c]").forEach((el) => {
       el.addEventListener("click", () => {
         const c = s.castles[Number(el.dataset.jumpC)];
-        if (c) { s.selectedTile = { x: c.x, y: c.y }; this.focusTile(c.x, c.y, 1.25); this.activeTab = "map"; this.renderAll(); }
+        if (c) { s.selectedTile = { x: c.x, y: c.y }; this.focusTile(c.x, c.y, 0.92); this.activeTab = "map"; this.renderAll(); }
       });
     });
   }
@@ -1215,7 +1232,7 @@ class ReppudenApp {
         if (a) {
           s.selectedTile = { x: a.x, y: a.y };
           if (a.owner === "織田" && a.remMove > 0) this.marchingArmyId = a.id;
-          this.focusTile(a.x, a.y, 1.3);
+          this.focusTile(a.x, a.y, 0.96);
           this.activeTab = "map";
           this.renderAll();
         }
@@ -1320,7 +1337,7 @@ class ReppudenApp {
     if (so) so.addEventListener("change", (e) => { this.offSort = e.target.value; this.renderAll(); });
     container.querySelectorAll("[data-jc]").forEach((el) => el.addEventListener("click", () => {
       const c = s.castles[Number(el.dataset.jc)];
-      if (c) { s.selectedTile = { x: c.x, y: c.y }; this.focusTile(c.x, c.y, 1.25); this.activeTab = "map"; this.renderAll(); }
+      if (c) { s.selectedTile = { x: c.x, y: c.y }; this.focusTile(c.x, c.y, 0.92); this.activeTab = "map"; this.renderAll(); }
     }));
   }
 

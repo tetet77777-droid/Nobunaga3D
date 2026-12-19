@@ -1,6 +1,6 @@
 // ============================================================
-// 信長の野望 - 烈風伝再現版 統合エンジン (Ver.11)
-// ・44×34 2D全国箱庭グリッド（水田/町並/街道/治水/牧場/鍛冶/寺社/砦/金山）
+// 信長の野望 - 烈風伝再現版 統合エンジン (Ver.12 - 90×70高精細箱庭)
+// ・90×70（6,300マス）高精細2D全国箱庭グリッド（水田/町並/街道/治水/牧場/鍛冶/寺社/砦/金山）
 // ・支城築城（空き地へ新拠点築城＆周囲3×3を領土化）
 // ・月次ターン制＋行動力(AP)＋威信(いしん)システム
 // ・全国マップ上の部隊進軍＆接触で「別画面・9×9戦術合戦（野戦/攻城戦）」へ移行
@@ -26,7 +26,7 @@ import {
   INITIAL_OFFICER_DB,
   INITIAL_DAIMYO_STATS,
   INITIAL_PRESTIGE,
-} from "./data.js?v=11";
+} from "./data.js?v=12";
 
 // ------------------------------------------------------------
 // 乱数＆基本ユーティリティ
@@ -114,7 +114,7 @@ export function calcMaxAp(state) {
   const mainCnt = odaCastles.filter((c) => c.isMain).length;
   const subCnt = odaCastles.length - mainCnt;
   const prest = state.prestige?.["織田"] || 140;
-  return Math.min(60, Math.max(12, 10 + mainCnt * 3 + subCnt * 1 + Math.floor(prest / 35)));
+  return Math.min(90, Math.max(18, 16 + mainCnt * 4 + subCnt * 2 + Math.floor(prest / 28)));
 }
 
 export function createInitialState() {
@@ -151,7 +151,7 @@ export function createInitialState() {
       { icon: "🌾", text: "マスをタップして開墾・町並・街道・支城築城を行え" },
     ],
     logs: [
-      "[1551年1月] 『信長の野望・烈風伝』再現版 開幕！（全28本城・267武将・44×34全国箱庭）",
+      "[1551年1月] 『信長の野望・烈風伝』再現版 開幕！（全28本城・267武将・90×70・6,300マス全国大箱庭）",
     ],
     gameOver: null,
   };
@@ -161,13 +161,15 @@ export function createInitialState() {
 }
 
 export function ensureReppudenState(state) {
-  if (!state || !state.castles || !state.terrain) return createInitialState();
+  if (!state || !state.castles || !state.terrain || state.terrain.length !== GRID_H || state.terrain[0]?.length !== GRID_W) {
+    return createInitialState();
+  }
   state.version = VERSION_LABEL;
   if (!state.tiles) state.tiles = {};
   if (!Array.isArray(state.armies)) state.armies = [];
   if (!state.prestige) state.prestige = structuredClone(INITIAL_PRESTIGE);
   if (!state.savedMarchSetup) state.savedMarchSetup = [0, 1, 2, 3, 4].map(() => ({ unitClass: "足軽", leader: null }));
-  if (!state.selectedTile) state.selectedTile = { x: 13, y: 18 };
+  if (!state.selectedTile) state.selectedTile = { x: 34, y: 45 };
   if (typeof state.maxAp !== "number") state.maxAp = calcMaxAp(state);
   if (typeof state.ap !== "number") state.ap = state.maxAp;
   return state;
@@ -188,8 +190,9 @@ export function pushTicker(state, icon, text) {
 // 支配領域（テリトリー）＆タイル情報計算
 // ------------------------------------------------------------
 export function getCastleRadius(castle) {
-  if (!castle.isMain) return 1; // 支城は3×3
-  return (castle.scale || 1) >= 3 ? 3 : 2; // 本城は5×5（巨城化で7×7！）
+  if (!castle.isMain) return 2; // 支城は5×5（最大24マス）
+  const sc = castle.scale || 1;
+  return sc >= 3 ? 5 : sc === 2 ? 4 : 3; // 小城7×7 / 平城9×9 / 巨城11×11！
 }
 
 export function buildTerritoryMap(state) {
@@ -271,22 +274,22 @@ export function calcCastleOutput(state, castleId, terrMap = null) {
       if (td.dev === "paddy") {
         const irr = isAdjacentToTerrain(state, nx, ny, 5) ? 1.35 : 1.0;
         const dikeM = td.dike ? 1.2 : 1.0;
-        harvest += Math.floor(240 * lv * irr * dikeM);
+        harvest += Math.floor(125 * lv * irr * dikeM);
       } else if (td.dev === "town") {
         const roadM = isAdjacentToRoad(state, nx, ny) ? 1.3 : 1.0;
-        const nearC = Math.abs(dx) <= 1 && Math.abs(dy) <= 1 ? 1.15 : 1.0;
-        gold += Math.floor(78 * lv * roadM * nearC);
+        const nearC = Math.abs(dx) <= 2 && Math.abs(dy) <= 2 ? 1.15 : 1.0;
+        gold += Math.floor(42 * lv * roadM * nearC);
       } else if (td.dev === "ranch") {
-        horses += 26 * lv;
+        horses += 16 * lv;
       } else if (td.dev === "smith") {
-        guns += 26 * lv;
+        guns += 16 * lv;
         if (lv >= 2) cannons += 2 * (lv - 1);
       } else if (td.dev === "temple") {
-        loyalty += 2 * lv;
+        loyalty += 1 * lv;
         prestige += 2 * lv;
-        gold += 15 * lv;
+        gold += 10 * lv;
       } else if (td.dev === "mine_dev") {
-        gold += 165 * lv;
+        gold += 145 * lv;
       }
     }
   }
@@ -368,7 +371,7 @@ export function cmdBuildRoad(state, x, y) {
   if (!payC) {
     // 領外でも自領に隣接または一番近い織田城から出資可能（道引き！）
     const odaC = Object.values(state.castles).filter((c) => c.owner === "織田").sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
-    if (odaC.length && Math.hypot(odaC[0].x - x, odaC[0].y - y) <= 5.5) payC = odaC[0];
+    if (odaC.length && Math.hypot(odaC[0].x - x, odaC[0].y - y) <= 13.5) payC = odaC[0];
   }
   if (!payC) return { ok: false, msg: "織田領の近隣マスにのみ街道を敷設できます。" };
   if (payC.gold < ROAD_COST_GOLD) return { ok: false, msg: `金${ROAD_COST_GOLD}が必要です（${payC.name}保有:${payC.gold}）` };
@@ -378,6 +381,85 @@ export function cmdBuildRoad(state, x, y) {
   state.tiles[tileKey(x, y)] = { ...td, road: true };
   const word = tCode === 5 ? "橋を架設" : "街道を整備";
   const msg = `🛣 (${x},${y})に${word}！（移動コスト半減＆隣接町並+30% / 金-${ROAD_COST_GOLD}）`;
+  appendLog(state, msg);
+  return { ok: true, msg };
+}
+
+
+// 最寄りの街道・織田城から指定マスまで最短ルートで街道を一括敷設（90×70大箱庭向け快適機能！）
+export function cmdBuildRoadPath(state, tx, ty) {
+  if (!inBounds(tx, ty)) return { ok: false, msg: "範囲外のマスです。" };
+  const tCode = state.terrain[ty][tx];
+  if (tCode === 0 || tCode === 4) return { ok: false, msg: "海・高山へは街道を引けません。" };
+  if (getTileData(state, tx, ty).road) return { ok: false, msg: "すでに街道が整備されています。" };
+
+  const odaCastles = Object.values(state.castles)
+    .filter((c) => c.owner === "織田")
+    .sort((a, b) => Math.hypot(a.x - tx, a.y - ty) - Math.hypot(b.x - tx, b.y - ty));
+  if (!odaCastles.length || Math.hypot(odaCastles[0].x - tx, odaCastles[0].y - ty) > 15.5) {
+    return { ok: false, msg: "最寄りの織田城から遠すぎます（15マス以内で実行してください）。" };
+  }
+  const payC = odaCastles[0];
+
+  // BFS/Dijkstra from (tx, ty) to nearest existing road tile or Oda castle (max 12 new tiles)
+  const pq = [{ x: tx, y: ty, cost: 0 }];
+  const dist = { [tileKey(tx, ty)]: 0 };
+  const prev = {};
+  let hit = null;
+
+  while (pq.length) {
+    pq.sort((a, b) => a.cost - b.cost);
+    const cur = pq.shift();
+    if (cur.cost > dist[tileKey(cur.x, cur.y)]) continue;
+    if (cur.cost > 14) break;
+    const isStart = cur.x === tx && cur.y === ty;
+    if (!isStart) {
+      const cAt = getCastleAt(state, cur.x, cur.y);
+      if ((cAt && cAt.owner === "織田") || getTileData(state, cur.x, cur.y).road) {
+        hit = cur;
+        break;
+      }
+    }
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = cur.x + dx, ny = cur.y + dy;
+      if (!inBounds(nx, ny)) continue;
+      const nt = state.terrain[ny][nx];
+      if (nt === 0 || nt === 4) continue;
+      const step = nt === 5 ? 1.6 : nt === 3 ? 1.3 : 1.0;
+      const nc = cur.cost + step;
+      const nk = tileKey(nx, ny);
+      if (nc < (dist[nk] ?? 999)) {
+        dist[nk] = nc;
+        prev[nk] = { x: cur.x, y: cur.y };
+        pq.push({ x: nx, y: ny, cost: nc });
+      }
+    }
+  }
+  if (!hit) return { ok: false, msg: "近くに繋げる街道・自領城が見つかりません。" };
+
+  const newTiles = [];
+  let cur = hit;
+  while (cur) {
+    if (!getTileData(state, cur.x, cur.y).road) newTiles.push({ x: cur.x, y: cur.y });
+    if (cur.x === tx && cur.y === ty) break;
+    cur = prev[tileKey(cur.x, cur.y)];
+  }
+  if (!newTiles.length) return { ok: false, msg: "すでに街道で繋がっています。" };
+
+  const totalCost = newTiles.length * ROAD_COST_GOLD;
+  const apCost = Math.min(2, Math.max(1, Math.ceil(newTiles.length / 4)));
+  if (state.ap < apCost) return { ok: false, msg: `行動力${apCost}が必要です。` };
+  if (payC.gold < totalCost) {
+    return { ok: false, msg: `${newTiles.length}マス分の街道費（金${totalCost}）が不足しています（${payC.name}保有:${payC.gold}）` };
+  }
+
+  payC.gold -= totalCost;
+  state.ap -= apCost;
+  for (const pt of newTiles) {
+    const td = getTileData(state, pt.x, pt.y);
+    state.tiles[tileKey(pt.x, pt.y)] = { ...td, road: true };
+  }
+  const msg = `🛣 (${tx},${ty})まで街道 ${newTiles.length}マス を一括敷設！（金-${totalCost}・行動-${apCost}）`;
   appendLog(state, msg);
   return { ok: true, msg };
 }
@@ -409,17 +491,17 @@ export function canBuildSubCastleAt(state, x, y) {
   if (getCastleAt(state, x, y)) return { ok: false, reason: "すでに城があります" };
   if (getArmyAt(state, x, y)) return { ok: false, reason: "部隊が駐留しています" };
 
-  // 他城から最低2マス以上離れていること
+  // 他城から最低4マス以上離れていること（90×70大箱庭仕様）
   for (const c of Object.values(state.castles)) {
-    if (Math.max(Math.abs(c.x - x), Math.abs(c.y - y)) <= 2) {
-      return { ok: false, reason: `${c.name}に近すぎます（3マス以上離してください）` };
+    if (Math.max(Math.abs(c.x - x), Math.abs(c.y - y)) <= 3) {
+      return { ok: false, reason: `${c.name}に近すぎます（4マス以上離してください）` };
     }
   }
-  // 織田城から最大7マス以内であること
+  // 織田城から最大15マス以内であること
   const odaCastles = Object.values(state.castles).filter((c) => c.owner === "織田");
   odaCastles.sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
-  if (!odaCastles.length || Math.hypot(odaCastles[0].x - x, odaCastles[0].y - y) > 7.5) {
-    return { ok: false, reason: "最寄りの織田城から遠すぎます" };
+  if (!odaCastles.length || Math.hypot(odaCastles[0].x - x, odaCastles[0].y - y) > 15.5) {
+    return { ok: false, reason: "最寄りの織田城から遠すぎます（15マス以内）" };
   }
   const srcC = odaCastles[0];
   if (srcC.officers.length <= 1) return { ok: false, reason: `${srcC.name}に城代を送る武将が不足しています` };
@@ -477,7 +559,7 @@ export function cmdBuildSubCastle(state, x, y, customName = "") {
   };
   state.prestige["織田"] = (state.prestige["織田"] || 140) + 12;
 
-  const msg = `🏰【支城築城!!】(${x},${y})に【${subName}】を築城！周囲3×3マスを織田領に編入！（城主:${lord} / 威信+12）`;
+  const msg = `🏰【支城築城!!】(${x},${y})に【${subName}】を築城！周囲5×5マス（最大24マス）を織田領に編入！（城主:${lord} / 威信+12）`;
   appendLog(state, msg);
   pushTicker(state, "🏰", `新支城【${subName}】築城！`);
   return { ok: true, msg, castleId: newId };
@@ -490,7 +572,7 @@ export function cmdUpgradeCastleScale(state, cid) {
   const c = state.castles[cid];
   if (!c || c.owner !== "織田") return { ok: false, msg: "自領の城を選択してください。" };
   if (!c.isMain) return { ok: false, msg: "支城は規模拡張できません（城壁修復のみ可）。" };
-  if ((c.scale || 1) >= 3) return { ok: false, msg: "すでに巨城（最大規模・7×7支配）です。" };
+  if ((c.scale || 1) >= 3) return { ok: false, msg: "すでに巨城（最大規模・11×11支配）です。" };
   const cost = c.scale === 1 ? 550 : 1100;
   if (state.ap < 2 || c.gold < cost) return { ok: false, msg: `金${cost}・行動力2が必要です。` };
   c.gold -= cost;
@@ -499,7 +581,7 @@ export function cmdUpgradeCastleScale(state, cid) {
   c.maxDef += 100;
   c.defense = Math.min(c.maxDef, c.defense + 80);
   state.prestige["織田"] = (state.prestige["織田"] || 140) + 18;
-  const label = c.scale === 3 ? "巨城（支配エリア7×7解放!!）" : "平城";
+  const label = c.scale === 3 ? "巨城（支配エリア11×11解放!!）" : "平城（支配エリア9×9拡張!）";
   const msg = `🏯 ${c.name}を【${label}】へ大規模増築！（威信+18 / 金-${cost}）`;
   appendLog(state, msg);
   pushTicker(state, "🏯", `${c.name}が${c.scale === 3 ? "巨城" : "平城"}へ増築！`);
@@ -818,7 +900,7 @@ export function cmdDispatchArmy(state, cid, unitConfigs, cg, cr) {
   c.soldiers -= tot; c.horses -= reqH; c.guns -= reqG; c.cannons -= reqC; c.gold -= cg; c.rice -= cr;
   state.ap -= 1;
 
-  const minMove = validUnits.reduce((acc, u) => Math.min(acc, getUnitClassMeta(u.unitClass).mapMove), 6);
+  const minMove = validUnits.reduce((acc, u) => Math.min(acc, getUnitClassMeta(u.unitClass).mapMove), 14);
   const army = {
     id: state.nextArmyId++,
     owner: "織田",
@@ -1543,9 +1625,11 @@ export function endPlayerTurn(state) {
     c.rice = Math.max(0, c.rice - eat);
     c.pop = Math.min(130000, c.pop + Math.floor(c.pop * 0.004));
 
-    // 委任ONの織田城：自動で1マス箱庭開発！
-    if (c.owner === "織田" && c.autoManage && c.gold >= 260) {
-      autoDevelopOneTileForCastle(state, c, tm);
+    // 委任ONの織田城：自動で最大3マス箱庭開発・増築！
+    if (c.owner === "織田" && c.autoManage && c.gold >= 220) {
+      for (let step = 0; step < 3; step++) {
+        if (c.gold < 200 || !autoDevelopOneTileForCastle(state, c, tm)) break;
+      }
     }
   }
 
@@ -1582,6 +1666,23 @@ function autoDevelopOneTileForCastle(state, c, tm) {
       }
     }
   }
+  // 空きマスがなければLv.1施設をLv.2へ自動増築
+  for (let dy = -rad; dy <= rad; dy++) {
+    for (let dx = -rad; dx <= rad; dx++) {
+      const nx = c.x + dx, ny = c.y + dy;
+      if (!inBounds(nx, ny) || tm[ny][nx] !== c.id || (nx === c.x && ny === c.y)) continue;
+      const td = getTileData(state, nx, ny);
+      if (td.dev && (td.lv || 1) < 2) {
+        const meta = getDevMeta(td.dev);
+        const upgCost = Math.floor((meta?.costGold || 180) * 1.5);
+        if (meta && c.gold >= upgCost) {
+          c.gold -= upgCost;
+          state.tiles[tileKey(nx, ny)] = { ...td, lv: 2 };
+          return true;
+        }
+      }
+    }
+  }
   return false;
 }
 
@@ -1599,8 +1700,9 @@ export function continueAiTurn(state, remainingFactions, reports) {
         c.officers.push(c.ronin.shift());
         c.gold -= 150;
       }
-      if (c.gold >= 260 && Math.random() < 0.65) {
+      if (c.gold >= 240 && Math.random() < 0.75) {
         autoDevelopOneTileForCastle(state, c, tm);
+        if (c.gold >= 300) autoDevelopOneTileForCastle(state, c, tm);
       }
       if (c.rice < Math.max(1800, c.soldiers * 1.4) && c.gold >= 200) {
         c.gold -= 180;
@@ -1660,7 +1762,7 @@ export function continueAiTurn(state, remainingFactions, reports) {
       const strong = facCastles.find((c) => c.soldiers >= 1350 && c.rice >= 1200 && c.officers.length >= 2);
       if (strong) {
         const enemies = Object.values(state.castles)
-          .filter((c) => c.owner !== fac && !(state.alliances.includes(fac) && c.owner === "織田") && Math.hypot(c.x - strong.x, c.y - strong.y) <= 8.5)
+          .filter((c) => c.owner !== fac && !(state.alliances.includes(fac) && c.owner === "織田") && Math.hypot(c.x - strong.x, c.y - strong.y) <= 18.5)
           .sort((a, b) => a.soldiers - b.soldiers);
         if (enemies.length && strong.soldiers * 0.65 >= enemies[0].soldiers * 0.9) {
           const dst = enemies[0];
@@ -1680,7 +1782,7 @@ export function continueAiTurn(state, remainingFactions, reports) {
             state.armies.push({
               id: state.nextArmyId++,
               owner: fac, daimyo: strong.daimyo, homeCastleId: strong.id,
-              x: sp.x, y: sp.y, maxMove: 6, remMove: 6,
+              x: sp.x, y: sp.y, maxMove: 12, remMove: 12,
               units: [
                 { id: 1, leader: lead, unitClass: "足軽", count: Math.floor(send * 0.55), maxCount: Math.floor(send * 0.55), isGeneral: true },
                 { id: 2, leader: strong.officers[0] || strong.daimyo, unitClass: cls, count: send - Math.floor(send * 0.55), maxCount: send - Math.floor(send * 0.55), isGeneral: false },

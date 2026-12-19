@@ -7,11 +7,11 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>信長の野望 - 烈風伝再現版 (28本城/267将)</title>
+  <title>信長の野望 - 烈風伝再現版 (90×70大箱庭)</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-  <link rel="stylesheet" href="./css/style.css?v=11" />
+  <link rel="stylesheet" href="./css/style.css?v=12" />
 </head>
 <body>
   <div id="app">
@@ -24,7 +24,7 @@
         <div class="hdr-row-1">
           <span id="hdr-date" class="hdr-date">1551年 1月</span>
           <span id="hdr-season" class="badge badge-season">❄冬</span>
-          <span id="hdr-ver" class="badge badge-ver">烈風伝V11</span>
+          <span id="hdr-ver" class="badge badge-ver">烈風伝V12</span>
         </div>
         <div class="hdr-row-2">
           <span id="hdr-treasury" class="hdr-treasury">💰0 🌾0</span>
@@ -62,11 +62,11 @@
 
   <div id="toast" class="toast" role="status"></div>
 
-  <script type="module" src="./js/ui.js?v=11"></script>
+  <script type="module" src="./js/ui.js?v=12"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js?v=11").then((reg) => {
+        navigator.serviceWorker.register("./sw.js?v=12").then((reg) => {
           reg.update();
         }).catch(() => {});
       });

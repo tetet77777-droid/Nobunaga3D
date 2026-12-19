@@ -1,7 +1,7 @@
 {
   "name": "信長の野望 - 烈風伝再現版",
   "short_name": "信長・烈風伝",
-  "description": "2Dグリッド全国箱庭・支城築城・威信・別画面戦術合戦（28本城・267武将）",
+  "description": "90×70高精細2D全国箱庭(6300マス)・支城築城・威信・別画面戦術合戦（28本城・267武将）",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

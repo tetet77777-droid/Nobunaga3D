@@ -2,11 +2,11 @@
 // セーブ・ロード・JSONバックアップ管理 (烈風伝版専用スロット)
 // ============================================================
 
-const STORAGE_PREFIX = "nobunaga_reppuden_slot_";
+const STORAGE_PREFIX = "nobunaga_reppuden_v12_slot_";
 
 export function saveGameSlot(slotId, state) {
   const payload = {
-    version: "reppuden-v11",
+    version: "reppuden-v12",
     savedAt: new Date().toLocaleString("ja-JP"),
     year: state.year,
     month: state.month,
