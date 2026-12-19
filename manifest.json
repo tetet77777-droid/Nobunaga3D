@@ -1,25 +1,15 @@
 {
-  "name": "信長の野望 - 革新再現版",
-  "short_name": "信長・革新",
-  "description": "全国1枚3Dマップ箱庭・技術ツリー・諸勢力・戦法連携（28か国・267武将）",
+  "name": "信長の野望 - 烈風伝再現版",
+  "short_name": "信長・烈風伝",
+  "description": "2Dグリッド全国箱庭・支城築城・威信・別画面戦術合戦（28本城・267武将）",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#11100e",
-  "theme_color": "#13110e",
+  "theme_color": "#14110d",
   "icons": [
-    {
-      "src": "./icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "./icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
-    }
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ]
 }

@@ -3,32 +3,35 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#13110e" />
+  <meta name="theme-color" content="#14110d" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>信長の野望 - 革新再現版 (28国/267将)</title>
+  <title>信長の野望 - 烈風伝再現版 (28本城/267将)</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-  <link rel="stylesheet" href="./css/style.css?v=10" />
+  <link rel="stylesheet" href="./css/style.css?v=11" />
 </head>
 <body>
   <div id="app">
     <header class="top-header">
-      <button id="btn-hdr-next-month" class="turn-orb-btn" title="翌月まで一括進行" aria-label="翌月まで一括進行">
+      <button id="btn-hdr-next-turn" class="turn-orb-btn" title="翌月へターン終了" aria-label="翌月へターン終了">
         <span class="orb-arrows">»</span>
         <span class="orb-sub">翌月</span>
       </button>
       <div class="hdr-center">
         <div class="hdr-row-1">
-          <span id="hdr-date" class="hdr-date">1551年 1月 1日</span>
-          <span id="hdr-season" class="badge badge-season">❄冬・晴</span>
-          <span id="hdr-ver" class="badge badge-ver">革新V10</span>
+          <span id="hdr-date" class="hdr-date">1551年 1月</span>
+          <span id="hdr-season" class="badge badge-season">❄冬</span>
+          <span id="hdr-ver" class="badge badge-ver">烈風伝V11</span>
         </div>
         <div class="hdr-row-2">
           <span id="hdr-treasury" class="hdr-treasury">💰0 🌾0</span>
-          <span id="hdr-prestige" class="badge badge-prestige">👑威信 150</span>
+          <div class="hdr-metrics">
+            <span id="hdr-prestige" class="badge badge-prestige">👑威信 140</span>
+            <span id="hdr-ap" class="badge badge-ap">⚡行動 20/20</span>
+          </div>
         </div>
       </div>
       <div class="hdr-right">
@@ -36,14 +39,15 @@
       </div>
     </header>
 
-    <main id="main-view"></main>
+    <main id="strategy-view"></main>
+    <section id="battle-view" style="display:none;"></section>
 
     <nav id="bottom-tab-bar" aria-label="メインナビゲーション">
-      <button class="tab-btn active" data-tab="map"><span class="t-ico">🗾</span><span>全国図</span></button>
-      <button class="tab-btn" data-tab="build"><span class="t-ico">🏗</span><span>町並・櫓</span></button>
-      <button class="tab-btn" data-tab="tech"><span class="t-ico">🔬</span><span>技術開発</span></button>
-      <button class="tab-btn" data-tab="roster"><span class="t-ico">⚔</span><span>家臣・衆</span></button>
-      <button class="tab-btn" data-tab="log"><span class="t-ico">📜</span><span>記録・進行</span></button>
+      <button class="tab-btn active" data-tab="map"><span class="t-ico">🗾</span><span>箱庭全国</span></button>
+      <button class="tab-btn" data-tab="castles"><span class="t-ico">🏯</span><span>本城・支城</span></button>
+      <button class="tab-btn" data-tab="armies"><span class="t-ico">🚩</span><span>出陣軍団</span></button>
+      <button class="tab-btn" data-tab="roster"><span class="t-ico">⚔</span><span>武将・威信</span></button>
+      <button class="tab-btn" data-tab="log"><span class="t-ico">📜</span><span>進行・史</span></button>
     </nav>
   </div>
 
@@ -58,11 +62,11 @@
 
   <div id="toast" class="toast" role="status"></div>
 
-  <script type="module" src="./js/ui.js?v=10"></script>
+  <script type="module" src="./js/ui.js?v=11"></script>
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js?v=10").then((reg) => {
+        navigator.serviceWorker.register("./sw.js?v=11").then((reg) => {
           reg.update();
         }).catch(() => {});
       });

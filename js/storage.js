@@ -1,18 +1,17 @@
 // ============================================================
-// セーブ・ロード・JSONバックアップ管理 (革新版専用スロット)
+// セーブ・ロード・JSONバックアップ管理 (烈風伝版専用スロット)
 // ============================================================
 
-const STORAGE_PREFIX = "nobunaga_kakushin_slot_";
+const STORAGE_PREFIX = "nobunaga_reppuden_slot_";
 
 export function saveGameSlot(slotId, state) {
   const payload = {
-    version: "kakushin-v10",
+    version: "reppuden-v11",
     savedAt: new Date().toLocaleString("ja-JP"),
     year: state.year,
     month: state.month,
-    day: state.day || 1,
-    landsCount: Object.values(state.provinces).filter((p) => p.owner === "織田").length,
-    techCount: (state.techs?.["織田"] || []).length,
+    castlesCount: Object.values(state.castles).filter((c) => c.owner === "織田").length,
+    prestige: state.prestige?.["織田"] || 0,
     state,
   };
   try {
@@ -46,7 +45,7 @@ export function exportSaveJson(state) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `nobunaga_kakushin_${state.year}_${state.month}_${state.day || 1}.json`;
+  a.download = `nobunaga_reppuden_${state.year}_${state.month}.json`;
   a.click();
   URL.revokeObjectURL(url);
 }

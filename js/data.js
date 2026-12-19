@@ -1,668 +1,122 @@
 // ============================================================
-// 信長の野望 - 戦国群雄伝 革新再現版 マスターデータ (Ver.10)
-// 全267武将（兵科適性S〜C・固有戦法）・全28か国（町並座標付）・全24技術・諸勢力8衆
+// 信長の野望 - 烈風伝再現版 マスターデータ (Ver.11)
+// 44×34 2D全国箱庭グリッド / 全28本城（＋自由支城築城）/ 全267武将 / 23大名家
 // ============================================================
 
-export const VERSION_LABEL = "革新 Ver.10 (28国/267将)";
-export const MAP_WIDTH = 1280;
-export const MAP_HEIGHT = 1024;
-export const MAX_CASTLE = 720;
-export const DAYS_PER_MONTH = 30;
+export const VERSION_LABEL = "烈風伝 Ver.11 (28本城/267将)";
+export const GRID_W = 44;
+export const GRID_H = 34;
+export const SUB_CASTLE_COST_GOLD = 600;
+export const SUB_CASTLE_COST_RICE = 400;
+export const SUB_CASTLE_COST_AP = 2;
+export const ROAD_COST_GOLD = 90;
+export const DIKE_COST_GOLD = 120;
 
-export const KAKUSHIN_FACILITIES = [
+export const TERRAIN_META = {
+  0: { id: 0, name: "海",     passable: false, moveCost: 99, defBonus: 1.0 },
+  1: { id: 1, name: "平地",   passable: true,  moveCost: 2,  defBonus: 1.0 },
+  2: { id: 2, name: "森",     passable: true,  moveCost: 3,  defBonus: 1.25 },
+  3: { id: 3, name: "丘陵",   passable: true,  moveCost: 3,  defBonus: 1.35 },
+  4: { id: 4, name: "高山",   passable: false, moveCost: 99, defBonus: 1.5 },
+  5: { id: 5, name: "河川湖", passable: true,  moveCost: 4,  defBonus: 0.9 },
+  6: { id: 6, name: "金山",   passable: true,  moveCost: 3,  defBonus: 1.2 },
+};
+
+export const DEV_TYPES = [
   {
     "id": "paddy",
-    "name": "水田",
+    "name": "開墾(水田)",
     "icon": "🌾",
     "maxLv": 3,
-    "costGold": 220,
-    "buildDays": 14,
-    "needCoast": false,
-    "adjTarget": [
-      "paddy",
-      "field"
+    "costGold": 160,
+    "ap": 1,
+    "terrains": [
+      1,
+      2
     ],
-    "adjBonus": 0.3,
-    "desc": "秋収の兵糧収入+大（9月大豊作・水田隣接で+30%）"
+    "desc": "秋大収穫＋夏麦秋（河川・湖隣接で+35%灌漑ボーナス）"
   },
   {
-    "id": "field",
-    "name": "畑",
-    "icon": "🌿",
-    "maxLv": 3,
-    "costGold": 150,
-    "buildDays": 10,
-    "needCoast": false,
-    "adjTarget": [
-      "paddy",
-      "field"
-    ],
-    "adjBonus": 0.2,
-    "desc": "安価・短工期で四季安定の兵糧収入&人口増"
-  },
-  {
-    "id": "market",
-    "name": "市",
+    "id": "town",
+    "name": "町並(商業)",
     "icon": "🏮",
     "maxLv": 3,
-    "costGold": 230,
-    "buildDays": 14,
-    "needCoast": false,
-    "adjTarget": [
-      "market",
-      "nanban"
+    "costGold": 170,
+    "ap": 1,
+    "terrains": [
+      1,
+      2,
+      3
     ],
-    "adjBonus": 0.25,
-    "desc": "毎月の商業金収入+大（市・南蛮隣接で+25%）"
-  },
-  {
-    "id": "fishery",
-    "name": "漁戸",
-    "icon": "🐟",
-    "maxLv": 3,
-    "costGold": 240,
-    "buildDays": 14,
-    "needCoast": true,
-    "adjTarget": [
-      "market",
-      "fishery"
-    ],
-    "adjBonus": 0.25,
-    "desc": "海辺限定：金収と四季兵糧を両立！"
-  },
-  {
-    "id": "barracks",
-    "name": "兵舎",
-    "icon": "🛡",
-    "maxLv": 3,
-    "costGold": 300,
-    "buildDays": 16,
-    "needCoast": false,
-    "adjTarget": [
-      "dojo",
-      "smith",
-      "ranch"
-    ],
-    "adjBonus": 0.25,
-    "desc": "毎月自動募兵&募兵上限UP（道場/鍛冶/牧場隣接で効率増）"
-  },
-  {
-    "id": "dojo",
-    "name": "道場",
-    "icon": "⚔",
-    "maxLv": 3,
-    "costGold": 280,
-    "buildDays": 16,
-    "needCoast": false,
-    "adjTarget": [
-      "barracks"
-    ],
-    "adjBonus": 0.25,
-    "desc": "毎月の訓練度・武将功績・戦法闘志回復UP"
+    "desc": "毎月の金収入UP（街道上・街道隣接で+30%ボーナス）"
   },
   {
     "id": "ranch",
     "name": "牧場",
     "icon": "🐎",
     "maxLv": 3,
-    "costGold": 310,
-    "buildDays": 18,
-    "needCoast": false,
-    "adjTarget": [
-      "paddy",
-      "field"
+    "costGold": 240,
+    "ap": 1,
+    "terrains": [
+      1,
+      2,
+      3
     ],
-    "adjBonus": 0.3,
-    "desc": "毎月【軍馬】を生産（騎馬隊・鉄騎隊の装備）"
+    "desc": "毎月【軍馬】を生産（騎馬・騎馬鉄砲隊の装備）"
   },
   {
     "id": "smith",
-    "name": "鍛冶場",
-    "icon": "⚒",
+    "name": "鉄砲鍛冶",
+    "icon": "🔫",
     "maxLv": 3,
-    "costGold": 330,
-    "buildDays": 18,
-    "needCoast": false,
-    "adjTarget": [
-      "market",
-      "nanban"
+    "costGold": 260,
+    "ap": 1,
+    "terrains": [
+      1,
+      2,
+      3
     ],
-    "adjBonus": 0.3,
-    "desc": "毎月【鉄砲】を生産・Lv2以上で【大筒】も生産"
+    "desc": "毎月【鉄砲】を生産（Lv2以上で【大砲】も生産）"
   },
   {
     "id": "temple",
     "name": "寺社",
     "icon": "⛩",
-    "maxLv": 3,
-    "costGold": 290,
-    "buildDays": 16,
-    "needCoast": false,
-    "adjTarget": [
-      "market"
+    "maxLv": 2,
+    "costGold": 240,
+    "ap": 1,
+    "terrains": [
+      1,
+      2,
+      3
     ],
-    "adjBonus": 0.25,
-    "desc": "民忠・文化・威信UP（計略・医術系の技術条件にも）"
+    "desc": "民忠・文化・【威信】を毎月向上"
   },
   {
-    "id": "artisan",
-    "name": "匠ノ町",
-    "icon": "🔧",
-    "maxLv": 3,
-    "costGold": 360,
-    "buildDays": 20,
-    "needCoast": false,
-    "adjTarget": [
-      "smith",
-      "nanban"
-    ],
-    "adjBonus": 0.3,
-    "desc": "【技術開発】の必須拠点！研究速度&金収もUP"
-  },
-  {
-    "id": "nanban",
-    "name": "南蛮町",
-    "icon": "⛵",
-    "maxLv": 3,
-    "costGold": 460,
-    "buildDays": 24,
-    "needCoast": true,
-    "adjTarget": [
-      "market",
-      "artisan"
-    ],
-    "adjBonus": 0.3,
-    "desc": "港国限定：金収・鉄砲・大筒・文化&南蛮技術条件"
-  }
-];
-
-export const HIGHWAY_FORTS = [
-  {
-    "id": "bow_tower",
-    "name": "弓櫓",
-    "icon": "🏹",
-    "costGold": 300,
-    "buildDays": 14,
-    "hp": 220,
-    "range": 58,
-    "atk": 18,
-    "reqTech": null,
-    "desc": "街道を通る敵軍に矢を自動迎撃"
-  },
-  {
-    "id": "gun_tower",
-    "name": "鉄砲櫓",
-    "icon": "🔫",
-    "costGold": 460,
-    "buildDays": 18,
-    "hp": 260,
-    "range": 68,
-    "atk": 34,
-    "reqTech": "gun_smith",
-    "desc": "強力銃撃で敵を足止め＆大損害（要:鉄砲鍛冶）"
-  },
-  {
-    "id": "cannon_tower",
-    "name": "大筒櫓",
-    "icon": "💣",
-    "costGold": 680,
-    "buildDays": 22,
-    "hp": 300,
-    "range": 82,
-    "atk": 56,
-    "reqTech": "cannon",
-    "desc": "遠距離轟撃で侵攻軍を粉砕（要:大筒鋳造）"
-  },
-  {
-    "id": "sub_castle",
-    "name": "支城砦",
-    "icon": "🏰",
-    "costGold": 620,
-    "buildDays": 24,
-    "hp": 420,
-    "range": 55,
-    "atk": 26,
-    "reqTech": null,
-    "desc": "敵の進軍を食い止める街道上の堅固な砦"
-  }
-];
-
-export const KAKUSHIN_TECHS = [
-  {
-    "id": "waraji",
-    "branch": "ashigaru",
-    "branchName": "足軽",
-    "tier": 1,
-    "name": "草鞋",
-    "icon": "👟",
-    "costGold": 400,
-    "days": 30,
-    "reqTech": null,
-    "reqArtisan": 0,
-    "reqSpecial": null,
-    "statKey": "統率",
-    "desc": "足軽・弓隊の進軍速度+18%"
-  },
-  {
-    "id": "yaribusuma",
-    "branch": "ashigaru",
-    "branchName": "足軽",
-    "tier": 2,
-    "name": "槍衾",
-    "icon": "🔱",
-    "costGold": 700,
-    "days": 40,
-    "reqTech": "waraji",
-    "reqArtisan": 1,
-    "reqSpecial": null,
-    "statKey": "武勇",
-    "desc": "足軽の対騎馬攻撃+30%・戦法強化"
-  },
-  {
-    "id": "sangenyari",
-    "branch": "ashigaru",
-    "branchName": "足軽",
-    "tier": 3,
-    "name": "三間槍",
-    "icon": "🗡",
-    "costGold": 1100,
-    "days": 50,
-    "reqTech": "yaribusuma",
-    "reqArtisan": 2,
-    "reqSpecial": null,
-    "statKey": "統率",
-    "desc": "全足軽部隊の野戦・攻城攻撃+22%"
-  },
-  {
-    "id": "tosei_gusoku",
-    "branch": "ashigaru",
-    "branchName": "足軽",
-    "tier": 4,
-    "name": "当世具足",
+    "id": "fort",
+    "name": "砦・関所",
     "icon": "🛡",
-    "costGold": 1600,
-    "days": 60,
-    "reqTech": "sangenyari",
-    "reqArtisan": 3,
-    "reqSpecial": null,
-    "statKey": "統率",
-    "desc": "全足軽の被ダメージ-25%・士気上限UP"
+    "maxLv": 2,
+    "costGold": 280,
+    "ap": 1,
+    "terrains": [
+      1,
+      2,
+      3
+    ],
+    "desc": "敵の進軍を妨害し、合戦時に防御拠点になる"
   },
   {
-    "id": "ranch_exp",
-    "branch": "cavalry",
-    "branchName": "騎馬",
-    "tier": 1,
-    "name": "良馬繁殖",
-    "icon": "🐴",
-    "costGold": 450,
-    "days": 32,
-    "reqTech": null,
-    "reqArtisan": 0,
-    "reqSpecial": "ranch",
-    "statKey": "政道",
-    "desc": "全牧場の軍馬生産量+35%"
-  },
-  {
-    "id": "teitetsu",
-    "branch": "cavalry",
-    "branchName": "騎馬",
-    "tier": 2,
-    "name": "蹄鉄",
-    "icon": "🧲",
-    "costGold": 750,
-    "days": 40,
-    "reqTech": "ranch_exp",
-    "reqArtisan": 1,
-    "reqSpecial": null,
-    "statKey": "統率",
-    "desc": "騎馬・鉄騎の進軍速度+22%"
-  },
-  {
-    "id": "akazonae",
-    "branch": "cavalry",
-    "branchName": "騎馬",
-    "tier": 3,
-    "name": "赤備え",
-    "icon": "🔥",
-    "costGold": 1200,
-    "days": 52,
-    "reqTech": "teitetsu",
-    "reqArtisan": 2,
-    "reqSpecial": null,
-    "statKey": "武勇",
-    "desc": "騎馬戦法威力+32%・突撃混乱率UP"
-  },
-  {
-    "id": "gunshin",
-    "branch": "cavalry",
-    "branchName": "騎馬",
-    "tier": 4,
-    "name": "軍神突撃",
-    "icon": "⚡",
-    "costGold": 1800,
-    "days": 64,
-    "reqTech": "akazonae",
-    "reqArtisan": 3,
-    "reqSpecial": null,
-    "statKey": "武勇",
-    "desc": "全騎馬・鉄騎の攻撃力+28%・闘志蓄積UP"
-  },
-  {
-    "id": "hayago",
-    "branch": "gun",
-    "branchName": "鉄砲",
-    "tier": 1,
-    "name": "早合",
-    "icon": "🎯",
-    "costGold": 500,
-    "days": 32,
-    "reqTech": null,
-    "reqArtisan": 0,
-    "reqSpecial": "smith",
-    "statKey": "知略",
-    "desc": "弓隊・鉄砲隊の射撃攻撃+20%"
-  },
-  {
-    "id": "gun_smith",
-    "branch": "gun",
-    "branchName": "鉄砲",
-    "tier": 2,
-    "name": "鉄砲鍛冶",
-    "icon": "🔫",
-    "costGold": 850,
-    "days": 42,
-    "reqTech": "hayago",
-    "reqArtisan": 1,
-    "reqSpecial": "smith",
-    "statKey": "政道",
-    "desc": "鍛冶場の鉄砲生産+40%＆【鉄砲櫓】解禁"
-  },
-  {
-    "id": "sandan",
-    "branch": "gun",
-    "branchName": "鉄砲",
-    "tier": 3,
-    "name": "三段構え",
-    "icon": "💥",
-    "costGold": 1350,
-    "days": 54,
-    "reqTech": "gun_smith",
-    "reqArtisan": 2,
-    "reqSpecial": null,
-    "statKey": "統率",
-    "desc": "鉄砲隊・騎馬鉄砲の戦法威力+38%&雨天ペナ半減"
-  },
-  {
-    "id": "bajozutsu",
-    "branch": "gun",
-    "branchName": "鉄砲",
-    "tier": 4,
-    "name": "馬上筒",
-    "icon": "🏇",
-    "costGold": 1900,
-    "days": 65,
-    "reqTech": "sandan",
-    "reqArtisan": 3,
-    "reqSpecial": null,
-    "statKey": "武勇",
-    "desc": "【騎馬鉄砲】威力+30%・必要鉄砲/馬軽減"
-  },
-  {
-    "id": "hajozuchi",
-    "branch": "siege",
-    "branchName": "兵器築城",
-    "tier": 1,
-    "name": "破城槌",
-    "icon": "🪵",
-    "costGold": 480,
-    "days": 32,
-    "reqTech": null,
-    "reqArtisan": 1,
-    "reqSpecial": null,
-    "statKey": "統率",
-    "desc": "全兵科の城壁破壊力+35%"
-  },
-  {
-    "id": "cannon",
-    "branch": "siege",
-    "branchName": "兵器築城",
-    "tier": 2,
-    "name": "大筒鋳造",
-    "icon": "💣",
-    "costGold": 900,
-    "days": 44,
-    "reqTech": "hajozuchi",
-    "reqArtisan": 2,
-    "reqSpecial": "smith",
-    "statKey": "政道",
-    "desc": "【大筒櫓】解禁＆鍛冶場の大筒生産+50%"
-  },
-  {
-    "id": "ishigaki",
-    "branch": "siege",
-    "branchName": "兵器築城",
-    "tier": 3,
-    "name": "石垣普請",
-    "icon": "🧱",
-    "costGold": 1300,
-    "days": 52,
-    "reqTech": "cannon",
-    "reqArtisan": 2,
-    "reqSpecial": null,
-    "statKey": "政道",
-    "desc": "全城の城壁上限+120＆城防御力+28%"
-  },
-  {
-    "id": "kunikuzushi",
-    "branch": "siege",
-    "branchName": "兵器築城",
-    "tier": 4,
-    "name": "国崩し",
-    "icon": "☄",
-    "costGold": 1950,
-    "days": 66,
-    "reqTech": "ishigaki",
-    "reqArtisan": 3,
-    "reqSpecial": "nanban",
-    "statKey": "知略",
-    "desc": "大筒隊・大筒櫓の攻撃+45%・城壁瞬間粉砕"
-  },
-  {
-    "id": "nikisaku",
-    "branch": "economy",
-    "branchName": "内政水軍",
-    "tier": 1,
-    "name": "二期作",
-    "icon": "🌾",
-    "costGold": 400,
-    "days": 28,
-    "reqTech": null,
-    "reqArtisan": 0,
-    "reqSpecial": null,
-    "statKey": "政道",
-    "desc": "水田・畑の収穫量+32%・人口自然増UP"
-  },
-  {
-    "id": "kenchi",
-    "branch": "economy",
-    "branchName": "内政水軍",
-    "tier": 2,
-    "name": "太閤検地",
-    "icon": "📏",
-    "costGold": 750,
-    "days": 38,
-    "reqTech": "nikisaku",
-    "reqArtisan": 1,
-    "reqSpecial": null,
-    "statKey": "政道",
-    "desc": "全城の商業・石高税収+22%・掌握回復増"
-  },
-  {
-    "id": "rakuichi",
-    "branch": "economy",
-    "branchName": "内政水軍",
-    "tier": 3,
-    "name": "楽市楽座",
-    "icon": "🏮",
-    "costGold": 1200,
-    "days": 48,
-    "reqTech": "kenchi",
-    "reqArtisan": 2,
-    "reqSpecial": null,
-    "statKey": "政道",
-    "desc": "【市】の金収入+38%＆米相場取引15%有利"
-  },
-  {
-    "id": "tekkosen",
-    "branch": "economy",
-    "branchName": "内政水軍",
-    "tier": 4,
-    "name": "鉄甲船",
-    "icon": "🚢",
-    "costGold": 1750,
-    "days": 60,
-    "reqTech": "rakuichi",
-    "reqArtisan": 3,
-    "reqSpecial": null,
-    "statKey": "統率",
-    "desc": "全港湾・漁戸収入+45%＆海城の防御+30%"
-  },
-  {
-    "id": "shinobi",
-    "branch": "scheme",
-    "branchName": "計略南蛮",
-    "tier": 1,
-    "name": "忍びの里",
-    "icon": "🥷",
-    "costGold": 450,
-    "days": 30,
-    "reqTech": null,
-    "reqArtisan": 0,
-    "reqSpecial": null,
-    "statKey": "知略",
-    "desc": "諜報・引き抜き成功率+25%＆伏兵威力UP"
-  },
-  {
-    "id": "ijutsu",
-    "branch": "scheme",
-    "branchName": "計略南蛮",
-    "tier": 2,
-    "name": "伝来医術",
-    "icon": "💊",
-    "costGold": 750,
-    "days": 38,
-    "reqTech": "shinobi",
-    "reqArtisan": 1,
-    "reqSpecial": "temple",
-    "statKey": "知略",
-    "desc": "戦闘終了時に負傷兵の28%が自動復帰＆寿命延伸"
-  },
-  {
-    "id": "nanban_tr",
-    "branch": "scheme",
-    "branchName": "計略南蛮",
-    "tier": 3,
-    "name": "南蛮貿易",
-    "icon": "✝",
-    "costGold": 1250,
-    "days": 50,
-    "reqTech": "ijutsu",
-    "reqArtisan": 2,
-    "reqSpecial": "nanban",
-    "statKey": "政道",
-    "desc": "南蛮町の全生産+45%＆鉄砲・大筒購入単価割引"
-  },
-  {
-    "id": "kappan",
-    "branch": "scheme",
-    "branchName": "計略南蛮",
-    "tier": 4,
-    "name": "活版印刷",
-    "icon": "📖",
-    "costGold": 1700,
-    "days": 58,
-    "reqTech": "nanban_tr",
-    "reqArtisan": 3,
-    "reqSpecial": "temple",
-    "statKey": "知略",
-    "desc": "全技術の開発日数-30%・威信+180・諸勢力友好増"
-  }
-];
-
-export const TECH_BRANCHES = [
-  { id: "ashigaru", name: "足軽",     icon: "🛡" },
-  { id: "cavalry",  name: "騎馬",     icon: "🐎" },
-  { id: "gun",      name: "鉄砲",     icon: "🔫" },
-  { id: "siege",    name: "兵器築城", icon: "💣" },
-  { id: "economy",  name: "内政水軍", icon: "🌾" },
-  { id: "scheme",   name: "計略南蛮", icon: "🥷" }
-];
-
-export const SHOSERYOKU_FACTIONS = [
-  {
-    "id": "saika",
-    "name": "雑賀衆",
-    "icon": "🔫",
-    "pid": 23,
-    "type": "鉄砲衆",
-    "bonusDesc": "援軍(鉄砲精鋭)・鉄砲献上"
-  },
-  {
-    "id": "negoro",
-    "name": "根来衆",
-    "icon": "🙏",
-    "pid": 3,
-    "type": "鉄砲僧兵",
-    "bonusDesc": "援軍(鉄砲僧兵)・兵糧献上"
-  },
-  {
-    "id": "iga",
-    "name": "伊賀衆",
-    "icon": "🥷",
-    "pid": 4,
-    "type": "忍者衆",
-    "bonusDesc": "敵城工作・奇襲援軍"
-  },
-  {
-    "id": "sakai",
-    "name": "堺衆",
-    "icon": "⚖",
-    "pid": 3,
-    "type": "商人衆",
-    "bonusDesc": "軍資金援助・大筒/鉄砲献上"
-  },
-  {
-    "id": "kuki",
-    "name": "九鬼水軍",
-    "icon": "⚓",
-    "pid": 6,
-    "type": "水軍衆",
-    "bonusDesc": "海城援軍・港収入UP"
-  },
-  {
-    "id": "hiei",
-    "name": "比叡山",
-    "icon": "⛩",
-    "pid": 2,
-    "type": "寺社衆",
-    "bonusDesc": "威信・研究加速・民忠回復"
-  },
-  {
-    "id": "togakushi",
-    "name": "戸隠衆",
-    "icon": "🌲",
-    "pid": 15,
-    "type": "忍者衆",
-    "bonusDesc": "信濃援軍・敵軍撹乱"
-  },
-  {
-    "id": "fuma",
-    "name": "風魔衆",
-    "icon": "🌑",
-    "pid": 18,
-    "type": "忍者衆",
-    "bonusDesc": "関東援軍・奇襲妨害"
+    "id": "mine_dev",
+    "name": "金山採掘",
+    "icon": "⛏",
+    "maxLv": 3,
+    "costGold": 260,
+    "ap": 1,
+    "terrains": [
+      6
+    ],
+    "desc": "金山専用：毎月莫大な軍資金を産出！"
   }
 ];
 
@@ -673,27 +127,14 @@ export const UNIT_CLASSES = [
     "reqHorse": 0,
     "reqGun": 0,
     "reqCannon": 0,
-    "speed": 0.145,
-    "range": 0,
-    "fieldMult": 1.0,
-    "siegeMult": 1.08,
+    "mapMove": 4,
+    "tacMove": 3,
+    "range": 1,
+    "atk": 1.0,
+    "def": 1.05,
     "wallDmg": 1.0,
     "aptKey": "足軽",
     "desc": "装備不要の基本兵種（騎馬に強い）"
-  },
-  {
-    "id": "弓隊",
-    "icon": "🏹",
-    "reqHorse": 0,
-    "reqGun": 0,
-    "reqCannon": 0,
-    "speed": 0.135,
-    "range": 55,
-    "fieldMult": 1.06,
-    "siegeMult": 1.05,
-    "wallDmg": 0.72,
-    "aptKey": "鉄砲",
-    "desc": "装備不要・遠距離援護射撃が可能"
   },
   {
     "id": "騎馬",
@@ -701,13 +142,14 @@ export const UNIT_CLASSES = [
     "reqHorse": 1.0,
     "reqGun": 0,
     "reqCannon": 0,
-    "speed": 0.22,
-    "range": 0,
-    "fieldMult": 1.4,
-    "siegeMult": 0.9,
-    "wallDmg": 0.75,
+    "mapMove": 6,
+    "tacMove": 4,
+    "range": 1,
+    "atk": 1.38,
+    "def": 0.96,
+    "wallDmg": 0.72,
     "aptKey": "騎馬",
-    "desc": "軍馬1/兵・高速突撃（鉄砲に強い）"
+    "desc": "軍馬1/兵・高機動突撃（鉄砲に強い）"
   },
   {
     "id": "鉄砲",
@@ -715,13 +157,14 @@ export const UNIT_CLASSES = [
     "reqHorse": 0,
     "reqGun": 1.0,
     "reqCannon": 0,
-    "speed": 0.13,
-    "range": 66,
-    "fieldMult": 1.42,
-    "siegeMult": 1.28,
+    "mapMove": 4,
+    "tacMove": 2,
+    "range": 3,
+    "atk": 1.4,
+    "def": 0.88,
     "wallDmg": 0.85,
     "aptKey": "鉄砲",
-    "desc": "鉄砲1/兵・強力遠距離斉射（足軽に強い）"
+    "desc": "鉄砲1/兵・遠距離射撃（足軽に強い・雨天弱化）"
   },
   {
     "id": "鉄騎",
@@ -729,72 +172,29 @@ export const UNIT_CLASSES = [
     "reqHorse": 1.0,
     "reqGun": 1.0,
     "reqCannon": 0,
-    "speed": 0.205,
-    "range": 58,
-    "fieldMult": 1.68,
-    "siegeMult": 1.38,
-    "wallDmg": 0.95,
+    "mapMove": 6,
+    "tacMove": 4,
+    "range": 2,
+    "atk": 1.62,
+    "def": 1.0,
+    "wallDmg": 0.9,
     "aptKey": "騎馬",
-    "desc": "軍馬1+鉄砲1/兵・機動力と射撃を兼備"
+    "desc": "軍馬1+鉄砲1/兵・機動と射撃を両立"
   },
   {
-    "id": "大筒",
+    "id": "大砲",
     "icon": "💣",
     "reqHorse": 0,
     "reqGun": 0,
     "reqCannon": 0.08,
-    "speed": 0.105,
-    "range": 84,
-    "fieldMult": 1.18,
-    "siegeMult": 1.72,
-    "wallDmg": 3.6,
+    "mapMove": 3,
+    "tacMove": 2,
+    "range": 4,
+    "atk": 1.32,
+    "def": 0.8,
+    "wallDmg": 3.4,
     "aptKey": "兵器",
-    "desc": "大筒1門/12兵・城壁と櫓を超遠距離粉砕"
-  }
-];
-
-export const OFFICER_RANKS = [
-  {
-    "id": 0,
-    "name": "組頭",
-    "reqMerit": 0,
-    "devMult": 1.0,
-    "atkBonus": 0.0
-  },
-  {
-    "id": 1,
-    "name": "足軽大将",
-    "reqMerit": 50,
-    "devMult": 1.12,
-    "atkBonus": 0.04
-  },
-  {
-    "id": 2,
-    "name": "侍大将",
-    "reqMerit": 150,
-    "devMult": 1.25,
-    "atkBonus": 0.08
-  },
-  {
-    "id": 3,
-    "name": "部将",
-    "reqMerit": 320,
-    "devMult": 1.4,
-    "atkBonus": 0.12
-  },
-  {
-    "id": 4,
-    "name": "家老",
-    "reqMerit": 600,
-    "devMult": 1.58,
-    "atkBonus": 0.16
-  },
-  {
-    "id": 5,
-    "name": "宿老",
-    "reqMerit": 1000,
-    "devMult": 1.8,
-    "atkBonus": 0.22
+    "desc": "大砲1門/12兵・城門と城壁を超遠距離粉砕"
   }
 ];
 
@@ -857,5194 +257,34 @@ export const COURT_RANKS = [
   }
 ];
 
-export const INITIAL_FACTION_TECHS = {
-  "織田": [
-    "hayago"
-  ],
-  "武田": [
-    "ranch_exp",
-    "teitetsu"
-  ],
-  "長尾": [
-    "ranch_exp",
-    "waraji"
-  ],
-  "北条": [
-    "hajozuchi",
-    "nikisaku"
-  ],
-  "雑賀": [
-    "hayago",
-    "gun_smith"
-  ],
-  "本願寺": [
-    "hayago",
-    "gun_smith"
-  ],
-  "商人": [
-    "kenchi",
-    "hayago"
-  ],
-  "百地": [
-    "shinobi"
-  ],
-  "今川": [
-    "nikisaku"
-  ],
-  "松平": [
-    "waraji"
-  ],
-  "斎藤": [
-    "shinobi",
-    "hayago"
-  ],
-  "足利": [
-    "nikisaku"
-  ],
-  "朝倉": [
-    "waraji"
-  ],
-  "浅井": [
-    "nikisaku"
-  ],
-  "北畠": [
-    "waraji"
-  ],
-  "畠山": [
-    "nikisaku"
-  ],
-  "長野": [
-    "waraji"
-  ],
-  "神保": [
-    "nikisaku"
-  ],
-  "姉小路": [
-    "waraji"
-  ],
-  "筒井": [
-    "waraji"
-  ],
-  "若狭武田": [
-    "nikisaku"
-  ],
-  "里見": [
-    "ranch_exp"
-  ],
-  "佐竹": [
-    "ranch_exp",
-    "waraji"
-  ]
-};
+export const INITIAL_TERRAIN = [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 1, 1, 1, 1, 2], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 2], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 0, 0, 0, 1, 1, 1, 2, 1, 2, 2, 1, 2, 1, 1], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 1, 1, 1, 2, 1, 3], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 0, 1, 1, 3, 2, 2, 1, 1, 2, 2, 2, 1, 2, 1], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 3, 2, 3, 3, 1, 1, 2, 2, 1, 2, 1], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 1, 1, 1, 3, 3, 2, 1, 2, 1, 1, 2, 2, 1], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 6, 1, 1, 1, 4, 3, 3, 2, 2, 2, 1, 3, 2, 2, 2], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 2, 1, 1, 4, 4, 3, 3, 1, 1, 2, 2, 1, 1, 2], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 2, 1, 1, 1, 3, 3, 1, 1, 1, 3, 3, 2, 2, 1, 2, 2, 1, 1], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 5, 2, 2, 2, 1, 1, 1, 4, 4, 3, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 0, 6, 5, 2, 2, 2, 2, 1, 1, 1, 1, 4, 3, 1, 1, 3, 3, 1, 1, 1, 1, 1, 1, 1], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 1, 1, 3, 5, 3, 2, 1, 1, 1, 2, 1, 1, 1, 3, 1, 1, 1, 1, 2, 1, 2, 1, 1, 1, 1], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 2, 2, 1, 3, 3, 3, 2, 1, 1, 3, 3, 5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1, 0, 1], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 1, 2, 3, 2, 2, 1, 4, 4, 1, 1, 1, 1, 1, 3, 6, 5, 5, 1, 1, 1, 1, 1, 1, 1, 1, 2, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 6, 1, 1, 3, 3, 1, 6, 1, 4, 4, 2, 1, 1, 1, 1, 1, 3, 2, 1, 5, 1, 1, 1, 1, 1, 1, 6, 2, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 3, 2, 1, 1, 4, 4, 2, 5, 2, 1, 1, 1, 3, 3, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 5, 1, 1, 2, 5, 1, 4, 4, 3, 1, 3, 2, 1, 1, 1, 3, 3, 2, 2, 1, 2, 1, 1, 1, 2, 2, 0, 0, 0], [0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 1, 1, 1, 5, 1, 1, 1, 5, 1, 4, 4, 3, 1, 3, 2, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 2, 0, 0], [2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 1, 2, 1, 1, 1, 1, 5, 1, 1, 5, 1, 1, 1, 1, 1, 3, 3, 6, 1, 1, 3, 3, 2, 2, 2, 1, 0, 1, 1, 2, 1, 0, 0, 0], [2, 2, 2, 2, 2, 2, 2, 5, 2, 2, 2, 5, 5, 1, 1, 1, 5, 1, 1, 5, 1, 1, 1, 1, 1, 4, 4, 6, 3, 3, 1, 1, 2, 1, 2, 0, 0, 1, 1, 2, 0, 0, 0, 0], [2, 2, 2, 1, 2, 3, 3, 3, 3, 3, 3, 5, 5, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4, 1, 1, 1, 1, 2, 0, 1, 2, 1, 2, 0, 0, 0, 0], [1, 1, 1, 1, 1, 1, 1, 3, 3, 1, 5, 5, 5, 1, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 2, 2, 1, 2, 2, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 2, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 1, 1, 1, 1, 0, 0, 1, 1, 1, 1, 5, 1, 1, 1, 2, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 0, 0, 0, 0, 1, 1, 5, 1, 1, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 2, 0, 0, 0, 1, 1, 2, 2, 3, 2, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 1, 2, 0, 0, 1, 1, 2, 3, 3, 2, 1, 1, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [2, 2, 2, 1, 0, 1, 1, 1, 1, 1, 4, 3, 3, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [2, 2, 2, 0, 0, 1, 1, 1, 1, 1, 1, 1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [3, 2, 2, 1, 0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]];
 
-export const INITIAL_OFFICER_DB = {
-  "織田信長": {
-    "統率": 98,
-    "武勇": 90,
-    "知略": 95,
-    "政道": 99,
-    "蛮勇": 78,
-    "age": 18,
-    "lifespan": 101,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "A",
-      "騎馬": "A",
-      "鉄砲": "S",
-      "兵器": "A"
-    },
-    "art": "三段撃ち",
-    "loyalty": 95
-  },
-  "柴田勝家": {
-    "統率": 92,
-    "武勇": 95,
-    "知略": 68,
-    "政道": 72,
-    "蛮勇": 94,
-    "age": 30,
-    "lifespan": 88,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "S",
-      "騎馬": "A",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "瓶割り突撃",
-    "loyalty": 86
-  },
-  "木下藤吉郎": {
-    "統率": 94,
-    "武勇": 76,
-    "知略": 99,
-    "政道": 98,
-    "蛮勇": 30,
-    "age": 15,
-    "lifespan": 89,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "A",
-      "兵器": "S"
-    },
-    "art": "一夜城鼓舞",
-    "loyalty": 95
-  },
-  "前田利家": {
-    "統率": 88,
-    "武勇": 93,
-    "知略": 75,
-    "政道": 84,
-    "蛮勇": 88,
-    "age": 14,
-    "lifespan": 103,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "S",
-      "騎馬": "A",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "槍の又左",
-    "loyalty": 95
-  },
-  "丹羽長秀": {
-    "統率": 86,
-    "武勇": 78,
-    "知略": 86,
-    "政道": 94,
-    "蛮勇": 45,
-    "age": 17,
-    "lifespan": 102,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "C",
-      "鉄砲": "B",
-      "兵器": "S"
-    },
-    "art": "奇襲混乱",
-    "loyalty": 95
-  },
-  "滝川一益": {
-    "統率": 90,
-    "武勇": 88,
-    "知略": 90,
-    "政道": 80,
-    "蛮勇": 70,
-    "age": 27,
-    "lifespan": 94,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "S",
-      "兵器": "B"
-    },
-    "art": "鉄砲乱射",
-    "loyalty": 95
-  },
-  "池田恒興": {
-    "統率": 82,
-    "武勇": 85,
-    "知略": 72,
-    "政道": 74,
-    "蛮勇": 80,
-    "age": 16,
-    "lifespan": 88,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "佐々成政": {
-    "統率": 86,
-    "武勇": 90,
-    "知略": 74,
-    "政道": 70,
-    "蛮勇": 90,
-    "age": 16,
-    "lifespan": 94,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "林秀貞": {
-    "統率": 72,
-    "武勇": 65,
-    "知略": 78,
-    "政道": 86,
-    "蛮勇": 30,
-    "age": 39,
-    "lifespan": 98,
-    "alive": true,
-    "merit": 60,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "佐久間信盛": {
-    "統率": 80,
-    "武勇": 76,
-    "知略": 75,
-    "政道": 80,
-    "蛮勇": 45,
-    "age": 24,
-    "lifespan": 87,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "森可成": {
-    "統率": 84,
-    "武勇": 89,
-    "知略": 76,
-    "政道": 75,
-    "蛮勇": 86,
-    "age": 29,
-    "lifespan": 87,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "織田信行": {
-    "統率": 74,
-    "武勇": 70,
-    "知略": 72,
-    "政道": 76,
-    "蛮勇": 55,
-    "age": 16,
-    "lifespan": 90,
-    "alive": true,
-    "merit": 60,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "村井貞勝": {
-    "統率": 70,
-    "武勇": 60,
-    "知略": 85,
-    "政道": 95,
-    "蛮勇": 20,
-    "age": 24,
-    "lifespan": 99,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "本願寺顕如": {
-    "統率": 92,
-    "武勇": 75,
-    "知略": 95,
-    "政道": 96,
-    "蛮勇": 40,
-    "age": 19,
-    "lifespan": 98,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "C",
-      "鉄砲": "S",
-      "兵器": "A"
-    },
-    "art": "鉄砲乱射",
-    "loyalty": 95
-  },
-  "下間頼廉": {
-    "統率": 93,
-    "武勇": 90,
-    "知略": 88,
-    "政道": 82,
-    "蛮勇": 76,
-    "age": 15,
-    "lifespan": 97,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "A",
-      "騎馬": "A",
-      "鉄砲": "S",
-      "兵器": "B"
-    },
-    "art": "鉄砲乱射",
-    "loyalty": 95
-  },
-  "雑賀孫市": {
-    "統率": 92,
-    "武勇": 98,
-    "知略": 86,
-    "政道": 68,
-    "蛮勇": 92,
-    "age": 18,
-    "lifespan": 98,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "A",
-      "騎馬": "A",
-      "鉄砲": "S",
-      "兵器": "C"
-    },
-    "art": "八咫烏斉射",
-    "loyalty": 95
-  },
-  "本願寺教如": {
-    "統率": 84,
-    "武勇": 78,
-    "知略": 85,
-    "政道": 84,
-    "蛮勇": 72,
-    "age": 14,
-    "lifespan": 88,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "下間頼龍": {
-    "統率": 82,
-    "武勇": 80,
-    "知略": 82,
-    "政道": 78,
-    "蛮勇": 65,
-    "age": 20,
-    "lifespan": 104,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "土橋守重": {
-    "統率": 83,
-    "武勇": 88,
-    "知略": 76,
-    "政道": 66,
-    "蛮勇": 84,
-    "age": 28,
-    "lifespan": 87,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "S",
-      "兵器": "C"
-    },
-    "art": "鉄砲乱射",
-    "loyalty": 86
-  },
-  "鈴木重朝": {
-    "統率": 85,
-    "武勇": 92,
-    "知略": 78,
-    "政道": 65,
-    "蛮勇": 86,
-    "age": 20,
-    "lifespan": 86,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "S",
-      "兵器": "C"
-    },
-    "art": "鉄砲乱射",
-    "loyalty": 86
-  },
-  "狐島吉次": {
-    "統率": 78,
-    "武勇": 84,
-    "知略": 74,
-    "政道": 64,
-    "蛮勇": 78,
-    "age": 25,
-    "lifespan": 85,
-    "alive": true,
-    "merit": 60,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "下間頼照": {
-    "統率": 85,
-    "武勇": 82,
-    "知略": 82,
-    "政道": 78,
-    "蛮勇": 74,
-    "age": 35,
-    "lifespan": 102,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "七里頼周": {
-    "統率": 82,
-    "武勇": 78,
-    "知略": 84,
-    "政道": 76,
-    "蛮勇": 68,
-    "age": 34,
-    "lifespan": 97,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "杉浦玄任": {
-    "統率": 84,
-    "武勇": 86,
-    "知略": 80,
-    "政道": 72,
-    "蛮勇": 80,
-    "age": 38,
-    "lifespan": 98,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "下間頼純": {
-    "統率": 78,
-    "武勇": 74,
-    "知略": 79,
-    "政道": 77,
-    "蛮勇": 50,
-    "age": 32,
-    "lifespan": 91,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "超勝寺実顕": {
-    "統率": 76,
-    "武勇": 70,
-    "知略": 82,
-    "政道": 80,
-    "蛮勇": 45,
-    "age": 42,
-    "lifespan": 93,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "鏑木頼信": {
-    "統率": 80,
-    "武勇": 83,
-    "知略": 75,
-    "政道": 72,
-    "蛮勇": 75,
-    "age": 36,
-    "lifespan": 95,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "宇津呂丹後": {
-    "統率": 77,
-    "武勇": 79,
-    "知略": 74,
-    "政道": 70,
-    "蛮勇": 70,
-    "age": 40,
-    "lifespan": 96,
-    "alive": true,
-    "merit": 60,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "足利義輝": {
-    "統率": 88,
-    "武勇": 100,
-    "知略": 82,
-    "政道": 82,
-    "蛮勇": 92,
-    "age": 16,
-    "lifespan": 100,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "A",
-      "騎馬": "A",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "剣豪将軍",
-    "loyalty": 95
-  },
-  "細川藤孝": {
-    "統率": 84,
-    "武勇": 80,
-    "知略": 95,
-    "政道": 96,
-    "蛮勇": 35,
-    "age": 18,
-    "lifespan": 92,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "C",
-      "鉄砲": "B",
-      "兵器": "S"
-    },
-    "art": "奇襲混乱",
-    "loyalty": 95
-  },
-  "三好長慶": {
-    "統率": 94,
-    "武勇": 85,
-    "知略": 94,
-    "政道": 96,
-    "蛮勇": 58,
-    "age": 30,
-    "lifespan": 101,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "A",
-      "兵器": "A"
-    },
-    "art": "鉄砲乱射",
-    "loyalty": 95
-  },
-  "松永久秀": {
-    "統率": 88,
-    "武勇": 82,
-    "知略": 99,
-    "政道": 90,
-    "蛮勇": 75,
-    "age": 42,
-    "lifespan": 93,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "A",
-      "兵器": "S"
-    },
-    "art": "鉄砲乱射",
-    "loyalty": 95
-  },
-  "十河一存": {
-    "統率": 90,
-    "武勇": 97,
-    "知略": 72,
-    "政道": 65,
-    "蛮勇": 96,
-    "age": 20,
-    "lifespan": 90,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "A",
-      "騎馬": "A",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "猛突撃",
-    "loyalty": 86
-  },
-  "三好義賢": {
-    "統率": 88,
-    "武勇": 84,
-    "知略": 88,
-    "政道": 86,
-    "蛮勇": 70,
-    "age": 25,
-    "lifespan": 91,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "安宅冬康": {
-    "統率": 84,
-    "武勇": 78,
-    "知略": 86,
-    "政道": 85,
-    "蛮勇": 45,
-    "age": 24,
-    "lifespan": 104,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "和田惟政": {
-    "統率": 82,
-    "武勇": 84,
-    "知略": 80,
-    "政道": 78,
-    "蛮勇": 76,
-    "age": 22,
-    "lifespan": 98,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "荒木村重": {
-    "統率": 85,
-    "武勇": 86,
-    "知略": 82,
-    "政道": 79,
-    "蛮勇": 72,
-    "age": 17,
-    "lifespan": 85,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "高山右近": {
-    "統率": 86,
-    "武勇": 84,
-    "知略": 88,
-    "政道": 88,
-    "蛮勇": 65,
-    "age": 14,
-    "lifespan": 94,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "今井宗久": {
-    "統率": 75,
-    "武勇": 62,
-    "知略": 94,
-    "政道": 100,
-    "蛮勇": 25,
-    "age": 32,
-    "lifespan": 86,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "S",
-      "兵器": "A"
-    },
-    "art": "鉄砲乱射",
-    "loyalty": 95
-  },
-  "千利休": {
-    "統率": 68,
-    "武勇": 55,
-    "知略": 92,
-    "政道": 99,
-    "蛮勇": 20,
-    "age": 30,
-    "lifespan": 101,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "A"
-    },
-    "art": "奇襲混乱",
-    "loyalty": 86
-  },
-  "津田宗及": {
-    "統率": 72,
-    "武勇": 60,
-    "知略": 90,
-    "政道": 97,
-    "蛮勇": 22,
-    "age": 28,
-    "lifespan": 96,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "A"
-    },
-    "art": "奇襲混乱",
-    "loyalty": 86
-  },
-  "小西隆佐": {
-    "統率": 74,
-    "武勇": 66,
-    "知略": 86,
-    "政道": 94,
-    "蛮勇": 30,
-    "age": 31,
-    "lifespan": 101,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "納屋助左衛門": {
-    "統率": 70,
-    "武勇": 72,
-    "知略": 88,
-    "政道": 92,
-    "蛮勇": 65,
-    "age": 26,
-    "lifespan": 89,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "日比屋了珪": {
-    "統率": 68,
-    "武勇": 58,
-    "知略": 84,
-    "政道": 93,
-    "蛮勇": 25,
-    "age": 35,
-    "lifespan": 87,
-    "alive": true,
-    "merit": 60,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "松浦隆信": {
-    "統率": 84,
-    "武勇": 82,
-    "知略": 86,
-    "政道": 85,
-    "蛮勇": 68,
-    "age": 23,
-    "lifespan": 98,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "百地三太夫": {
-    "統率": 90,
-    "武勇": 96,
-    "知略": 98,
-    "政道": 78,
-    "蛮勇": 70,
-    "age": 40,
-    "lifespan": 97,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "A",
-      "騎馬": "A",
-      "鉄砲": "A",
-      "兵器": "S"
-    },
-    "art": "伊賀忍法",
-    "loyalty": 95
-  },
-  "服部半蔵": {
-    "統率": 89,
-    "武勇": 97,
-    "知略": 95,
-    "政道": 76,
-    "蛮勇": 75,
-    "age": 15,
-    "lifespan": 100,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "A",
-      "騎馬": "A",
-      "鉄砲": "A",
-      "兵器": "S"
-    },
-    "art": "鬼半蔵奇襲",
-    "loyalty": 95
-  },
-  "藤林長門守": {
-    "統率": 87,
-    "武勇": 92,
-    "知略": 96,
-    "政道": 75,
-    "蛮勇": 68,
-    "age": 38,
-    "lifespan": 96,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "A",
-      "兵器": "B"
-    },
-    "art": "鉄砲乱射",
-    "loyalty": 95
-  },
-  "滝野吉政": {
-    "統率": 83,
-    "武勇": 88,
-    "知略": 86,
-    "政道": 70,
-    "蛮勇": 78,
-    "age": 32,
-    "lifespan": 86,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "植田光次": {
-    "統率": 82,
-    "武勇": 86,
-    "知略": 85,
-    "政道": 68,
-    "蛮勇": 76,
-    "age": 29,
-    "lifespan": 99,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "望月出雲守": {
-    "統率": 80,
-    "武勇": 84,
-    "知略": 90,
-    "政道": 72,
-    "蛮勇": 62,
-    "age": 36,
-    "lifespan": 99,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "伴長信": {
-    "統率": 79,
-    "武勇": 85,
-    "知略": 84,
-    "政道": 68,
-    "蛮勇": 74,
-    "age": 30,
-    "lifespan": 105,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "B",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "浅井久政": {
-    "統率": 76,
-    "武勇": 72,
-    "知略": 78,
-    "政道": 80,
-    "蛮勇": 40,
-    "age": 26,
-    "lifespan": 94,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "浅井長政": {
-    "統率": 91,
-    "武勇": 92,
-    "知略": 82,
-    "政道": 84,
-    "蛮勇": 85,
-    "age": 14,
-    "lifespan": 86,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "A",
-      "騎馬": "A",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "猛突撃",
-    "loyalty": 95
-  },
-  "磯野員昌": {
-    "統率": 88,
-    "武勇": 93,
-    "知略": 76,
-    "政道": 72,
-    "蛮勇": 90,
-    "age": 28,
-    "lifespan": 85,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "A",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "猛突撃",
-    "loyalty": 86
-  },
-  "遠藤直経": {
-    "統率": 83,
-    "武勇": 88,
-    "知略": 84,
-    "政道": 74,
-    "蛮勇": 86,
-    "age": 21,
-    "lifespan": 92,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "赤尾清綱": {
-    "統率": 82,
-    "武勇": 84,
-    "知略": 82,
-    "政道": 78,
-    "蛮勇": 72,
-    "age": 37,
-    "lifespan": 102,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "海北綱親": {
-    "統率": 85,
-    "武勇": 86,
-    "知略": 84,
-    "政道": 80,
-    "蛮勇": 74,
-    "age": 41,
-    "lifespan": 96,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "雨森清貞": {
-    "統率": 84,
-    "武勇": 85,
-    "知略": 83,
-    "政道": 77,
-    "蛮勇": 75,
-    "age": 39,
-    "lifespan": 97,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "阿閉貞征": {
-    "統率": 78,
-    "武勇": 80,
-    "知略": 75,
-    "政道": 70,
-    "蛮勇": 65,
-    "age": 24,
-    "lifespan": 93,
-    "alive": true,
-    "merit": 60,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "宮部継潤": {
-    "統率": 83,
-    "武勇": 79,
-    "知略": 88,
-    "政道": 86,
-    "蛮勇": 55,
-    "age": 24,
-    "lifespan": 89,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "蒲生賢秀": {
-    "統率": 82,
-    "武勇": 80,
-    "知略": 84,
-    "政道": 85,
-    "蛮勇": 58,
-    "age": 18,
-    "lifespan": 95,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "北畠具教": {
-    "統率": 85,
-    "武勇": 97,
-    "知略": 80,
-    "政道": 78,
-    "蛮勇": 86,
-    "age": 24,
-    "lifespan": 105,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "S",
-      "騎馬": "A",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "猛突撃",
-    "loyalty": 95
-  },
-  "鳥屋尾満栄": {
-    "統率": 80,
-    "武勇": 78,
-    "知略": 85,
-    "政道": 82,
-    "蛮勇": 50,
-    "age": 33,
-    "lifespan": 102,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "九鬼嘉隆": {
-    "統率": 90,
-    "武勇": 91,
-    "知略": 88,
-    "政道": 78,
-    "蛮勇": 84,
-    "age": 15,
-    "lifespan": 98,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "S",
-      "兵器": "B"
-    },
-    "art": "鉄甲船砲撃",
-    "loyalty": 95
-  },
-  "長野具藤": {
-    "統率": 76,
-    "武勇": 75,
-    "知略": 76,
-    "政道": 75,
-    "蛮勇": 60,
-    "age": 18,
-    "lifespan": 92,
-    "alive": true,
-    "merit": 60,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "神戸具盛": {
-    "統率": 78,
-    "武勇": 76,
-    "知略": 78,
-    "政道": 77,
-    "蛮勇": 58,
-    "age": 28,
-    "lifespan": 98,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "木造具政": {
-    "統率": 77,
-    "武勇": 74,
-    "知略": 82,
-    "政道": 76,
-    "蛮勇": 52,
-    "age": 22,
-    "lifespan": 104,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "関盛信": {
-    "統率": 79,
-    "武勇": 80,
-    "知略": 77,
-    "政道": 75,
-    "蛮勇": 62,
-    "age": 25,
-    "lifespan": 95,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "朝倉宗滴": {
-    "統率": 97,
-    "武勇": 95,
-    "知略": 94,
-    "政道": 90,
-    "蛮勇": 78,
-    "age": 75,
-    "lifespan": 105,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "S",
-      "騎馬": "A",
-      "鉄砲": "A",
-      "兵器": "A"
-    },
-    "art": "鉄砲乱射",
-    "loyalty": 95
-  },
-  "朝倉義景": {
-    "統率": 78,
-    "武勇": 70,
-    "知略": 76,
-    "政道": 84,
-    "蛮勇": 30,
-    "age": 19,
-    "lifespan": 96,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "朝倉景健": {
-    "統率": 84,
-    "武勇": 86,
-    "知略": 78,
-    "政道": 75,
-    "蛮勇": 76,
-    "age": 16,
-    "lifespan": 93,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "真柄直隆": {
-    "統率": 80,
-    "武勇": 98,
-    "知略": 65,
-    "政道": 60,
-    "蛮勇": 98,
-    "age": 22,
-    "lifespan": 103,
-    "alive": true,
-    "merit": 60,
-    "apt": {
-      "足軽": "S",
-      "騎馬": "B",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "山崎吉家": {
-    "統率": 85,
-    "武勇": 84,
-    "知略": 84,
-    "政道": 80,
-    "蛮勇": 70,
-    "age": 38,
-    "lifespan": 95,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "朝倉景鏡": {
-    "統率": 79,
-    "武勇": 78,
-    "知略": 80,
-    "政道": 74,
-    "蛮勇": 55,
-    "age": 26,
-    "lifespan": 102,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "前波吉継": {
-    "統率": 76,
-    "武勇": 75,
-    "知略": 77,
-    "政道": 75,
-    "蛮勇": 60,
-    "age": 28,
-    "lifespan": 93,
-    "alive": true,
-    "merit": 60,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "河合吉統": {
-    "統率": 78,
-    "武勇": 76,
-    "知略": 82,
-    "政道": 82,
-    "蛮勇": 50,
-    "age": 31,
-    "lifespan": 103,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "富田長繁": {
-    "統率": 84,
-    "武勇": 91,
-    "知略": 74,
-    "政道": 68,
-    "蛮勇": 92,
-    "age": 16,
-    "lifespan": 99,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "斎藤道三": {
-    "統率": 96,
-    "武勇": 90,
-    "知略": 99,
-    "政道": 94,
-    "蛮勇": 72,
-    "age": 58,
-    "lifespan": 92,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "A",
-      "騎馬": "A",
-      "鉄砲": "A",
-      "兵器": "S"
-    },
-    "art": "蝮の毒牙",
-    "loyalty": 95
-  },
-  "斎藤義龍": {
-    "統率": 89,
-    "武勇": 90,
-    "知略": 82,
-    "政道": 76,
-    "蛮勇": 82,
-    "age": 25,
-    "lifespan": 93,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "竹中半兵衛": {
-    "統率": 95,
-    "武勇": 70,
-    "知略": 100,
-    "政道": 90,
-    "蛮勇": 15,
-    "age": 15,
-    "lifespan": 90,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "C",
-      "鉄砲": "A",
-      "兵器": "S"
-    },
-    "art": "十面埋伏",
-    "loyalty": 95
-  },
-  "明智光秀": {
-    "統率": 94,
-    "武勇": 85,
-    "知略": 96,
-    "政道": 95,
-    "蛮勇": 55,
-    "age": 24,
-    "lifespan": 93,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "S",
-      "兵器": "A"
-    },
-    "art": "桔梗斉射",
-    "loyalty": 95
-  },
-  "稲葉一鉄": {
-    "統率": 85,
-    "武勇": 87,
-    "知略": 82,
-    "政道": 80,
-    "蛮勇": 78,
-    "age": 36,
-    "lifespan": 95,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "安藤守就": {
-    "統率": 83,
-    "武勇": 82,
-    "知略": 84,
-    "政道": 82,
-    "蛮勇": 65,
-    "age": 48,
-    "lifespan": 90,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "氏家卜全": {
-    "統率": 84,
-    "武勇": 83,
-    "知略": 82,
-    "政道": 81,
-    "蛮勇": 70,
-    "age": 39,
-    "lifespan": 90,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "長井道利": {
-    "統率": 82,
-    "武勇": 80,
-    "知略": 88,
-    "政道": 82,
-    "蛮勇": 60,
-    "age": 42,
-    "lifespan": 99,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "日根野弘就": {
-    "統率": 83,
-    "武勇": 86,
-    "知略": 80,
-    "政道": 76,
-    "蛮勇": 78,
-    "age": 34,
-    "lifespan": 94,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "不破光治": {
-    "統率": 80,
-    "武勇": 79,
-    "知略": 81,
-    "政道": 82,
-    "蛮勇": 58,
-    "age": 28,
-    "lifespan": 102,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "松平広忠": {
-    "統率": 82,
-    "武勇": 78,
-    "知略": 80,
-    "政道": 84,
-    "蛮勇": 55,
-    "age": 26,
-    "lifespan": 104,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "竹千代": {
-    "統率": 97,
-    "武勇": 90,
-    "知略": 94,
-    "政道": 98,
-    "蛮勇": 50,
-    "age": 14,
-    "lifespan": 90,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "A",
-      "騎馬": "A",
-      "鉄砲": "A",
-      "兵器": "A"
-    },
-    "art": "鉄砲乱射",
-    "loyalty": 95
-  },
-  "本多忠勝": {
-    "統率": 94,
-    "武勇": 100,
-    "知略": 80,
-    "政道": 74,
-    "蛮勇": 95,
-    "age": 14,
-    "lifespan": 92,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "S",
-      "騎馬": "A",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "蜻蛉切一閃",
-    "loyalty": 95
-  },
-  "酒井忠次": {
-    "統率": 90,
-    "武勇": 87,
-    "知略": 88,
-    "政道": 86,
-    "蛮勇": 70,
-    "age": 25,
-    "lifespan": 96,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "榊原康政": {
-    "統率": 91,
-    "武勇": 88,
-    "知略": 86,
-    "政道": 84,
-    "蛮勇": 76,
-    "age": 14,
-    "lifespan": 102,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "井伊直政": {
-    "統率": 92,
-    "武勇": 94,
-    "知略": 82,
-    "政道": 78,
-    "蛮勇": 92,
-    "age": 14,
-    "lifespan": 101,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "A",
-      "騎馬": "S",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "猛突撃",
-    "loyalty": 95
-  },
-  "鳥居元忠": {
-    "統率": 85,
-    "武勇": 88,
-    "知略": 78,
-    "政道": 76,
-    "蛮勇": 86,
-    "age": 15,
-    "lifespan": 97,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "大久保忠世": {
-    "統率": 86,
-    "武勇": 87,
-    "知略": 82,
-    "政道": 80,
-    "蛮勇": 75,
-    "age": 20,
-    "lifespan": 101,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "石川数正": {
-    "統率": 82,
-    "武勇": 78,
-    "知略": 86,
-    "政道": 88,
-    "蛮勇": 45,
-    "age": 19,
-    "lifespan": 104,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "渡辺守綱": {
-    "統率": 83,
-    "武勇": 91,
-    "知略": 74,
-    "政道": 70,
-    "蛮勇": 88,
-    "age": 16,
-    "lifespan": 91,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "今川義元": {
-    "統率": 93,
-    "武勇": 84,
-    "知略": 90,
-    "政道": 96,
-    "蛮勇": 62,
-    "age": 33,
-    "lifespan": 105,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "A",
-      "兵器": "A"
-    },
-    "art": "鉄砲乱射",
-    "loyalty": 95
-  },
-  "太原雪斎": {
-    "統率": 96,
-    "武勇": 75,
-    "知略": 99,
-    "政道": 98,
-    "蛮勇": 25,
-    "age": 56,
-    "lifespan": 100,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "A",
-      "兵器": "S"
-    },
-    "art": "鉄砲乱射",
-    "loyalty": 95
-  },
-  "朝比奈泰朝": {
-    "統率": 88,
-    "武勇": 91,
-    "知略": 80,
-    "政道": 78,
-    "蛮勇": 84,
-    "age": 32,
-    "lifespan": 104,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "岡部元信": {
-    "統率": 87,
-    "武勇": 89,
-    "知略": 82,
-    "政道": 76,
-    "蛮勇": 85,
-    "age": 30,
-    "lifespan": 101,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "鵜殿長照": {
-    "統率": 83,
-    "武勇": 84,
-    "知略": 80,
-    "政道": 78,
-    "蛮勇": 72,
-    "age": 28,
-    "lifespan": 98,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "井伊直盛": {
-    "統率": 81,
-    "武勇": 80,
-    "知略": 79,
-    "政道": 82,
-    "蛮勇": 68,
-    "age": 45,
-    "lifespan": 94,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "飯尾連龍": {
-    "統率": 80,
-    "武勇": 82,
-    "知略": 81,
-    "政道": 76,
-    "蛮勇": 70,
-    "age": 31,
-    "lifespan": 90,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "天野景貫": {
-    "統率": 79,
-    "武勇": 83,
-    "知略": 78,
-    "政道": 74,
-    "蛮勇": 72,
-    "age": 35,
-    "lifespan": 91,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "今川氏真": {
-    "統率": 68,
-    "武勇": 65,
-    "知略": 75,
-    "政道": 85,
-    "蛮勇": 25,
-    "age": 14,
-    "lifespan": 93,
-    "alive": true,
-    "merit": 60,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "庵原忠胤": {
-    "統率": 85,
-    "武勇": 86,
-    "知略": 84,
-    "政道": 80,
-    "蛮勇": 74,
-    "age": 34,
-    "lifespan": 97,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "葛山氏元": {
-    "統率": 78,
-    "武勇": 79,
-    "知略": 77,
-    "政道": 76,
-    "蛮勇": 60,
-    "age": 32,
-    "lifespan": 94,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "瀬名氏俊": {
-    "統率": 77,
-    "武勇": 76,
-    "知略": 78,
-    "政道": 75,
-    "蛮勇": 58,
-    "age": 30,
-    "lifespan": 104,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "畠山義総": {
-    "統率": 86,
-    "武勇": 78,
-    "知略": 86,
-    "政道": 94,
-    "蛮勇": 45,
-    "age": 60,
-    "lifespan": 90,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "C",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "遊佐続光": {
-    "統率": 80,
-    "武勇": 77,
-    "知略": 86,
-    "政道": 78,
-    "蛮勇": 55,
-    "age": 35,
-    "lifespan": 101,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "温井総貞": {
-    "統率": 82,
-    "武勇": 84,
-    "知略": 82,
-    "政道": 80,
-    "蛮勇": 70,
-    "age": 42,
-    "lifespan": 101,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "長続連": {
-    "統率": 85,
-    "武勇": 84,
-    "知略": 85,
-    "政道": 83,
-    "蛮勇": 68,
-    "age": 36,
-    "lifespan": 99,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "神保長職": {
-    "統率": 84,
-    "武勇": 82,
-    "知略": 83,
-    "政道": 82,
-    "蛮勇": 66,
-    "age": 38,
-    "lifespan": 88,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "椎名康胤": {
-    "統率": 81,
-    "武勇": 80,
-    "知略": 80,
-    "政道": 79,
-    "蛮勇": 64,
-    "age": 34,
-    "lifespan": 102,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "三宅総広": {
-    "統率": 78,
-    "武勇": 79,
-    "知略": 77,
-    "政道": 76,
-    "蛮勇": 60,
-    "age": 30,
-    "lifespan": 100,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "武田晴信": {
-    "統率": 100,
-    "武勇": 95,
-    "知略": 98,
-    "政道": 96,
-    "蛮勇": 65,
-    "age": 31,
-    "lifespan": 89,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "A",
-      "騎馬": "S",
-      "鉄砲": "A",
-      "兵器": "A"
-    },
-    "art": "風林火山",
-    "loyalty": 95
-  },
-  "武田信繁": {
-    "統率": 94,
-    "武勇": 90,
-    "知略": 92,
-    "政道": 92,
-    "蛮勇": 78,
-    "age": 27,
-    "lifespan": 93,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "A",
-      "騎馬": "A",
-      "鉄砲": "A",
-      "兵器": "A"
-    },
-    "art": "鉄砲乱射",
-    "loyalty": 95
-  },
-  "山本勘助": {
-    "統率": 90,
-    "武勇": 84,
-    "知略": 99,
-    "政道": 82,
-    "蛮勇": 76,
-    "age": 52,
-    "lifespan": 91,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "A",
-      "兵器": "S"
-    },
-    "art": "鉄砲乱射",
-    "loyalty": 95
-  },
-  "山県昌景": {
-    "統率": 96,
-    "武勇": 97,
-    "知略": 84,
-    "政道": 76,
-    "蛮勇": 94,
-    "age": 23,
-    "lifespan": 94,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "A",
-      "騎馬": "S",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "赤備え突撃",
-    "loyalty": 95
-  },
-  "馬場信春": {
-    "統率": 94,
-    "武勇": 92,
-    "知略": 90,
-    "政道": 80,
-    "蛮勇": 86,
-    "age": 37,
-    "lifespan": 85,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "A",
-      "騎馬": "S",
-      "鉄砲": "A",
-      "兵器": "B"
-    },
-    "art": "美濃守鉄壁",
-    "loyalty": 95
-  },
-  "高坂昌信": {
-    "統率": 93,
-    "武勇": 86,
-    "知略": 94,
-    "政道": 90,
-    "蛮勇": 55,
-    "age": 25,
-    "lifespan": 105,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "A",
-      "兵器": "A"
-    },
-    "art": "鉄砲乱射",
-    "loyalty": 95
-  },
-  "真田幸隆": {
-    "統率": 90,
-    "武勇": 82,
-    "知略": 98,
-    "政道": 86,
-    "蛮勇": 45,
-    "age": 39,
-    "lifespan": 89,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "A",
-      "兵器": "S"
-    },
-    "art": "鉄砲乱射",
-    "loyalty": 95
-  },
-  "内藤昌豊": {
-    "統率": 91,
-    "武勇": 86,
-    "知略": 90,
-    "政道": 88,
-    "蛮勇": 68,
-    "age": 30,
-    "lifespan": 99,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "S",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "猛突撃",
-    "loyalty": 95
-  },
-  "秋山信友": {
-    "統率": 87,
-    "武勇": 89,
-    "知略": 86,
-    "政道": 78,
-    "蛮勇": 84,
-    "age": 25,
-    "lifespan": 94,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "S",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "猛突撃",
-    "loyalty": 95
-  },
-  "板垣信方": {
-    "統率": 89,
-    "武勇": 91,
-    "知略": 80,
-    "政道": 78,
-    "蛮勇": 88,
-    "age": 52,
-    "lifespan": 96,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "飯富虎昌": {
-    "統率": 91,
-    "武勇": 94,
-    "知略": 78,
-    "政道": 76,
-    "蛮勇": 92,
-    "age": 48,
-    "lifespan": 86,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "A",
-      "騎馬": "S",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "猛突撃",
-    "loyalty": 95
-  },
-  "小山田信茂": {
-    "統率": 84,
-    "武勇": 82,
-    "知略": 84,
-    "政道": 80,
-    "蛮勇": 58,
-    "age": 22,
-    "lifespan": 90,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "甘利虎泰": {
-    "統率": 89,
-    "武勇": 92,
-    "知略": 79,
-    "政道": 75,
-    "蛮勇": 90,
-    "age": 50,
-    "lifespan": 100,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "穴山信君": {
-    "統率": 83,
-    "武勇": 80,
-    "知略": 86,
-    "政道": 84,
-    "蛮勇": 48,
-    "age": 18,
-    "lifespan": 104,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "保科正俊": {
-    "統率": 88,
-    "武勇": 93,
-    "知略": 80,
-    "政道": 76,
-    "蛮勇": 86,
-    "age": 41,
-    "lifespan": 93,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "A",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "猛突撃",
-    "loyalty": 95
-  },
-  "木曾義康": {
-    "統率": 82,
-    "武勇": 81,
-    "知略": 82,
-    "政道": 80,
-    "蛮勇": 62,
-    "age": 38,
-    "lifespan": 91,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "村上義清": {
-    "統率": 91,
-    "武勇": 94,
-    "知略": 80,
-    "政道": 78,
-    "蛮勇": 90,
-    "age": 51,
-    "lifespan": 90,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "A",
-      "騎馬": "S",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "猛突撃",
-    "loyalty": 95
-  },
-  "小笠原長時": {
-    "統率": 82,
-    "武勇": 84,
-    "知略": 78,
-    "政道": 76,
-    "蛮勇": 70,
-    "age": 38,
-    "lifespan": 92,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "真田信綱": {
-    "統率": 87,
-    "武勇": 92,
-    "知略": 80,
-    "政道": 75,
-    "蛮勇": 90,
-    "age": 15,
-    "lifespan": 98,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "多田満頼": {
-    "統率": 84,
-    "武勇": 90,
-    "知略": 81,
-    "政道": 72,
-    "蛮勇": 85,
-    "age": 46,
-    "lifespan": 98,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "原虎胤": {
-    "統率": 88,
-    "武勇": 93,
-    "知略": 82,
-    "政道": 74,
-    "蛮勇": 88,
-    "age": 55,
-    "lifespan": 105,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "A",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "猛突撃",
-    "loyalty": 95
-  },
-  "横田高松": {
-    "統率": 86,
-    "武勇": 91,
-    "知略": 83,
-    "政道": 73,
-    "蛮勇": 86,
-    "age": 62,
-    "lifespan": 89,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "小幡憲重": {
-    "統率": 85,
-    "武勇": 89,
-    "知略": 78,
-    "政道": 72,
-    "蛮勇": 84,
-    "age": 35,
-    "lifespan": 90,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "北条氏康": {
-    "統率": 98,
-    "武勇": 91,
-    "知略": 94,
-    "政道": 100,
-    "蛮勇": 72,
-    "age": 37,
-    "lifespan": 85,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "A",
-      "騎馬": "A",
-      "鉄砲": "A",
-      "兵器": "S"
-    },
-    "art": "相模の獅子",
-    "loyalty": 95
-  },
-  "北条綱成": {
-    "統率": 96,
-    "武勇": 98,
-    "知略": 82,
-    "政道": 76,
-    "蛮勇": 95,
-    "age": 37,
-    "lifespan": 94,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "S",
-      "騎馬": "S",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "黄備え突撃",
-    "loyalty": 95
-  },
-  "北条幻庵": {
-    "統率": 80,
-    "武勇": 68,
-    "知略": 94,
-    "政道": 96,
-    "蛮勇": 25,
-    "age": 59,
-    "lifespan": 97,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "B",
-      "兵器": "A"
-    },
-    "art": "奇襲混乱",
-    "loyalty": 95
-  },
-  "松田憲秀": {
-    "統率": 82,
-    "武勇": 76,
-    "知略": 86,
-    "政道": 88,
-    "蛮勇": 50,
-    "age": 32,
-    "lifespan": 88,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "笠原康勝": {
-    "統率": 83,
-    "武勇": 84,
-    "知略": 78,
-    "政道": 80,
-    "蛮勇": 72,
-    "age": 28,
-    "lifespan": 87,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "北条氏政": {
-    "統率": 85,
-    "武勇": 80,
-    "知略": 82,
-    "政道": 88,
-    "蛮勇": 52,
-    "age": 14,
-    "lifespan": 98,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "北条氏照": {
-    "統率": 90,
-    "武勇": 88,
-    "知略": 86,
-    "政道": 84,
-    "蛮勇": 78,
-    "age": 14,
-    "lifespan": 92,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "北条氏邦": {
-    "統率": 88,
-    "武勇": 89,
-    "知略": 82,
-    "政道": 80,
-    "蛮勇": 82,
-    "age": 14,
-    "lifespan": 90,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "北条氏規": {
-    "統率": 87,
-    "武勇": 83,
-    "知略": 90,
-    "政道": 89,
-    "蛮勇": 60,
-    "age": 14,
-    "lifespan": 102,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "大道寺政繁": {
-    "統率": 84,
-    "武勇": 80,
-    "知略": 84,
-    "政道": 88,
-    "蛮勇": 58,
-    "age": 19,
-    "lifespan": 103,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "C",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "風魔小太郎": {
-    "統率": 86,
-    "武勇": 96,
-    "知略": 94,
-    "政道": 65,
-    "蛮勇": 88,
-    "age": 28,
-    "lifespan": 98,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "A",
-      "鉄砲": "B",
-      "兵器": "S"
-    },
-    "art": "風魔幻術",
-    "loyalty": 95
-  },
-  "成田長泰": {
-    "統率": 82,
-    "武勇": 84,
-    "知略": 80,
-    "政道": 80,
-    "蛮勇": 70,
-    "age": 42,
-    "lifespan": 98,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "長野業正": {
-    "統率": 95,
-    "武勇": 91,
-    "知略": 92,
-    "政道": 88,
-    "蛮勇": 75,
-    "age": 61,
-    "lifespan": 89,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "S",
-      "騎馬": "A",
-      "鉄砲": "A",
-      "兵器": "B"
-    },
-    "art": "上州黄斑",
-    "loyalty": 95
-  },
-  "上泉信綱": {
-    "統率": 90,
-    "武勇": 100,
-    "知略": 88,
-    "政道": 72,
-    "蛮勇": 85,
-    "age": 44,
-    "lifespan": 87,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "S",
-      "騎馬": "A",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "新陰流奥義",
-    "loyalty": 95
-  },
-  "長野業盛": {
-    "統率": 84,
-    "武勇": 86,
-    "知略": 82,
-    "政道": 80,
-    "蛮勇": 78,
-    "age": 16,
-    "lifespan": 88,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "小幡信貞": {
-    "統率": 85,
-    "武勇": 88,
-    "知略": 79,
-    "政道": 76,
-    "蛮勇": 80,
-    "age": 24,
-    "lifespan": 95,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "由良成繁": {
-    "統率": 84,
-    "武勇": 85,
-    "知略": 84,
-    "政道": 82,
-    "蛮勇": 74,
-    "age": 46,
-    "lifespan": 97,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "長尾憲景": {
-    "統率": 81,
-    "武勇": 80,
-    "知略": 80,
-    "政道": 79,
-    "蛮勇": 65,
-    "age": 40,
-    "lifespan": 87,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "疋田景兼": {
-    "統率": 82,
-    "武勇": 96,
-    "知略": 80,
-    "政道": 68,
-    "蛮勇": 86,
-    "age": 25,
-    "lifespan": 85,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "長尾景虎": {
-    "統率": 100,
-    "武勇": 100,
-    "知略": 90,
-    "政道": 80,
-    "蛮勇": 92,
-    "age": 22,
-    "lifespan": 96,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "S",
-      "騎馬": "S",
-      "鉄砲": "A",
-      "兵器": "B"
-    },
-    "art": "車懸り",
-    "loyalty": 95
-  },
-  "直江景綱": {
-    "統率": 88,
-    "武勇": 80,
-    "知略": 92,
-    "政道": 95,
-    "蛮勇": 50,
-    "age": 43,
-    "lifespan": 92,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "A"
-    },
-    "art": "奇襲混乱",
-    "loyalty": 95
-  },
-  "柿崎景家": {
-    "統率": 93,
-    "武勇": 98,
-    "知略": 70,
-    "政道": 68,
-    "蛮勇": 97,
-    "age": 39,
-    "lifespan": 105,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "A",
-      "騎馬": "S",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "鬼神猛撃",
-    "loyalty": 86
-  },
-  "宇佐美定満": {
-    "統率": 92,
-    "武勇": 78,
-    "知略": 96,
-    "政道": 88,
-    "蛮勇": 40,
-    "age": 63,
-    "lifespan": 93,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "A",
-      "兵器": "S"
-    },
-    "art": "鉄砲乱射",
-    "loyalty": 95
-  },
-  "斎藤朝信": {
-    "統率": 90,
-    "武勇": 88,
-    "知略": 88,
-    "政道": 92,
-    "蛮勇": 74,
-    "age": 25,
-    "lifespan": 85,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "本庄繁長": {
-    "統率": 91,
-    "武勇": 93,
-    "知略": 85,
-    "政道": 76,
-    "蛮勇": 88,
-    "age": 14,
-    "lifespan": 89,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "A",
-      "騎馬": "S",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "猛突撃",
-    "loyalty": 95
-  },
-  "北条高広": {
-    "統率": 86,
-    "武勇": 92,
-    "知略": 74,
-    "政道": 70,
-    "蛮勇": 92,
-    "age": 35,
-    "lifespan": 92,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "新発田長敦": {
-    "統率": 85,
-    "武勇": 86,
-    "知略": 82,
-    "政道": 82,
-    "蛮勇": 76,
-    "age": 16,
-    "lifespan": 96,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "色部勝長": {
-    "統率": 86,
-    "武勇": 88,
-    "知略": 80,
-    "政道": 78,
-    "蛮勇": 80,
-    "age": 45,
-    "lifespan": 103,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "中条藤資": {
-    "統率": 85,
-    "武勇": 89,
-    "知略": 78,
-    "政道": 75,
-    "蛮勇": 85,
-    "age": 52,
-    "lifespan": 102,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "甘粕景持": {
-    "統率": 88,
-    "武勇": 89,
-    "知略": 82,
-    "政道": 77,
-    "蛮勇": 82,
-    "age": 26,
-    "lifespan": 89,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "S",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "猛突撃",
-    "loyalty": 95
-  },
-  "鬼小島弥太郎": {
-    "統率": 82,
-    "武勇": 97,
-    "知略": 70,
-    "政道": 65,
-    "蛮勇": 98,
-    "age": 25,
-    "lifespan": 105,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "S",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "猛突撃",
-    "loyalty": 86
-  },
-  "真田昌幸": {
-    "統率": 96,
-    "武勇": 86,
-    "知略": 100,
-    "政道": 90,
-    "蛮勇": 50,
-    "age": 14,
-    "lifespan": 89,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "A",
-      "騎馬": "B",
-      "鉄砲": "A",
-      "兵器": "S"
-    },
-    "art": "表裏比興",
-    "loyalty": 95
-  },
-  "黒田官兵衛": {
-    "統率": 93,
-    "武勇": 78,
-    "知略": 100,
-    "政道": 95,
-    "蛮勇": 35,
-    "age": 14,
-    "lifespan": 105,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "A",
-      "兵器": "S"
-    },
-    "art": "神算鬼謀",
-    "loyalty": 95
-  },
-  "島左近": {
-    "統率": 93,
-    "武勇": 92,
-    "知略": 91,
-    "政道": 80,
-    "蛮勇": 86,
-    "age": 15,
-    "lifespan": 100,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "S",
-      "騎馬": "A",
-      "鉄砲": "A",
-      "兵器": "B"
-    },
-    "art": "鉄砲乱射",
-    "loyalty": 95
-  },
-  "藤堂高虎": {
-    "統率": 90,
-    "武勇": 86,
-    "知略": 92,
-    "政道": 94,
-    "蛮勇": 70,
-    "age": 14,
-    "lifespan": 91,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "S"
-    },
-    "art": "奇襲混乱",
-    "loyalty": 95
-  },
-  "前田慶次": {
-    "統率": 86,
-    "武勇": 99,
-    "知略": 82,
-    "政道": 65,
-    "蛮勇": 98,
-    "age": 18,
-    "lifespan": 102,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "A",
-      "騎馬": "S",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "傾奇御免",
-    "loyalty": 95
-  },
-  "蒲生氏郷": {
-    "統率": 94,
-    "武勇": 91,
-    "知略": 90,
-    "政道": 92,
-    "蛮勇": 84,
-    "age": 14,
-    "lifespan": 103,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "A",
-      "騎馬": "A",
-      "鉄砲": "S",
-      "兵器": "B"
-    },
-    "art": "鉄砲乱射",
-    "loyalty": 95
-  },
-  "堀秀政": {
-    "統率": 91,
-    "武勇": 86,
-    "知略": 90,
-    "政道": 91,
-    "蛮勇": 68,
-    "age": 14,
-    "lifespan": 86,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "本多正信": {
-    "統率": 75,
-    "武勇": 62,
-    "知略": 98,
-    "政道": 96,
-    "蛮勇": 20,
-    "age": 14,
-    "lifespan": 87,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "B",
-      "兵器": "A"
-    },
-    "art": "奇襲混乱",
-    "loyalty": 95
-  },
-  "大谷吉継": {
-    "統率": 92,
-    "武勇": 80,
-    "知略": 95,
-    "政道": 90,
-    "蛮勇": 65,
-    "age": 14,
-    "lifespan": 91,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "A",
-      "兵器": "A"
-    },
-    "art": "鉄砲乱射",
-    "loyalty": 95
-  },
-  "石田三成": {
-    "統率": 84,
-    "武勇": 72,
-    "知略": 92,
-    "政道": 98,
-    "蛮勇": 45,
-    "age": 14,
-    "lifespan": 104,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "B",
-      "兵器": "A"
-    },
-    "art": "奇襲混乱",
-    "loyalty": 95
-  },
-  "加藤清正": {
-    "統率": 92,
-    "武勇": 96,
-    "知略": 80,
-    "政道": 88,
-    "蛮勇": 92,
-    "age": 14,
-    "lifespan": 97,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "S",
-      "騎馬": "A",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "猛突撃",
-    "loyalty": 95
-  },
-  "福島正則": {
-    "統率": 90,
-    "武勇": 96,
-    "知略": 72,
-    "政道": 75,
-    "蛮勇": 95,
-    "age": 14,
-    "lifespan": 97,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "S",
-      "騎馬": "A",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "猛突撃",
-    "loyalty": 95
-  },
-  "山内一豊": {
-    "統率": 82,
-    "武勇": 80,
-    "知略": 84,
-    "政道": 88,
-    "蛮勇": 55,
-    "age": 14,
-    "lifespan": 94,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "筒井順慶": {
-    "統率": 84,
-    "武勇": 78,
-    "知略": 88,
-    "政道": 86,
-    "蛮勇": 40,
-    "age": 14,
-    "lifespan": 94,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "直江兼続": {
-    "統率": 92,
-    "武勇": 86,
-    "知略": 95,
-    "政道": 96,
-    "蛮勇": 65,
-    "age": 14,
-    "lifespan": 99,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "A",
-      "兵器": "S"
-    },
-    "art": "鉄砲乱射",
-    "loyalty": 95
-  },
-  "小島職鎮": {
-    "統率": 82,
-    "武勇": 84,
-    "知略": 79,
-    "政道": 74,
-    "蛮勇": 76,
-    "age": 26,
-    "lifespan": 94,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "寺島職定": {
-    "統率": 79,
-    "武勇": 81,
-    "知略": 77,
-    "政道": 73,
-    "蛮勇": 72,
-    "age": 30,
-    "lifespan": 90,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "神保覚広": {
-    "統率": 78,
-    "武勇": 77,
-    "知略": 80,
-    "政道": 78,
-    "蛮勇": 60,
-    "age": 24,
-    "lifespan": 92,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "神保氏張": {
-    "統率": 81,
-    "武勇": 80,
-    "知略": 78,
-    "政道": 79,
-    "蛮勇": 65,
-    "age": 22,
-    "lifespan": 96,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "土肥政繁": {
-    "統率": 80,
-    "武勇": 83,
-    "知略": 75,
-    "政道": 72,
-    "蛮勇": 78,
-    "age": 25,
-    "lifespan": 95,
-    "alive": true,
-    "merit": 60,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "唐人親広": {
-    "統率": 76,
-    "武勇": 79,
-    "知略": 74,
-    "政道": 70,
-    "蛮勇": 74,
-    "age": 28,
-    "lifespan": 91,
-    "alive": true,
-    "merit": 60,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "姉小路良頼": {
-    "統率": 84,
-    "武勇": 78,
-    "知略": 86,
-    "政道": 88,
-    "蛮勇": 48,
-    "age": 32,
-    "lifespan": 88,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "姉小路頼綱": {
-    "統率": 85,
-    "武勇": 83,
-    "知略": 85,
-    "政道": 82,
-    "蛮勇": 70,
-    "age": 14,
-    "lifespan": 92,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "三木直頼": {
-    "統率": 83,
-    "武勇": 80,
-    "知略": 84,
-    "政道": 85,
-    "蛮勇": 55,
-    "age": 54,
-    "lifespan": 86,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "広瀬宗域": {
-    "統率": 78,
-    "武勇": 82,
-    "知略": 76,
-    "政道": 72,
-    "蛮勇": 76,
-    "age": 29,
-    "lifespan": 93,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "江馬輝盛": {
-    "統率": 82,
-    "武勇": 87,
-    "知略": 73,
-    "政道": 70,
-    "蛮勇": 85,
-    "age": 17,
-    "lifespan": 86,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "江馬時盛": {
-    "統率": 79,
-    "武勇": 76,
-    "知略": 80,
-    "政道": 81,
-    "蛮勇": 52,
-    "age": 42,
-    "lifespan": 94,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "内ヶ島氏理": {
-    "統率": 77,
-    "武勇": 78,
-    "知略": 79,
-    "政道": 80,
-    "蛮勇": 58,
-    "age": 24,
-    "lifespan": 90,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "塩屋秋貞": {
-    "統率": 76,
-    "武勇": 80,
-    "知略": 75,
-    "政道": 71,
-    "蛮勇": 74,
-    "age": 31,
-    "lifespan": 89,
-    "alive": true,
-    "merit": 60,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "鈴木佐大夫": {
-    "統率": 89,
-    "武勇": 92,
-    "知略": 86,
-    "政道": 78,
-    "蛮勇": 84,
-    "age": 41,
-    "lifespan": 96,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "S",
-      "兵器": "B"
-    },
-    "art": "雑賀二段撃",
-    "loyalty": 95
-  },
-  "岡吉正": {
-    "統率": 82,
-    "武勇": 88,
-    "知略": 76,
-    "政道": 68,
-    "蛮勇": 84,
-    "age": 26,
-    "lifespan": 92,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "S",
-      "兵器": "C"
-    },
-    "art": "鉄砲乱射",
-    "loyalty": 86
-  },
-  "的場源四郎": {
-    "統率": 80,
-    "武勇": 87,
-    "知略": 75,
-    "政道": 66,
-    "蛮勇": 85,
-    "age": 24,
-    "lifespan": 90,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "S",
-      "兵器": "C"
-    },
-    "art": "鉄砲乱射",
-    "loyalty": 86
-  },
-  "杉ノ坊明算": {
-    "統率": 83,
-    "武勇": 85,
-    "知略": 82,
-    "政道": 76,
-    "蛮勇": 78,
-    "age": 34,
-    "lifespan": 94,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "S",
-      "兵器": "C"
-    },
-    "art": "鉄砲乱射",
-    "loyalty": 86
-  },
-  "津田算長": {
-    "統率": 81,
-    "武勇": 86,
-    "知略": 84,
-    "政道": 75,
-    "蛮勇": 72,
-    "age": 45,
-    "lifespan": 95,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "S",
-      "兵器": "C"
-    },
-    "art": "鉄砲乱射",
-    "loyalty": 86
-  },
-  "湯川直光": {
-    "統率": 82,
-    "武勇": 84,
-    "知略": 78,
-    "政道": 76,
-    "蛮勇": 76,
-    "age": 36,
-    "lifespan": 88,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "松倉重信": {
-    "統率": 86,
-    "武勇": 85,
-    "知略": 86,
-    "政道": 84,
-    "蛮勇": 68,
-    "age": 18,
-    "lifespan": 94,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "森好之": {
-    "統率": 81,
-    "武勇": 80,
-    "知略": 82,
-    "政道": 80,
-    "蛮勇": 62,
-    "age": 24,
-    "lifespan": 92,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "箸尾為綱": {
-    "統率": 79,
-    "武勇": 82,
-    "知略": 77,
-    "政道": 74,
-    "蛮勇": 74,
-    "age": 27,
-    "lifespan": 90,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "十市遠勝": {
-    "統率": 78,
-    "武勇": 77,
-    "知略": 79,
-    "政道": 78,
-    "蛮勇": 58,
-    "age": 33,
-    "lifespan": 89,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "柳生宗厳": {
-    "統率": 82,
-    "武勇": 99,
-    "知略": 86,
-    "政道": 75,
-    "蛮勇": 80,
-    "age": 25,
-    "lifespan": 98,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "A",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "猛突撃",
-    "loyalty": 95
-  },
-  "宝蔵院胤栄": {
-    "統率": 78,
-    "武勇": 97,
-    "知略": 80,
-    "政道": 70,
-    "蛮勇": 84,
-    "age": 31,
-    "lifespan": 99,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "武田信豊": {
-    "統率": 83,
-    "武勇": 81,
-    "知略": 80,
-    "政道": 82,
-    "蛮勇": 64,
-    "age": 38,
-    "lifespan": 88,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "武田義統": {
-    "統率": 80,
-    "武勇": 78,
-    "知略": 79,
-    "政道": 81,
-    "蛮勇": 58,
-    "age": 26,
-    "lifespan": 86,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "武田元明": {
-    "統率": 77,
-    "武勇": 76,
-    "知略": 75,
-    "政道": 76,
-    "蛮勇": 60,
-    "age": 14,
-    "lifespan": 88,
-    "alive": true,
-    "merit": 60,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "逸見昌経": {
-    "統率": 84,
-    "武勇": 88,
-    "知略": 78,
-    "政道": 72,
-    "蛮勇": 86,
-    "age": 28,
-    "lifespan": 90,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "粟屋勝久": {
-    "統率": 82,
-    "武勇": 83,
-    "知略": 81,
-    "政道": 79,
-    "蛮勇": 70,
-    "age": 25,
-    "lifespan": 94,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "熊谷直之": {
-    "統率": 80,
-    "武勇": 82,
-    "知略": 78,
-    "政道": 76,
-    "蛮勇": 72,
-    "age": 22,
-    "lifespan": 96,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "太田資正": {
-    "統率": 91,
-    "武勇": 89,
-    "知略": 92,
-    "政道": 82,
-    "蛮勇": 80,
-    "age": 30,
-    "lifespan": 95,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "A",
-      "兵器": "B"
-    },
-    "art": "鉄砲乱射",
-    "loyalty": 95
-  },
-  "太田氏資": {
-    "統率": 82,
-    "武勇": 86,
-    "知略": 76,
-    "政道": 75,
-    "蛮勇": 84,
-    "age": 15,
-    "lifespan": 86,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "遠山綱景": {
-    "統率": 84,
-    "武勇": 83,
-    "知略": 82,
-    "政道": 84,
-    "蛮勇": 68,
-    "age": 39,
-    "lifespan": 88,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "富永直勝": {
-    "統率": 83,
-    "武勇": 87,
-    "知略": 76,
-    "政道": 74,
-    "蛮勇": 85,
-    "age": 34,
-    "lifespan": 87,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "上田朝直": {
-    "統率": 80,
-    "武勇": 81,
-    "知略": 79,
-    "政道": 80,
-    "蛮勇": 65,
-    "age": 36,
-    "lifespan": 94,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "千葉胤富": {
-    "統率": 79,
-    "武勇": 78,
-    "知略": 78,
-    "政道": 80,
-    "蛮勇": 60,
-    "age": 25,
-    "lifespan": 92,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "里見義堯": {
-    "統率": 92,
-    "武勇": 86,
-    "知略": 91,
-    "政道": 90,
-    "蛮勇": 68,
-    "age": 40,
-    "lifespan": 94,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "S",
-      "鉄砲": "A",
-      "兵器": "B"
-    },
-    "art": "房総水軍",
-    "loyalty": 95
-  },
-  "里見義弘": {
-    "統率": 88,
-    "武勇": 87,
-    "知略": 84,
-    "政道": 82,
-    "蛮勇": 78,
-    "age": 22,
-    "lifespan": 88,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "正木時茂": {
-    "統率": 90,
-    "武勇": 96,
-    "知略": 78,
-    "政道": 72,
-    "蛮勇": 94,
-    "age": 38,
-    "lifespan": 89,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "S",
-      "騎馬": "S",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "猛突撃",
-    "loyalty": 95
-  },
-  "正木時忠": {
-    "統率": 84,
-    "武勇": 86,
-    "知略": 80,
-    "政道": 76,
-    "蛮勇": 80,
-    "age": 31,
-    "lifespan": 92,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "正木憲時": {
-    "統率": 82,
-    "武勇": 89,
-    "知略": 74,
-    "政道": 68,
-    "蛮勇": 90,
-    "age": 18,
-    "lifespan": 88,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "酒井胤治": {
-    "統率": 80,
-    "武勇": 81,
-    "知略": 80,
-    "政道": 78,
-    "蛮勇": 66,
-    "age": 33,
-    "lifespan": 90,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "佐竹義昭": {
-    "統率": 89,
-    "武勇": 84,
-    "知略": 88,
-    "政道": 90,
-    "蛮勇": 64,
-    "age": 21,
-    "lifespan": 86,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "佐竹義重": {
-    "統率": 93,
-    "武勇": 95,
-    "知略": 86,
-    "政道": 85,
-    "蛮勇": 90,
-    "age": 14,
-    "lifespan": 98,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "S",
-      "騎馬": "S",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "鬼義重突撃",
-    "loyalty": 95
-  },
-  "真壁氏幹": {
-    "統率": 85,
-    "武勇": 95,
-    "知略": 72,
-    "政道": 68,
-    "蛮勇": 95,
-    "age": 16,
-    "lifespan": 96,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "A",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "猛突撃",
-    "loyalty": 95
-  },
-  "江戸重通": {
-    "統率": 80,
-    "武勇": 79,
-    "知略": 81,
-    "政道": 80,
-    "蛮勇": 62,
-    "age": 22,
-    "lifespan": 92,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "小野崎義昌": {
-    "統率": 79,
-    "武勇": 80,
-    "知略": 78,
-    "政道": 77,
-    "蛮勇": 66,
-    "age": 28,
-    "lifespan": 90,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "小貫頼久": {
-    "統率": 81,
-    "武勇": 78,
-    "知略": 85,
-    "政道": 86,
-    "蛮勇": 48,
-    "age": 24,
-    "lifespan": 95,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "織田信忠": {
-    "統率": 91,
-    "武勇": 87,
-    "知略": 86,
-    "政道": 88,
-    "蛮勇": 76,
-    "age": 14,
-    "lifespan": 90,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "森蘭丸": {
-    "統率": 78,
-    "武勇": 82,
-    "知略": 85,
-    "政道": 84,
-    "蛮勇": 74,
-    "age": 14,
-    "lifespan": 88,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "森長可": {
-    "統率": 88,
-    "武勇": 97,
-    "知略": 70,
-    "政道": 65,
-    "蛮勇": 97,
-    "age": 14,
-    "lifespan": 88,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "S",
-      "騎馬": "A",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "猛突撃",
-    "loyalty": 95
-  },
-  "河尻秀隆": {
-    "統率": 84,
-    "武勇": 85,
-    "知略": 78,
-    "政道": 76,
-    "蛮勇": 80,
-    "age": 25,
-    "lifespan": 88,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "蜂須賀小六": {
-    "統率": 83,
-    "武勇": 85,
-    "知略": 88,
-    "政道": 84,
-    "蛮勇": 72,
-    "age": 26,
-    "lifespan": 92,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "前野長康": {
-    "統率": 80,
-    "武勇": 81,
-    "知略": 83,
-    "政道": 82,
-    "蛮勇": 64,
-    "age": 24,
-    "lifespan": 94,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "可児才蔵": {
-    "統率": 82,
-    "武勇": 95,
-    "知略": 72,
-    "政道": 64,
-    "蛮勇": 93,
-    "age": 14,
-    "lifespan": 96,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "S",
-      "騎馬": "B",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "平手政秀": {
-    "統率": 76,
-    "武勇": 68,
-    "知略": 88,
-    "政道": 93,
-    "蛮勇": 30,
-    "age": 59,
-    "lifespan": 86,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "簗田政綱": {
-    "統率": 80,
-    "武勇": 79,
-    "知略": 87,
-    "政道": 78,
-    "蛮勇": 62,
-    "age": 22,
-    "lifespan": 90,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "濃姫": {
-    "統率": 76,
-    "武勇": 74,
-    "知略": 89,
-    "政道": 88,
-    "蛮勇": 55,
-    "age": 17,
-    "lifespan": 96,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "お市の方": {
-    "統率": 74,
-    "武勇": 68,
-    "知略": 86,
-    "政道": 90,
-    "蛮勇": 45,
-    "age": 14,
-    "lifespan": 88,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "C",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "武田勝頼": {
-    "統率": 91,
-    "武勇": 94,
-    "知略": 80,
-    "政道": 78,
-    "蛮勇": 92,
-    "age": 14,
-    "lifespan": 88,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "A",
-      "騎馬": "S",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "猛突撃",
-    "loyalty": 95
-  },
-  "真田信之": {
-    "統率": 89,
-    "武勇": 83,
-    "知略": 91,
-    "政道": 95,
-    "蛮勇": 52,
-    "age": 14,
-    "lifespan": 105,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "A"
-    },
-    "art": "奇襲混乱",
-    "loyalty": 95
-  },
-  "真田幸村": {
-    "統率": 95,
-    "武勇": 99,
-    "知略": 93,
-    "政道": 78,
-    "蛮勇": 94,
-    "age": 14,
-    "lifespan": 92,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "A",
-      "騎馬": "S",
-      "鉄砲": "A",
-      "兵器": "B"
-    },
-    "art": "日本一兵",
-    "loyalty": 95
-  },
-  "出浦盛清": {
-    "統率": 84,
-    "武勇": 90,
-    "知略": 93,
-    "政道": 74,
-    "蛮勇": 76,
-    "age": 16,
-    "lifespan": 98,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "S"
-    },
-    "art": "奇襲混乱",
-    "loyalty": 95
-  },
-  "上杉景勝": {
-    "統率": 91,
-    "武勇": 88,
-    "知略": 84,
-    "政道": 88,
-    "蛮勇": 74,
-    "age": 14,
-    "lifespan": 96,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "甘粕景継": {
-    "統率": 88,
-    "武勇": 91,
-    "知略": 82,
-    "政道": 78,
-    "蛮勇": 84,
-    "age": 14,
-    "lifespan": 94,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "水原親憲": {
-    "統率": 87,
-    "武勇": 89,
-    "知略": 84,
-    "政道": 76,
-    "蛮勇": 82,
-    "age": 14,
-    "lifespan": 95,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "北条氏直": {
-    "統率": 84,
-    "武勇": 80,
-    "知略": 82,
-    "政道": 85,
-    "蛮勇": 58,
-    "age": 14,
-    "lifespan": 88,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "C",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "多目元忠": {
-    "統率": 87,
-    "武勇": 86,
-    "知略": 85,
-    "政道": 80,
-    "蛮勇": 76,
-    "age": 38,
-    "lifespan": 88,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "甲斐姫": {
-    "統率": 84,
-    "武勇": 92,
-    "知略": 78,
-    "政道": 76,
-    "蛮勇": 88,
-    "age": 14,
-    "lifespan": 96,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "井伊直虎": {
-    "統率": 82,
-    "武勇": 74,
-    "知略": 88,
-    "政道": 92,
-    "蛮勇": 45,
-    "age": 18,
-    "lifespan": 90,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "C",
-      "騎馬": "C",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "大久保忠教": {
-    "統率": 80,
-    "武勇": 86,
-    "知略": 78,
-    "政道": 82,
-    "蛮勇": 84,
-    "age": 14,
-    "lifespan": 98,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "小松姫": {
-    "統率": 83,
-    "武勇": 88,
-    "知略": 84,
-    "政道": 85,
-    "蛮勇": 78,
-    "age": 14,
-    "lifespan": 94,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "斎藤利三": {
-    "統率": 87,
-    "武勇": 86,
-    "知略": 88,
-    "政道": 85,
-    "蛮勇": 72,
-    "age": 18,
-    "lifespan": 88,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "明智秀満": {
-    "統率": 86,
-    "武勇": 88,
-    "知略": 85,
-    "政道": 82,
-    "蛮勇": 78,
-    "age": 16,
-    "lifespan": 88,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "細川忠興": {
-    "統率": 87,
-    "武勇": 88,
-    "知略": 86,
-    "政道": 88,
-    "蛮勇": 76,
-    "age": 14,
-    "lifespan": 100,
-    "alive": true,
-    "merit": 380,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "B",
-      "兵器": "B"
-    },
-    "art": "槍衾",
-    "loyalty": 95
-  },
-  "中川清秀": {
-    "統率": 84,
-    "武勇": 88,
-    "知略": 78,
-    "政道": 76,
-    "蛮勇": 86,
-    "age": 14,
-    "lifespan": 88,
-    "alive": true,
-    "merit": 180,
-    "apt": {
-      "足軽": "B",
-      "騎馬": "B",
-      "鉄砲": "C",
-      "兵器": "C"
-    },
-    "art": "槍衾",
-    "loyalty": 86
-  },
-  "立花道雪": {
-    "統率": 96,
-    "武勇": 97,
-    "知略": 92,
-    "政道": 86,
-    "蛮勇": 88,
-    "age": 39,
-    "lifespan": 94,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "S",
-      "騎馬": "A",
-      "鉄砲": "A",
-      "兵器": "B"
-    },
-    "art": "雷神一閃",
-    "loyalty": 95
-  },
-  "立花宗茂": {
-    "統率": 95,
-    "武勇": 98,
-    "知略": 88,
-    "政道": 86,
-    "蛮勇": 90,
-    "age": 14,
-    "lifespan": 99,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "S",
-      "騎馬": "A",
-      "鉄砲": "A",
-      "兵器": "B"
-    },
-    "art": "西国無双",
-    "loyalty": 95
-  },
-  "高橋紹運": {
-    "統率": 93,
-    "武勇": 95,
-    "知略": 90,
-    "政道": 84,
-    "蛮勇": 90,
-    "age": 14,
-    "lifespan": 88,
-    "alive": true,
-    "merit": 700,
-    "apt": {
-      "足軽": "S",
-      "騎馬": "A",
-      "鉄砲": "A",
-      "兵器": "B"
-    },
-    "art": "鉄砲乱射",
-    "loyalty": 95
-  }
-};
+export const INITIAL_TILES = {"15,21": {"dev": null, "lv": 0, "road": true, "dike": false}, "37,15": {"dev": "paddy", "lv": 1, "road": true, "dike": false}, "17,12": {"dev": null, "lv": 0, "road": true, "dike": false}, "28,12": {"dev": null, "lv": 0, "road": true, "dike": false}, "17,21": {"dev": "paddy", "lv": 1, "road": true, "dike": false}, "28,21": {"dev": "smith", "lv": 1, "road": true, "dike": false}, "30,18": {"dev": null, "lv": 0, "road": true, "dike": false}, "13,17": {"dev": null, "lv": 0, "road": true, "dike": false}, "15,14": {"dev": "paddy", "lv": 1, "road": true, "dike": false}, "24,17": {"dev": "town", "lv": 1, "road": true, "dike": true}, "16,13": {"dev": "paddy", "lv": 1, "road": true, "dike": false}, "26,14": {"dev": null, "lv": 0, "road": true, "dike": false}, "35,17": {"dev": null, "lv": 0, "road": true, "dike": false}, "38,16": {"dev": null, "lv": 0, "road": true, "dike": false}, "18,19": {"dev": "smith", "lv": 1, "road": true, "dike": true}, "22,19": {"dev": null, "lv": 0, "road": true, "dike": false}, "37,17": {"dev": null, "lv": 0, "road": true, "dike": false}, "17,23": {"dev": null, "lv": 0, "road": true, "dike": false}, "32,14": {"dev": null, "lv": 0, "road": true, "dike": false}, "10,20": {"dev": "paddy", "lv": 1, "road": true, "dike": true}, "13,19": {"dev": null, "lv": 0, "road": true, "dike": false}, "15,16": {"dev": null, "lv": 0, "road": true, "dike": false}, "24,19": {"dev": null, "lv": 0, "road": true, "dike": false}, "25,18": {"dev": null, "lv": 0, "road": true, "dike": false}, "18,12": {"dev": null, "lv": 0, "road": true, "dike": false}, "26,16": {"dev": null, "lv": 0, "road": true, "dike": false}, "38,18": {"dev": null, "lv": 0, "road": true, "dike": false}, "20,15": {"dev": "town", "lv": 1, "road": true, "dike": false}, "22,12": {"dev": null, "lv": 0, "road": true, "dike": false}, "22,21": {"dev": null, "lv": 0, "road": true, "dike": false}, "37,19": {"dev": null, "lv": 0, "road": true, "dike": false}, "17,16": {"dev": null, "lv": 0, "road": true, "dike": false}, "30,13": {"dev": null, "lv": 0, "road": true, "dike": false}, "9,21": {"dev": "town", "lv": 1, "road": true, "dike": false}, "33,15": {"dev": null, "lv": 0, "road": true, "dike": false}, "24,12": {"dev": "town", "lv": 1, "road": true, "dike": false}, "8,25": {"dev": "town", "lv": 1, "road": true, "dike": false}, "13,21": {"dev": null, "lv": 0, "road": true, "dike": false}, "24,21": {"dev": null, "lv": 0, "road": true, "dike": false}, "26,18": {"dev": null, "lv": 0, "road": true, "dike": false}, "16,17": {"dev": null, "lv": 0, "road": true, "dike": false}, "18,23": {"dev": "paddy", "lv": 1, "road": true, "dike": false}, "29,20": {"dev": null, "lv": 0, "road": true, "dike": false}, "20,17": {"dev": null, "lv": 0, "road": true, "dike": false}, "34,16": {"dev": "paddy", "lv": 1, "road": true, "dike": false}, "28,9": {"dev": null, "lv": 0, "road": true, "dike": false}, "22,23": {"dev": "town", "lv": 1, "road": true, "dike": false}, "23,22": {"dev": null, "lv": 0, "road": true, "dike": false}, "28,18": {"dev": "paddy", "lv": 1, "road": true, "dike": false}, "27,22": {"dev": null, "lv": 0, "road": true, "dike": false}, "32,18": {"dev": null, "lv": 0, "road": true, "dike": false}, "33,17": {"dev": "paddy", "lv": 1, "road": true, "dike": false}, "24,14": {"dev": null, "lv": 0, "road": true, "dike": false}, "25,13": {"dev": null, "lv": 0, "road": true, "dike": false}, "8,27": {"dev": null, "lv": 0, "road": true, "dike": false}, "10,24": {"dev": "paddy", "lv": 1, "road": true, "dike": true}, "13,23": {"dev": "town", "lv": 1, "road": true, "dike": false}, "16,10": {"dev": "smith", "lv": 1, "road": true, "dike": false}, "25,22": {"dev": null, "lv": 0, "road": true, "dike": false}, "18,16": {"dev": "smith", "lv": 1, "road": true, "dike": false}, "29,22": {"dev": null, "lv": 0, "road": true, "dike": false}, "20,19": {"dev": null, "lv": 0, "road": true, "dike": false}, "17,11": {"dev": null, "lv": 0, "road": true, "dike": false}, "28,11": {"dev": null, "lv": 0, "road": true, "dike": false}, "12,24": {"dev": null, "lv": 0, "road": true, "dike": false}, "14,21": {"dev": "smith", "lv": 1, "road": true, "dike": false}, "23,24": {"dev": null, "lv": 0, "road": true, "dike": false}, "32,20": {"dev": null, "lv": 0, "road": true, "dike": false}, "30,20": {"dev": "paddy", "lv": 1, "road": true, "dike": false}, "13,16": {"dev": null, "lv": 0, "road": true, "dike": false}, "15,13": {"dev": null, "lv": 0, "road": true, "dike": false}, "24,16": {"dev": null, "lv": 0, "road": true, "dike": false}, "8,29": {"dev": "town", "lv": 1, "road": true, "dike": false}, "16,12": {"dev": "town", "lv": 1, "road": true, "dike": false}, "25,15": {"dev": null, "lv": 0, "road": true, "dike": false}, "26,13": {"dev": null, "lv": 0, "road": true, "dike": false}, "35,15": {"dev": null, "lv": 0, "road": true, "dike": false}, "16,21": {"dev": "town", "lv": 1, "road": true, "dike": true}, "20,12": {"dev": null, "lv": 0, "road": true, "dike": false}, "27,17": {"dev": null, "lv": 0, "road": true, "dike": false}, "32,13": {"dev": null, "lv": 0, "road": true, "dike": false}, "30,22": {"dev": null, "lv": 0, "road": true, "dike": false}, "10,19": {"dev": null, "lv": 0, "road": true, "dike": false}, "24,18": {"dev": null, "lv": 0, "road": true, "dike": false}, "13,18": {"dev": null, "lv": 0, "road": true, "dike": false}, "38,20": {"dev": "paddy", "lv": 1, "road": true, "dike": false}, "20,14": {"dev": null, "lv": 0, "road": true, "dike": false}, "20,23": {"dev": null, "lv": 0, "road": true, "dike": false}, "22,20": {"dev": null, "lv": 0, "road": true, "dike": false}, "12,19": {"dev": null, "lv": 0, "road": true, "dike": false}, "14,16": {"dev": "paddy", "lv": 1, "road": true, "dike": false}, "23,19": {"dev": null, "lv": 0, "road": true, "dike": false}, "14,25": {"dev": null, "lv": 0, "road": true, "dike": false}, "17,18": {"dev": "paddy", "lv": 1, "road": true, "dike": false}, "33,14": {"dev": null, "lv": 0, "road": true, "dike": false}, "8,24": {"dev": null, "lv": 0, "road": true, "dike": false}, "9,23": {"dev": "paddy", "lv": 1, "road": true, "dike": true}, "16,16": {"dev": null, "lv": 0, "road": true, "dike": false}, "29,19": {"dev": "paddy", "lv": 1, "road": true, "dike": false}, "20,16": {"dev": "paddy", "lv": 1, "road": true, "dike": false}, "23,12": {"dev": null, "lv": 0, "road": true, "dike": false}, "36,15": {"dev": null, "lv": 0, "road": true, "dike": false}, "27,12": {"dev": null, "lv": 0, "road": true, "dike": false}, "27,21": {"dev": "town", "lv": 1, "road": true, "dike": false}, "17,20": {"dev": null, "lv": 0, "road": true, "dike": false}, "28,20": {"dev": null, "lv": 0, "road": true, "dike": false}, "33,16": {"dev": "town", "lv": 1, "road": true, "dike": false}, "25,12": {"dev": "paddy", "lv": 1, "road": true, "dike": false}, "8,26": {"dev": null, "lv": 0, "road": true, "dike": false}, "9,25": {"dev": "smith", "lv": 1, "road": true, "dike": false}, "38,15": {"dev": null, "lv": 0, "road": true, "dike": false}, "29,12": {"dev": "town", "lv": 1, "road": true, "dike": true}, "13,25": {"dev": "smith", "lv": 1, "road": true, "dike": false}, "26,22": {"dev": "paddy", "lv": 1, "road": true, "dike": false}, "20,18": {"dev": null, "lv": 0, "road": true, "dike": false}, "31,18": {"dev": null, "lv": 0, "road": true, "dike": false}, "23,23": {"dev": "paddy", "lv": 1, "road": true, "dike": false}, "36,17": {"dev": null, "lv": 0, "road": true, "dike": false}, "17,22": {"dev": null, "lv": 0, "road": true, "dike": false}, "19,19": {"dev": null, "lv": 0, "road": true, "dike": false}, "28,22": {"dev": null, "lv": 0, "road": true, "dike": false}, "25,14": {"dev": null, "lv": 0, "road": true, "dike": false}, "8,28": {"dev": null, "lv": 0, "road": true, "dike": false}, "10,25": {"dev": null, "lv": 0, "road": true, "dike": false}, "11,24": {"dev": "smith", "lv": 1, "road": true, "dike": false}, "15,15": {"dev": null, "lv": 0, "road": true, "dike": false}, "26,15": {"dev": null, "lv": 0, "road": true, "dike": false}, "38,17": {"dev": null, "lv": 0, "road": true, "dike": false}, "31,20": {"dev": null, "lv": 0, "road": true, "dike": false}, "21,19": {"dev": null, "lv": 0, "road": true, "dike": false}, "27,16": {"dev": null, "lv": 0, "road": true, "dike": false}, "37,18": {"dev": null, "lv": 0, "road": true, "dike": false}, "19,12": {"dev": "town", "lv": 1, "road": true, "dike": false}, "30,12": {"dev": "paddy", "lv": 1, "road": true, "dike": false}, "30,21": {"dev": null, "lv": 0, "road": true, "dike": false}, "9,20": {"dev": "paddy", "lv": 1, "road": true, "dike": false}, "8,30": {"dev": null, "lv": 0, "road": true, "dike": false}, "13,20": {"dev": "town", "lv": 1, "road": true, "dike": true}, "24,20": {"dev": null, "lv": 0, "road": true, "dike": false}, "38,19": {"dev": null, "lv": 0, "road": true, "dike": false}, "31,13": {"dev": "paddy", "lv": 1, "road": true, "dike": true}, "20,13": {"dev": "paddy", "lv": 1, "road": true, "dike": false}, "21,12": {"dev": "town", "lv": 1, "road": true, "dike": true}, "34,15": {"dev": null, "lv": 0, "road": true, "dike": false}, "28,8": {"dev": null, "lv": 0, "road": true, "dike": false}, "22,22": {"dev": null, "lv": 0, "road": true, "dike": false}, "27,18": {"dev": "town", "lv": 1, "road": true, "dike": false}, "37,20": {"dev": "town", "lv": 1, "road": true, "dike": false}, "17,17": {"dev": null, "lv": 0, "road": true, "dike": false}, "8,23": {"dev": "town", "lv": 1, "road": true, "dike": false}, "19,23": {"dev": null, "lv": 0, "road": true, "dike": false}, "9,22": {"dev": null, "lv": 0, "road": true, "dike": false}, "11,19": {"dev": "town", "lv": 1, "road": true, "dike": true}, "32,17": {"dev": null, "lv": 0, "road": true, "dike": false}, "13,22": {"dev": "paddy", "lv": 1, "road": true, "dike": true}, "24,22": {"dev": null, "lv": 0, "road": true, "dike": false}, "29,18": {"dev": "ranch", "lv": 1, "road": true, "dike": false}, "16,18": {"dev": "town", "lv": 1, "road": true, "dike": true}, "38,21": {"dev": null, "lv": 0, "road": true, "dike": false}, "21,23": {"dev": null, "lv": 0, "road": true, "dike": false}, "34,17": {"dev": null, "lv": 0, "road": true, "dike": false}, "17,10": {"dev": null, "lv": 0, "road": true, "dike": false}, "22,24": {"dev": "paddy", "lv": 1, "road": true, "dike": true}, "28,10": {"dev": null, "lv": 0, "road": true, "dike": false}, "17,19": {"dev": null, "lv": 0, "road": true, "dike": false}, "19,16": {"dev": null, "lv": 0, "road": true, "dike": false}, "28,19": {"dev": null, "lv": 0, "road": true, "dike": false}, "9,24": {"dev": "town", "lv": 1, "road": true, "dike": false}, "32,19": {"dev": "ranch", "lv": 1, "road": true, "dike": false}, "24,15": {"dev": null, "lv": 0, "road": true, "dike": false}, "26,12": {"dev": "ranch", "lv": 1, "road": true, "dike": false}, "16,11": {"dev": "paddy", "lv": 1, "road": true, "dike": false}, "13,24": {"dev": "town", "lv": 1, "road": true, "dike": false}, "7,23": {"dev": "paddy", "lv": 1, "road": false, "dike": false}, "7,24": {"dev": "smith", "lv": 1, "road": false, "dike": false}, "8,21": {"dev": "town", "lv": 1, "road": false, "dike": false}, "10,21": {"dev": "town", "lv": 1, "road": false, "dike": true}, "8,22": {"dev": "smith", "lv": 1, "road": false, "dike": false}, "7,25": {"dev": "paddy", "lv": 1, "road": false, "dike": false}, "9,26": {"dev": "paddy", "lv": 1, "road": false, "dike": false}, "11,23": {"dev": "paddy", "lv": 1, "road": false, "dike": true}, "12,23": {"dev": "paddy", "lv": 1, "road": false, "dike": true}, "14,20": {"dev": "paddy", "lv": 1, "road": false, "dike": false}, "14,24": {"dev": "paddy", "lv": 1, "road": false, "dike": false}, "13,26": {"dev": "paddy", "lv": 1, "road": false, "dike": false}, "12,15": {"dev": "paddy", "lv": 1, "road": false, "dike": false}, "13,15": {"dev": "mine_dev", "lv": 1, "road": false, "dike": false}, "14,15": {"dev": "town", "lv": 1, "road": false, "dike": false}, "12,16": {"dev": "smith", "lv": 1, "road": false, "dike": false}, "18,18": {"dev": "paddy", "lv": 1, "road": false, "dike": true}, "18,21": {"dev": "smith", "lv": 1, "road": false, "dike": false}, "16,22": {"dev": "paddy", "lv": 1, "road": false, "dike": false}, "18,22": {"dev": "paddy", "lv": 1, "road": false, "dike": false}, "19,22": {"dev": "town", "lv": 1, "road": false, "dike": false}, "20,22": {"dev": "smith", "lv": 1, "road": false, "dike": false}, "24,23": {"dev": "smith", "lv": 1, "road": false, "dike": false}, "14,14": {"dev": "smith", "lv": 1, "road": false, "dike": false}, "16,9": {"dev": "paddy", "lv": 1, "road": false, "dike": false}, "17,9": {"dev": "town", "lv": 1, "road": false, "dike": false}, "23,17": {"dev": "town", "lv": 1, "road": false, "dike": false}, "25,17": {"dev": "ranch", "lv": 1, "road": false, "dike": false}, "23,18": {"dev": "town", "lv": 1, "road": false, "dike": false}, "24,13": {"dev": "paddy", "lv": 1, "road": false, "dike": false}, "26,21": {"dev": "paddy", "lv": 1, "road": false, "dike": false}, "27,19": {"dev": "mine_dev", "lv": 1, "road": false, "dike": false}, "27,20": {"dev": "mine_dev", "lv": 1, "road": false, "dike": false}, "30,19": {"dev": "town", "lv": 1, "road": false, "dike": false}, "31,19": {"dev": "town", "lv": 1, "road": false, "dike": false}, "31,12": {"dev": "smith", "lv": 1, "road": false, "dike": false}, "29,14": {"dev": "mine_dev", "lv": 1, "road": false, "dike": false}, "28,7": {"dev": "paddy", "lv": 1, "road": false, "dike": false}, "29,7": {"dev": "mine_dev", "lv": 1, "road": false, "dike": false}, "27,8": {"dev": "town", "lv": 1, "road": false, "dike": false}, "29,8": {"dev": "ranch", "lv": 1, "road": false, "dike": false}, "27,9": {"dev": "paddy", "lv": 1, "road": false, "dike": false}, "21,11": {"dev": "mine_dev", "lv": 1, "road": false, "dike": false}, "19,13": {"dev": "smith", "lv": 1, "road": false, "dike": false}, "18,15": {"dev": "paddy", "lv": 1, "road": false, "dike": false}, "19,15": {"dev": "mine_dev", "lv": 1, "road": false, "dike": false}, "7,29": {"dev": "paddy", "lv": 1, "road": false, "dike": false}, "9,29": {"dev": "smith", "lv": 1, "road": false, "dike": false}, "7,30": {"dev": "paddy", "lv": 1, "road": false, "dike": false}, "11,25": {"dev": "smith", "lv": 1, "road": false, "dike": false}, "10,26": {"dev": "paddy", "lv": 1, "road": false, "dike": false}, "35,16": {"dev": "ranch", "lv": 1, "road": false, "dike": false}, "39,20": {"dev": "ranch", "lv": 1, "road": false, "dike": false}, "37,21": {"dev": "paddy", "lv": 1, "road": false, "dike": false}, "37,14": {"dev": "paddy", "lv": 1, "road": false, "dike": false}, "38,14": {"dev": "town", "lv": 1, "road": false, "dike": false}, "39,14": {"dev": "ranch", "lv": 1, "road": false, "dike": false}, "39,15": {"dev": "mine_dev", "lv": 1, "road": false, "dike": false}};
 
-export const INITIAL_PROVINCES = {
+export const INITIAL_CASTLES = {
   "1": {
-    "name": "摂津",
-    "castle": "石山本願寺",
+    "id": 1,
+    "name": "石山本願寺",
+    "province": "摂津",
+    "isMain": true,
+    "scale": 3,
     "owner": "本願寺",
     "daimyo": "本願寺顕如",
-    "adj": [
-      2,
-      3,
-      24
-    ],
-    "kokudaka": 650,
-    "town": 720,
-    "pop": 88000,
-    "flood": 85,
-    "loyalty": 98,
-    "culture": 88,
-    "max_cul": 110,
-    "defense": 340,
-    "max_def": 400,
-    "fort": 3,
-    "b_map": "coast",
+    "x": 8,
+    "y": 24,
     "gold": 3200,
     "rice": 4800,
-    "ash": 1520,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "soldiers": 1520,
+    "horses": 480,
+    "guns": 910,
+    "cannons": 18,
+    "defense": 340,
+    "maxDef": 460,
     "tr": 94,
-    "ar": 94,
-    "mine": 0,
-    "port": 2,
+    "loyalty": 98,
+    "pop": 88000,
+    "culture": 88,
+    "isPort": true,
     "officers": [
       "本願寺顕如",
       "下間頼廉",
@@ -6057,177 +297,31 @@ export const INITIAL_PROVINCES = {
       "黒田官兵衛"
     ],
     "lord": "本願寺顕如",
-    "control": 72,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "market",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "barracks",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "smith",
-        "lv": 2,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "artisan",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "ranch",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "fishery",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "nanban",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      }
-    ],
-    "center": [
-      224,
-      738
-    ],
-    "poly": [
-      [
-        276,
-        750
-      ],
-      [
-        248,
-        688
-      ],
-      [
-        216,
-        666
-      ],
-      [
-        194,
-        674
-      ],
-      [
-        172,
-        704
-      ],
-      [
-        156,
-        772
-      ],
-      [
-        198,
-        762
-      ],
-      [
-        224,
-        762
-      ],
-      [
-        234,
-        772
-      ],
-      [
-        272,
-        770
-      ]
-    ],
-    "townPlots": [
-      [
-        224,
-        698
-      ],
-      [
-        245,
-        721
-      ],
-      [
-        255,
-        743
-      ],
-      [
-        241,
-        758
-      ],
-      [
-        224,
-        752
-      ],
-      [
-        192,
-        756
-      ],
-      [
-        190,
-        732
-      ],
-      [
-        200,
-        709
-      ]
-    ],
-    "isCoast": true,
-    "horses": 480,
-    "guns": 910,
-    "cannons": 18,
-    "autoManage": false,
-    "specialty": "鉄砲"
+    "autoManage": false
   },
   "2": {
-    "name": "山城",
-    "castle": "二条御所",
+    "id": 2,
+    "name": "二条御所",
+    "province": "山城",
+    "isMain": true,
+    "scale": 1,
     "owner": "足利",
     "daimyo": "足利義輝",
-    "adj": [
-      1,
-      4,
-      5,
-      24,
-      25
-    ],
-    "kokudaka": 620,
-    "town": 680,
-    "pop": 95000,
-    "flood": 80,
-    "loyalty": 82,
-    "culture": 98,
-    "max_cul": 120,
-    "defense": 220,
-    "max_def": 280,
-    "fort": 2,
-    "b_map": "fortress",
+    "x": 9,
+    "y": 22,
     "gold": 2000,
     "rice": 3000,
-    "ash": 1000,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "soldiers": 1000,
+    "horses": 440,
+    "guns": 480,
+    "cannons": 8,
+    "defense": 220,
+    "maxDef": 340,
     "tr": 84,
-    "ar": 84,
-    "mine": 0,
-    "port": 0,
+    "loyalty": 82,
+    "pop": 95000,
+    "culture": 98,
+    "isPort": false,
     "officers": [
       "足利義輝",
       "細川藤孝",
@@ -6243,153 +337,31 @@ export const INITIAL_PROVINCES = {
     ],
     "ronin": [],
     "lord": "足利義輝",
-    "control": 70,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "market",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "barracks",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "field",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "temple",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "smith",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      null,
-      null
-    ],
-    "center": [
-      278,
-      678
-    ],
-    "poly": [
-      [
-        280,
-        594
-      ],
-      [
-        244,
-        608
-      ],
-      [
-        218,
-        666
-      ],
-      [
-        248,
-        688
-      ],
-      [
-        278,
-        748
-      ],
-      [
-        312,
-        738
-      ],
-      [
-        322,
-        698
-      ]
-    ],
-    "townPlots": [
-      [
-        278,
-        638
-      ],
-      [
-        294,
-        665
-      ],
-      [
-        303,
-        692
-      ],
-      [
-        292,
-        716
-      ],
-      [
-        269,
-        702
-      ],
-      [
-        252,
-        678
-      ],
-      [
-        249,
-        654
-      ],
-      [
-        258,
-        643
-      ]
-    ],
-    "isCoast": false,
-    "horses": 440,
-    "guns": 480,
-    "cannons": 8,
-    "autoManage": false,
-    "specialty": "文化"
+    "autoManage": false
   },
   "3": {
-    "name": "和泉",
-    "castle": "堺",
+    "id": 3,
+    "name": "堺",
+    "province": "和泉",
+    "isMain": true,
+    "scale": 1,
     "owner": "商人",
     "daimyo": "今井宗久",
-    "adj": [
-      1,
-      23,
-      24
-    ],
-    "kokudaka": 420,
-    "town": 950,
-    "pop": 76000,
-    "flood": 90,
-    "loyalty": 88,
-    "culture": 95,
-    "max_cul": 120,
-    "defense": 190,
-    "max_def": 250,
-    "fort": 2,
-    "b_map": "coast",
+    "x": 8,
+    "y": 26,
     "gold": 4500,
     "rice": 2500,
-    "ash": 1110,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "soldiers": 1110,
+    "horses": 420,
+    "guns": 770,
+    "cannons": 18,
+    "defense": 190,
+    "maxDef": 310,
     "tr": 80,
-    "ar": 92,
-    "mine": 0,
-    "port": 3,
+    "loyalty": 88,
+    "pop": 76000,
+    "culture": 95,
+    "isPort": true,
     "officers": [
       "今井宗久",
       "千利休",
@@ -6401,154 +373,31 @@ export const INITIAL_PROVINCES = {
     ],
     "ronin": [],
     "lord": "今井宗久",
-    "control": 75,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "market",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "barracks",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "smith",
-        "lv": 2,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "artisan",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "ranch",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      null,
-      null
-    ],
-    "center": [
-      224,
-      804
-    ],
-    "poly": [
-      [
-        272,
-        772
-      ],
-      [
-        234,
-        774
-      ],
-      [
-        200,
-        824
-      ],
-      [
-        168,
-        836
-      ],
-      [
-        172,
-        856
-      ],
-      [
-        256,
-        846
-      ],
-      [
-        278,
-        814
-      ]
-    ],
-    "townPlots": [
-      [
-        224,
-        790
-      ],
-      [
-        253,
-        787
-      ],
-      [
-        253,
-        815
-      ],
-      [
-        238,
-        829
-      ],
-      [
-        213,
-        833
-      ],
-      [
-        193,
-        830
-      ],
-      [
-        211,
-        809
-      ],
-      [
-        239,
-        786
-      ]
-    ],
-    "isCoast": true,
-    "horses": 420,
-    "guns": 770,
-    "cannons": 18,
-    "autoManage": false,
-    "specialty": "鉄砲"
+    "autoManage": false
   },
   "4": {
-    "name": "伊賀",
-    "castle": "伊賀上野",
+    "id": 4,
+    "name": "伊賀上野",
+    "province": "伊賀",
+    "isMain": true,
+    "scale": 2,
     "owner": "百地",
     "daimyo": "百地三太夫",
-    "adj": [
-      2,
-      5,
-      6,
-      24
-    ],
-    "kokudaka": 320,
-    "town": 260,
-    "pop": 38000,
-    "flood": 70,
-    "loyalty": 94,
-    "culture": 60,
-    "max_cul": 100,
-    "defense": 250,
-    "max_def": 300,
-    "fort": 3,
-    "b_map": "fortress",
+    "x": 12,
+    "y": 24,
     "gold": 1200,
     "rice": 1800,
-    "ash": 960,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "soldiers": 960,
+    "horses": 380,
+    "guns": 560,
+    "cannons": 8,
+    "defense": 250,
+    "maxDef": 360,
     "tr": 95,
-    "ar": 88,
-    "mine": 0,
-    "port": 0,
+    "loyalty": 94,
+    "pop": 38000,
+    "culture": 60,
+    "isPort": false,
     "officers": [
       "百地三太夫",
       "服部半蔵",
@@ -6560,157 +409,31 @@ export const INITIAL_PROVINCES = {
     ],
     "ronin": [],
     "lord": "百地三太夫",
-    "control": 75,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "market",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "barracks",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "field",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "temple",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "smith",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "dojo",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      null
-    ],
-    "center": [
-      356,
-      748
-    ],
-    "poly": [
-      [
-        330,
-        704
-      ],
-      [
-        322,
-        738
-      ],
-      [
-        344,
-        788
-      ],
-      [
-        362,
-        796
-      ],
-      [
-        386,
-        772
-      ],
-      [
-        402,
-        722
-      ]
-    ],
-    "townPlots": [
-      [
-        356,
-        726
-      ],
-      [
-        384,
-        732
-      ],
-      [
-        378,
-        748
-      ],
-      [
-        365,
-        772
-      ],
-      [
-        351,
-        774
-      ],
-      [
-        343,
-        759
-      ],
-      [
-        336,
-        741
-      ],
-      [
-        339,
-        727
-      ]
-    ],
-    "isCoast": false,
-    "horses": 380,
-    "guns": 560,
-    "cannons": 8,
-    "autoManage": false,
-    "specialty": "穀倉"
+    "autoManage": false
   },
   "5": {
-    "name": "近江",
-    "castle": "小谷城",
+    "id": 5,
+    "name": "小谷城",
+    "province": "近江",
+    "isMain": true,
+    "scale": 2,
     "owner": "浅井",
     "daimyo": "浅井久政",
-    "adj": [
-      2,
-      4,
-      6,
-      7,
-      8,
-      25
-    ],
-    "kokudaka": 680,
-    "town": 500,
-    "pop": 82000,
-    "flood": 85,
-    "loyalty": 82,
-    "culture": 75,
-    "max_cul": 100,
-    "defense": 250,
-    "max_def": 310,
-    "fort": 2,
-    "b_map": "river",
+    "x": 13,
+    "y": 21,
     "gold": 1800,
     "rice": 3400,
-    "ash": 1150,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "soldiers": 1150,
+    "horses": 500,
+    "guns": 510,
+    "cannons": 8,
+    "defense": 250,
+    "maxDef": 370,
     "tr": 86,
-    "ar": 84,
-    "mine": 0,
-    "port": 0,
+    "loyalty": 82,
+    "pop": 82000,
+    "culture": 75,
+    "isPort": false,
     "officers": [
       "浅井久政",
       "浅井長政",
@@ -6729,161 +452,31 @@ export const INITIAL_PROVINCES = {
       "大谷吉継"
     ],
     "lord": "浅井久政",
-    "control": 70,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "market",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "barracks",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "field",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "temple",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "smith",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "dojo",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      null
-    ],
-    "center": [
-      375,
-      643
-    ],
-    "poly": [
-      [
-        312,
-        584
-      ],
-      [
-        284,
-        594
-      ],
-      [
-        324,
-        700
-      ],
-      [
-        402,
-        718
-      ],
-      [
-        424,
-        646
-      ],
-      [
-        406,
-        584
-      ],
-      [
-        344,
-        596
-      ]
-    ],
-    "townPlots": [
-      [
-        375,
-        611
-      ],
-      [
-        399,
-        623
-      ],
-      [
-        404,
-        648
-      ],
-      [
-        394,
-        677
-      ],
-      [
-        368,
-        682
-      ],
-      [
-        344,
-        669
-      ],
-      [
-        335,
-        643
-      ],
-      [
-        344,
-        617
-      ]
-    ],
-    "isCoast": false,
-    "horses": 500,
-    "guns": 510,
-    "cannons": 8,
-    "autoManage": false,
-    "specialty": "穀倉"
+    "autoManage": false
   },
   "6": {
-    "name": "伊勢",
-    "castle": "霧山御所",
+    "id": 6,
+    "name": "霧山御所",
+    "province": "伊勢",
+    "isMain": true,
+    "scale": 1,
     "owner": "北畠",
     "daimyo": "北畠具教",
-    "adj": [
-      4,
-      5,
-      8,
-      9,
-      23,
-      24
-    ],
-    "kokudaka": 500,
-    "town": 420,
-    "pop": 62000,
-    "flood": 72,
-    "loyalty": 78,
-    "culture": 68,
-    "max_cul": 100,
-    "defense": 200,
-    "max_def": 260,
-    "fort": 2,
-    "b_map": "coast",
+    "x": 14,
+    "y": 25,
     "gold": 1400,
     "rice": 2500,
-    "ash": 960,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "soldiers": 960,
+    "horses": 420,
+    "guns": 440,
+    "cannons": 8,
+    "defense": 200,
+    "maxDef": 320,
     "tr": 82,
-    "ar": 80,
-    "mine": 0,
-    "port": 1,
+    "loyalty": 78,
+    "pop": 62000,
+    "culture": 68,
+    "isPort": true,
     "officers": [
       "北畠具教",
       "鳥屋尾満栄",
@@ -6897,179 +490,31 @@ export const INITIAL_PROVINCES = {
       "蒲生氏郷"
     ],
     "lord": "北畠具教",
-    "control": 70,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "market",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "barracks",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "field",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "temple",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "smith",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      null,
-      null
-    ],
-    "center": [
-      428,
-      766
-    ],
-    "poly": [
-      [
-        420,
-        668
-      ],
-      [
-        386,
-        776
-      ],
-      [
-        364,
-        798
-      ],
-      [
-        366,
-        836
-      ],
-      [
-        396,
-        874
-      ],
-      [
-        428,
-        858
-      ],
-      [
-        484,
-        850
-      ],
-      [
-        506,
-        828
-      ],
-      [
-        494,
-        804
-      ],
-      [
-        454,
-        798
-      ],
-      [
-        438,
-        784
-      ],
-      [
-        432,
-        758
-      ],
-      [
-        462,
-        692
-      ]
-    ],
-    "townPlots": [
-      [
-        428,
-        726
-      ],
-      [
-        442,
-        728
-      ],
-      [
-        442,
-        804
-      ],
-      [
-        435,
-        778
-      ],
-      [
-        414,
-        804
-      ],
-      [
-        393,
-        786
-      ],
-      [
-        405,
-        766
-      ],
-      [
-        411,
-        746
-      ]
-    ],
-    "isCoast": true,
-    "horses": 420,
-    "guns": 440,
-    "cannons": 8,
-    "autoManage": false,
-    "specialty": "穀倉"
+    "autoManage": false
   },
   "7": {
-    "name": "越前",
-    "castle": "一乗谷城",
+    "id": 7,
+    "name": "一乗谷城",
+    "province": "越前",
+    "isMain": true,
+    "scale": 2,
     "owner": "朝倉",
     "daimyo": "朝倉宗滴",
-    "adj": [
-      5,
-      8,
-      12,
-      22,
-      25
-    ],
-    "kokudaka": 650,
-    "town": 460,
-    "pop": 78000,
-    "flood": 78,
-    "loyalty": 80,
-    "culture": 82,
-    "max_cul": 105,
-    "defense": 250,
-    "max_def": 310,
-    "fort": 2,
-    "b_map": "river",
+    "x": 13,
+    "y": 16,
     "gold": 1900,
     "rice": 3200,
-    "ash": 1140,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "soldiers": 1140,
+    "horses": 480,
+    "guns": 500,
+    "cannons": 8,
+    "defense": 250,
+    "maxDef": 370,
     "tr": 88,
-    "ar": 85,
-    "mine": 1,
-    "port": 1,
+    "loyalty": 80,
+    "pop": 78000,
+    "culture": 82,
+    "isPort": true,
     "officers": [
       "朝倉宗滴",
       "朝倉義景",
@@ -7083,174 +528,31 @@ export const INITIAL_PROVINCES = {
     ],
     "ronin": [],
     "lord": "朝倉宗滴",
-    "control": 72,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "market",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "barracks",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "field",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "temple",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "smith",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "fishery",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      null
-    ],
-    "center": [
-      386,
-      512
-    ],
-    "poly": [
-      [
-        488,
-        498
-      ],
-      [
-        426,
-        488
-      ],
-      [
-        390,
-        444
-      ],
-      [
-        354,
-        468
-      ],
-      [
-        334,
-        496
-      ],
-      [
-        348,
-        558
-      ],
-      [
-        344,
-        594
-      ],
-      [
-        406,
-        582
-      ],
-      [
-        420,
-        566
-      ],
-      [
-        488,
-        532
-      ]
-    ],
-    "townPlots": [
-      [
-        386,
-        473
-      ],
-      [
-        407,
-        494
-      ],
-      [
-        426,
-        512
-      ],
-      [
-        411,
-        542
-      ],
-      [
-        386,
-        552
-      ],
-      [
-        361,
-        533
-      ],
-      [
-        355,
-        507
-      ],
-      [
-        365,
-        487
-      ]
-    ],
-    "isCoast": true,
-    "horses": 480,
-    "guns": 500,
-    "cannons": 8,
-    "autoManage": false,
-    "specialty": "穀倉"
+    "autoManage": false
   },
   "8": {
-    "name": "美濃",
-    "castle": "稲葉山城",
+    "id": 8,
+    "name": "稲葉山城",
+    "province": "美濃",
+    "isMain": true,
+    "scale": 2,
     "owner": "斎藤",
     "daimyo": "斎藤道三",
-    "adj": [
-      5,
-      6,
-      7,
-      9,
-      10,
-      14,
-      22
-    ],
-    "kokudaka": 760,
-    "town": 540,
-    "pop": 90000,
-    "flood": 78,
-    "loyalty": 80,
-    "culture": 78,
-    "max_cul": 105,
-    "defense": 310,
-    "max_def": 370,
-    "fort": 3,
-    "b_map": "mountain",
+    "x": 17,
+    "y": 19,
     "gold": 2800,
     "rice": 4500,
-    "ash": 1520,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "soldiers": 1520,
+    "horses": 660,
+    "guns": 640,
+    "cannons": 8,
+    "defense": 310,
+    "maxDef": 430,
     "tr": 92,
-    "ar": 88,
-    "mine": 0,
-    "port": 0,
+    "loyalty": 80,
+    "pop": 90000,
+    "culture": 78,
+    "isPort": false,
     "officers": [
       "斎藤道三",
       "斎藤義龍",
@@ -7270,166 +572,31 @@ export const INITIAL_PROVINCES = {
       "山内一豊"
     ],
     "lord": "斎藤道三",
-    "control": 72,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "market",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "barracks",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "smith",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "artisan",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "ranch",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "dojo",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      null
-    ],
-    "center": [
-      502,
-      600
-    ],
-    "poly": [
-      [
-        492,
-        534
-      ],
-      [
-        420,
-        568
-      ],
-      [
-        424,
-        644
-      ],
-      [
-        468,
-        630
-      ],
-      [
-        534,
-        634
-      ],
-      [
-        552,
-        646
-      ],
-      [
-        608,
-        624
-      ],
-      [
-        606,
-        556
-      ],
-      [
-        520,
-        548
-      ]
-    ],
-    "townPlots": [
-      [
-        502,
-        563
-      ],
-      [
-        533,
-        574
-      ],
-      [
-        542,
-        600
-      ],
-      [
-        533,
-        626
-      ],
-      [
-        502,
-        619
-      ],
-      [
-        467,
-        620
-      ],
-      [
-        463,
-        593
-      ],
-      [
-        476,
-        569
-      ]
-    ],
-    "isCoast": false,
-    "horses": 660,
-    "guns": 640,
-    "cannons": 8,
-    "autoManage": false,
-    "specialty": "穀倉"
+    "autoManage": false
   },
   "9": {
-    "name": "尾張",
-    "castle": "清洲城",
+    "id": 9,
+    "name": "清洲城",
+    "province": "尾張",
+    "isMain": true,
+    "scale": 2,
     "owner": "織田",
     "daimyo": "織田信長",
-    "adj": [
-      6,
-      8,
-      10
-    ],
-    "kokudaka": 740,
-    "town": 620,
-    "pop": 88000,
-    "flood": 78,
-    "loyalty": 86,
-    "culture": 82,
-    "max_cul": 110,
-    "defense": 260,
-    "max_def": 330,
-    "fort": 2,
-    "b_map": "river",
+    "x": 17,
+    "y": 22,
     "gold": 2600,
     "rice": 4800,
-    "ash": 1260,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "soldiers": 1260,
+    "horses": 520,
+    "guns": 620,
+    "cannons": 18,
+    "defense": 260,
+    "maxDef": 390,
     "tr": 84,
-    "ar": 84,
-    "mine": 0,
-    "port": 2,
+    "loyalty": 86,
+    "pop": 88000,
+    "culture": 82,
+    "isPort": true,
     "officers": [
       "織田信長",
       "柴田勝家",
@@ -7462,179 +629,31 @@ export const INITIAL_PROVINCES = {
       "福島正則"
     ],
     "lord": "織田信長",
-    "control": 68,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "market",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "barracks",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "smith",
-        "lv": 2,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "artisan",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "ranch",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "fishery",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      null
-    ],
-    "center": [
-      493,
-      674
-    ],
-    "poly": [
-      [
-        426,
-        646
-      ],
-      [
-        422,
-        668
-      ],
-      [
-        464,
-        692
-      ],
-      [
-        490,
-        692
-      ],
-      [
-        486,
-        744
-      ],
-      [
-        502,
-        760
-      ],
-      [
-        514,
-        762
-      ],
-      [
-        534,
-        738
-      ],
-      [
-        524,
-        696
-      ],
-      [
-        552,
-        648
-      ],
-      [
-        534,
-        636
-      ],
-      [
-        468,
-        632
-      ]
-    ],
-    "townPlots": [
-      [
-        493,
-        650
-      ],
-      [
-        519,
-        652
-      ],
-      [
-        519,
-        674
-      ],
-      [
-        514,
-        699
-      ],
-      [
-        493,
-        714
-      ],
-      [
-        480,
-        685
-      ],
-      [
-        456,
-        674
-      ],
-      [
-        467,
-        652
-      ]
-    ],
-    "isCoast": true,
-    "horses": 520,
-    "guns": 620,
-    "cannons": 18,
-    "autoManage": false,
-    "specialty": "南蛮港"
+    "autoManage": false
   },
   "10": {
-    "name": "三河",
-    "castle": "岡崎城",
+    "id": 10,
+    "name": "岡崎城",
+    "province": "三河",
+    "isMain": true,
+    "scale": 1,
     "owner": "松平",
     "daimyo": "松平広忠",
-    "adj": [
-      8,
-      9,
-      11,
-      14
-    ],
-    "kokudaka": 550,
-    "town": 400,
-    "pop": 64000,
-    "flood": 78,
-    "loyalty": 90,
-    "culture": 60,
-    "max_cul": 100,
-    "defense": 240,
-    "max_def": 300,
-    "fort": 2,
-    "b_map": "plain",
+    "x": 19,
+    "y": 23,
     "gold": 1500,
     "rice": 3000,
-    "ash": 1080,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "soldiers": 1080,
+    "horses": 540,
+    "guns": 440,
+    "cannons": 8,
+    "defense": 240,
+    "maxDef": 360,
     "tr": 88,
-    "ar": 84,
-    "mine": 0,
-    "port": 0,
+    "loyalty": 90,
+    "pop": 64000,
+    "culture": 60,
+    "isPort": true,
     "officers": [
       "松平広忠",
       "竹千代",
@@ -7653,173 +672,31 @@ export const INITIAL_PROVINCES = {
       "本多正信"
     ],
     "lord": "松平広忠",
-    "control": 72,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "market",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "barracks",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "ranch",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "artisan",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "smith",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      null,
-      null
-    ],
-    "center": [
-      568,
-      713
-    ],
-    "poly": [
-      [
-        636,
-        638
-      ],
-      [
-        610,
-        624
-      ],
-      [
-        554,
-        646
-      ],
-      [
-        524,
-        702
-      ],
-      [
-        536,
-        736
-      ],
-      [
-        566,
-        742
-      ],
-      [
-        576,
-        758
-      ],
-      [
-        544,
-        770
-      ],
-      [
-        528,
-        788
-      ],
-      [
-        622,
-        766
-      ],
-      [
-        614,
-        734
-      ],
-      [
-        636,
-        704
-      ]
-    ],
-    "townPlots": [
-      [
-        568,
-        673
-      ],
-      [
-        599,
-        687
-      ],
-      [
-        605,
-        713
-      ],
-      [
-        594,
-        744
-      ],
-      [
-        568,
-        732
-      ],
-      [
-        548,
-        724
-      ],
-      [
-        542,
-        708
-      ],
-      [
-        550,
-        692
-      ]
-    ],
-    "isCoast": false,
-    "horses": 540,
-    "guns": 440,
-    "cannons": 8,
-    "autoManage": false,
-    "specialty": "穀倉"
+    "autoManage": false
   },
   "11": {
-    "name": "遠江",
-    "castle": "浜松城",
+    "id": 11,
+    "name": "浜松城",
+    "province": "遠江",
+    "isMain": true,
+    "scale": 1,
     "owner": "今川",
     "daimyo": "今川義元",
-    "adj": [
-      10,
-      14,
-      16
-    ],
-    "kokudaka": 520,
-    "town": 400,
-    "pop": 60000,
-    "flood": 72,
-    "loyalty": 82,
-    "culture": 72,
-    "max_cul": 100,
-    "defense": 230,
-    "max_def": 280,
-    "fort": 2,
-    "b_map": "coast",
+    "x": 23,
+    "y": 24,
     "gold": 1600,
     "rice": 3000,
-    "ash": 1010,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "soldiers": 1010,
+    "horses": 490,
+    "guns": 420,
+    "cannons": 8,
+    "defense": 230,
+    "maxDef": 340,
     "tr": 86,
-    "ar": 84,
-    "mine": 0,
-    "port": 1,
+    "loyalty": 82,
+    "pop": 60000,
+    "culture": 72,
+    "isPort": true,
     "officers": [
       "朝比奈泰朝",
       "鵜殿長照",
@@ -7830,170 +707,31 @@ export const INITIAL_PROVINCES = {
     ],
     "ronin": [],
     "lord": "朝比奈泰朝",
-    "control": 70,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "market",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "barracks",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "ranch",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "artisan",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "smith",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      null,
-      null
-    ],
-    "center": [
-      672,
-      732
-    ],
-    "poly": [
-      [
-        638,
-        638
-      ],
-      [
-        638,
-        704
-      ],
-      [
-        616,
-        734
-      ],
-      [
-        622,
-        764
-      ],
-      [
-        690,
-        770
-      ],
-      [
-        734,
-        784
-      ],
-      [
-        750,
-        778
-      ],
-      [
-        764,
-        750
-      ],
-      [
-        726,
-        688
-      ],
-      [
-        726,
-        642
-      ],
-      [
-        686,
-        634
-      ]
-    ],
-    "townPlots": [
-      [
-        672,
-        692
-      ],
-      [
-        703,
-        706
-      ],
-      [
-        712,
-        732
-      ],
-      [
-        694,
-        758
-      ],
-      [
-        672,
-        754
-      ],
-      [
-        648,
-        752
-      ],
-      [
-        639,
-        732
-      ],
-      [
-        651,
-        707
-      ]
-    ],
-    "isCoast": true,
-    "horses": 490,
-    "guns": 420,
-    "cannons": 8,
-    "autoManage": false,
-    "specialty": "穀倉"
+    "autoManage": false
   },
   "12": {
-    "name": "加賀",
-    "castle": "尾山御坊",
+    "id": 12,
+    "name": "尾山御坊",
+    "province": "加賀",
+    "isMain": true,
+    "scale": 2,
     "owner": "本願寺",
     "daimyo": "本願寺顕如",
-    "adj": [
-      7,
-      13,
-      21,
-      22
-    ],
-    "kokudaka": 580,
-    "town": 400,
-    "pop": 72000,
-    "flood": 75,
-    "loyalty": 96,
-    "culture": 68,
-    "max_cul": 100,
-    "defense": 270,
-    "max_def": 320,
-    "fort": 3,
-    "b_map": "fortress",
+    "x": 15,
+    "y": 13,
     "gold": 2200,
     "rice": 3800,
-    "ash": 1300,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "soldiers": 1300,
+    "horses": 420,
+    "guns": 640,
+    "cannons": 18,
+    "defense": 270,
+    "maxDef": 380,
     "tr": 88,
-    "ar": 86,
-    "mine": 0,
-    "port": 1,
+    "loyalty": 96,
+    "pop": 72000,
+    "culture": 68,
+    "isPort": true,
     "officers": [
       "下間頼照",
       "七里頼周",
@@ -8005,161 +743,31 @@ export const INITIAL_PROVINCES = {
     ],
     "ronin": [],
     "lord": "下間頼照",
-    "control": 72,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "market",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "barracks",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "smith",
-        "lv": 2,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "artisan",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "ranch",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "fishery",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      null
-    ],
-    "center": [
-      460,
-      412
-    ],
-    "poly": [
-      [
-        544,
-        434
-      ],
-      [
-        522,
-        360
-      ],
-      [
-        488,
-        370
-      ],
-      [
-        462,
-        364
-      ],
-      [
-        428,
-        412
-      ],
-      [
-        392,
-        442
-      ],
-      [
-        426,
-        486
-      ],
-      [
-        490,
-        494
-      ]
-    ],
-    "townPlots": [
-      [
-        460,
-        385
-      ],
-      [
-        491,
-        386
-      ],
-      [
-        500,
-        412
-      ],
-      [
-        486,
-        443
-      ],
-      [
-        460,
-        452
-      ],
-      [
-        429,
-        438
-      ],
-      [
-        442,
-        412
-      ],
-      [
-        450,
-        400
-      ]
-    ],
-    "isCoast": true,
-    "horses": 420,
-    "guns": 640,
-    "cannons": 18,
-    "autoManage": false,
-    "specialty": "鉄砲"
+    "autoManage": false
   },
   "13": {
-    "name": "能登",
-    "castle": "七尾城",
+    "id": 13,
+    "name": "七尾城",
+    "province": "能登",
+    "isMain": true,
+    "scale": 2,
     "owner": "畠山",
     "daimyo": "畠山義総",
-    "adj": [
-      12,
-      21
-    ],
-    "kokudaka": 440,
-    "town": 350,
-    "pop": 50000,
-    "flood": 72,
-    "loyalty": 80,
-    "culture": 74,
-    "max_cul": 100,
-    "defense": 270,
-    "max_def": 320,
-    "fort": 2,
-    "b_map": "coast",
+    "x": 17,
+    "y": 10,
     "gold": 1400,
     "rice": 2600,
-    "ash": 810,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "soldiers": 810,
+    "horses": 370,
+    "guns": 380,
+    "cannons": 8,
+    "defense": 270,
+    "maxDef": 380,
     "tr": 82,
-    "ar": 78,
-    "mine": 0,
-    "port": 2,
+    "loyalty": 80,
+    "pop": 50000,
+    "culture": 74,
+    "isPort": true,
     "officers": [
       "畠山義総",
       "遊佐続光",
@@ -8169,190 +777,31 @@ export const INITIAL_PROVINCES = {
     ],
     "ronin": [],
     "lord": "畠山義総",
-    "control": 70,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "market",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "barracks",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "field",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "temple",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "smith",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "fishery",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      null
-    ],
-    "center": [
-      500,
-      318
-    ],
-    "poly": [
-      [
-        560,
-        214
-      ],
-      [
-        500,
-        238
-      ],
-      [
-        464,
-        264
-      ],
-      [
-        460,
-        288
-      ],
-      [
-        470,
-        320
-      ],
-      [
-        464,
-        362
-      ],
-      [
-        488,
-        368
-      ],
-      [
-        524,
-        360
-      ],
-      [
-        528,
-        314
-      ],
-      [
-        512,
-        308
-      ],
-      [
-        510,
-        300
-      ],
-      [
-        578,
-        242
-      ],
-      [
-        586,
-        220
-      ],
-      [
-        580,
-        214
-      ]
-    ],
-    "townPlots": [
-      [
-        500,
-        278
-      ],
-      [
-        509,
-        307
-      ],
-      [
-        516,
-        318
-      ],
-      [
-        514,
-        343
-      ],
-      [
-        489,
-        347
-      ],
-      [
-        479,
-        335
-      ],
-      [
-        479,
-        310
-      ],
-      [
-        478,
-        291
-      ]
-    ],
-    "isCoast": true,
-    "horses": 370,
-    "guns": 380,
-    "cannons": 8,
-    "autoManage": false,
-    "specialty": "南蛮港"
+    "autoManage": false
   },
   "14": {
-    "name": "南信濃",
-    "castle": "高遠城",
+    "id": 14,
+    "name": "高遠城",
+    "province": "南信濃",
+    "isMain": true,
+    "scale": 1,
     "owner": "武田",
     "daimyo": "武田晴信",
-    "adj": [
-      8,
-      10,
-      11,
-      15,
-      16,
-      17,
-      22
-    ],
-    "kokudaka": 500,
-    "town": 300,
-    "pop": 58000,
-    "flood": 70,
-    "loyalty": 84,
-    "culture": 55,
-    "max_cul": 100,
-    "defense": 240,
-    "max_def": 300,
-    "fort": 2,
-    "b_map": "mountain",
+    "x": 24,
+    "y": 18,
     "gold": 1800,
     "rice": 3400,
-    "ash": 1410,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "soldiers": 1410,
+    "horses": 860,
+    "guns": 470,
+    "cannons": 18,
+    "defense": 240,
+    "maxDef": 360,
     "tr": 95,
-    "ar": 88,
-    "mine": 0,
-    "port": 0,
+    "loyalty": 84,
+    "pop": 58000,
+    "culture": 55,
+    "isPort": false,
     "officers": [
       "山県昌景",
       "馬場信春",
@@ -8364,172 +813,31 @@ export const INITIAL_PROVINCES = {
     ],
     "ronin": [],
     "lord": "山県昌景",
-    "control": 70,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "market",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "barracks",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "ranch",
-        "lv": 2,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "artisan",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "smith",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      null,
-      null
-    ],
-    "center": [
-      702,
-      568
-    ],
-    "poly": [
-      [
-        794,
-        518
-      ],
-      [
-        730,
-        466
-      ],
-      [
-        662,
-        496
-      ],
-      [
-        638,
-        496
-      ],
-      [
-        608,
-        556
-      ],
-      [
-        610,
-        622
-      ],
-      [
-        634,
-        636
-      ],
-      [
-        686,
-        632
-      ],
-      [
-        732,
-        638
-      ],
-      [
-        740,
-        626
-      ],
-      [
-        748,
-        566
-      ]
-    ],
-    "townPlots": [
-      [
-        702,
-        528
-      ],
-      [
-        733,
-        542
-      ],
-      [
-        729,
-        568
-      ],
-      [
-        726,
-        596
-      ],
-      [
-        702,
-        608
-      ],
-      [
-        671,
-        594
-      ],
-      [
-        662,
-        568
-      ],
-      [
-        671,
-        542
-      ]
-    ],
-    "isCoast": false,
-    "horses": 860,
-    "guns": 470,
-    "cannons": 18,
-    "autoManage": false,
-    "specialty": "名馬"
+    "autoManage": false
   },
   "15": {
-    "name": "北信濃",
-    "castle": "海津城",
+    "id": 15,
+    "name": "海津城",
+    "province": "北信濃",
+    "isMain": true,
+    "scale": 2,
     "owner": "武田",
     "daimyo": "武田晴信",
-    "adj": [
-      14,
-      17,
-      19,
-      20,
-      21,
-      22
-    ],
-    "kokudaka": 540,
-    "town": 320,
-    "pop": 62000,
-    "flood": 70,
-    "loyalty": 84,
-    "culture": 58,
-    "max_cul": 100,
-    "defense": 270,
-    "max_def": 330,
-    "fort": 3,
-    "b_map": "mountain",
+    "x": 25,
+    "y": 13,
     "gold": 2000,
     "rice": 3800,
-    "ash": 1520,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "soldiers": 1520,
+    "horses": 900,
+    "guns": 520,
+    "cannons": 18,
+    "defense": 270,
+    "maxDef": 390,
     "tr": 96,
-    "ar": 90,
-    "mine": 0,
-    "port": 0,
+    "loyalty": 84,
+    "pop": 62000,
+    "culture": 58,
+    "isPort": false,
     "officers": [
       "高坂昌信",
       "真田幸隆",
@@ -8545,175 +853,31 @@ export const INITIAL_PROVINCES = {
       "真田幸村"
     ],
     "lord": "高坂昌信",
-    "control": 70,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "market",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "barracks",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "ranch",
-        "lv": 2,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "artisan",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "smith",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "dojo",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      null
-    ],
-    "center": [
-      738,
-      412
-    ],
-    "poly": [
-      [
-        654,
-        344
-      ],
-      [
-        648,
-        432
-      ],
-      [
-        638,
-        494
-      ],
-      [
-        658,
-        496
-      ],
-      [
-        730,
-        464
-      ],
-      [
-        794,
-        516
-      ],
-      [
-        850,
-        502
-      ],
-      [
-        844,
-        468
-      ],
-      [
-        792,
-        396
-      ],
-      [
-        792,
-        352
-      ],
-      [
-        696,
-        308
-      ]
-    ],
-    "townPlots": [
-      [
-        738,
-        372
-      ],
-      [
-        769,
-        386
-      ],
-      [
-        777,
-        412
-      ],
-      [
-        764,
-        443
-      ],
-      [
-        738,
-        447
-      ],
-      [
-        707,
-        438
-      ],
-      [
-        698,
-        412
-      ],
-      [
-        707,
-        386
-      ]
-    ],
-    "isCoast": false,
-    "horses": 900,
-    "guns": 520,
-    "cannons": 18,
-    "autoManage": false,
-    "specialty": "名馬"
+    "autoManage": false
   },
   "16": {
-    "name": "駿河",
-    "castle": "駿府城",
+    "id": 16,
+    "name": "駿府城",
+    "province": "駿河",
+    "isMain": true,
+    "scale": 2,
     "owner": "今川",
     "daimyo": "今川義元",
-    "adj": [
-      11,
-      14,
-      17,
-      18
-    ],
-    "kokudaka": 620,
-    "town": 520,
-    "pop": 76000,
-    "flood": 78,
-    "loyalty": 86,
-    "culture": 85,
-    "max_cul": 110,
-    "defense": 260,
-    "max_def": 320,
-    "fort": 2,
-    "b_map": "coast",
+    "x": 27,
+    "y": 22,
     "gold": 2600,
     "rice": 4200,
-    "ash": 1330,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "soldiers": 1330,
+    "horses": 620,
+    "guns": 530,
+    "cannons": 8,
+    "defense": 260,
+    "maxDef": 380,
     "tr": 88,
-    "ar": 86,
-    "mine": 1,
-    "port": 2,
+    "loyalty": 86,
+    "pop": 76000,
+    "culture": 85,
+    "isPort": true,
     "officers": [
       "今川義元",
       "太原雪斎",
@@ -8725,209 +889,31 @@ export const INITIAL_PROVINCES = {
     ],
     "ronin": [],
     "lord": "今川義元",
-    "control": 72,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "market",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "barracks",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "ranch",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "artisan",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "smith",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "fishery",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      null
-    ],
-    "center": [
-      800,
-      682
-    ],
-    "poly": [
-      [
-        730,
-        640
-      ],
-      [
-        728,
-        688
-      ],
-      [
-        764,
-        748
-      ],
-      [
-        796,
-        696
-      ],
-      [
-        826,
-        674
-      ],
-      [
-        854,
-        676
-      ],
-      [
-        864,
-        684
-      ],
-      [
-        840,
-        728
-      ],
-      [
-        844,
-        760
-      ],
-      [
-        858,
-        780
-      ],
-      [
-        870,
-        780
-      ],
-      [
-        900,
-        746
-      ],
-      [
-        916,
-        696
-      ],
-      [
-        886,
-        678
-      ],
-      [
-        872,
-        638
-      ],
-      [
-        844,
-        626
-      ],
-      [
-        826,
-        626
-      ],
-      [
-        788,
-        640
-      ],
-      [
-        746,
-        634
-      ]
-    ],
-    "townPlots": [
-      [
-        800,
-        654
-      ],
-      [
-        831,
-        656
-      ],
-      [
-        814,
-        682
-      ],
-      [
-        780,
-        717
-      ],
-      [
-        795,
-        695
-      ],
-      [
-        762,
-        696
-      ],
-      [
-        762,
-        668
-      ],
-      [
-        778,
-        655
-      ]
-    ],
-    "isCoast": true,
-    "horses": 620,
-    "guns": 530,
-    "cannons": 8,
-    "autoManage": false,
-    "specialty": "南蛮港"
+    "autoManage": false
   },
   "17": {
-    "name": "甲斐",
-    "castle": "躑躅ヶ崎館",
+    "id": 17,
+    "name": "躑躅ヶ崎館",
+    "province": "甲斐",
+    "isMain": true,
+    "scale": 3,
     "owner": "武田",
     "daimyo": "武田晴信",
-    "adj": [
-      14,
-      15,
-      16,
-      18,
-      19,
-      26
-    ],
-    "kokudaka": 650,
-    "town": 500,
-    "pop": 78000,
-    "flood": 94,
-    "loyalty": 96,
-    "culture": 82,
-    "max_cul": 105,
-    "defense": 340,
-    "max_def": 400,
-    "fort": 3,
-    "b_map": "mountain",
+    "x": 28,
+    "y": 19,
     "gold": 4500,
     "rice": 7200,
-    "ash": 2530,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "soldiers": 2530,
+    "horses": 1490,
+    "guns": 790,
+    "cannons": 18,
+    "defense": 340,
+    "maxDef": 460,
     "tr": 100,
-    "ar": 96,
-    "mine": 3,
-    "port": 0,
+    "loyalty": 96,
+    "pop": 78000,
+    "culture": 82,
+    "isPort": false,
     "officers": [
       "武田晴信",
       "武田信繁",
@@ -8943,175 +929,31 @@ export const INITIAL_PROVINCES = {
     ],
     "ronin": [],
     "lord": "武田晴信",
-    "control": 76,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "market",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "barracks",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "ranch",
-        "lv": 2,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "artisan",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "smith",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "dojo",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "artisan",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      }
-    ],
-    "center": [
-      820,
-      578
-    ],
-    "poly": [
-      [
-        892,
-        514
-      ],
-      [
-        850,
-        504
-      ],
-      [
-        796,
-        518
-      ],
-      [
-        748,
-        570
-      ],
-      [
-        740,
-        632
-      ],
-      [
-        788,
-        638
-      ],
-      [
-        814,
-        626
-      ],
-      [
-        844,
-        624
-      ],
-      [
-        874,
-        638
-      ],
-      [
-        908,
-        600
-      ]
-    ],
-    "townPlots": [
-      [
-        820,
-        538
-      ],
-      [
-        851,
-        552
-      ],
-      [
-        860,
-        578
-      ],
-      [
-        846,
-        609
-      ],
-      [
-        820,
-        606
-      ],
-      [
-        789,
-        604
-      ],
-      [
-        780,
-        578
-      ],
-      [
-        793,
-        556
-      ]
-    ],
-    "isCoast": false,
-    "horses": 1490,
-    "guns": 790,
-    "cannons": 18,
-    "autoManage": false,
-    "specialty": "金山"
+    "autoManage": false
   },
   "18": {
-    "name": "相模",
-    "castle": "小田原城",
+    "id": 18,
+    "name": "小田原城",
+    "province": "相模",
+    "isMain": true,
+    "scale": 3,
     "owner": "北条",
     "daimyo": "北条氏康",
-    "adj": [
-      16,
-      17,
-      26
-    ],
-    "kokudaka": 780,
-    "town": 560,
-    "pop": 92000,
-    "flood": 92,
-    "loyalty": 94,
-    "culture": 82,
-    "max_cul": 110,
-    "defense": 380,
-    "max_def": 450,
-    "fort": 3,
-    "b_map": "coast",
+    "x": 31,
+    "y": 20,
     "gold": 3800,
     "rice": 6800,
-    "ash": 1950,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "soldiers": 1950,
+    "horses": 880,
+    "guns": 740,
+    "cannons": 18,
+    "defense": 380,
+    "maxDef": 510,
     "tr": 96,
-    "ar": 94,
-    "mine": 0,
-    "port": 2,
+    "loyalty": 94,
+    "pop": 92000,
+    "culture": 82,
+    "isPort": true,
     "officers": [
       "北条氏康",
       "北条綱成",
@@ -9127,189 +969,31 @@ export const INITIAL_PROVINCES = {
     ],
     "ronin": [],
     "lord": "北条氏康",
-    "control": 76,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "market",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "barracks",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "ranch",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "artisan",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "smith",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "fishery",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "nanban",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      }
-    ],
-    "center": [
-      934,
-      624
-    ],
-    "poly": [
-      [
-        962,
-        578
-      ],
-      [
-        908,
-        580
-      ],
-      [
-        892,
-        514
-      ],
-      [
-        910,
-        600
-      ],
-      [
-        876,
-        638
-      ],
-      [
-        890,
-        680
-      ],
-      [
-        916,
-        694
-      ],
-      [
-        918,
-        658
-      ],
-      [
-        948,
-        644
-      ],
-      [
-        990,
-        650
-      ],
-      [
-        1006,
-        678
-      ],
-      [
-        1018,
-        664
-      ],
-      [
-        1006,
-        616
-      ]
-    ],
-    "townPlots": [
-      [
-        934,
-        597
-      ],
-      [
-        959,
-        603
-      ],
-      [
-        974,
-        624
-      ],
-      [
-        949,
-        636
-      ],
-      [
-        914,
-        659
-      ],
-      [
-        901,
-        636
-      ],
-      [
-        913,
-        616
-      ],
-      [
-        918,
-        597
-      ]
-    ],
-    "isCoast": true,
-    "horses": 880,
-    "guns": 740,
-    "cannons": 18,
-    "autoManage": false,
-    "specialty": "南蛮港"
+    "autoManage": false
   },
   "19": {
-    "name": "上野",
-    "castle": "箕輪城",
+    "id": 19,
+    "name": "箕輪城",
+    "province": "上野",
+    "isMain": true,
+    "scale": 2,
     "owner": "長野",
     "daimyo": "長野業正",
-    "adj": [
-      15,
-      17,
-      20,
-      26,
-      28
-    ],
-    "kokudaka": 580,
-    "town": 360,
-    "pop": 66000,
-    "flood": 74,
-    "loyalty": 88,
-    "culture": 65,
-    "max_cul": 100,
-    "defense": 280,
-    "max_def": 340,
-    "fort": 3,
-    "b_map": "mountain",
+    "x": 30,
+    "y": 13,
     "gold": 1600,
     "rice": 3000,
-    "ash": 1200,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "soldiers": 1200,
+    "horses": 600,
+    "guns": 480,
+    "cannons": 8,
+    "defense": 280,
+    "maxDef": 400,
     "tr": 92,
-    "ar": 86,
-    "mine": 1,
-    "port": 0,
+    "loyalty": 88,
+    "pop": 66000,
+    "culture": 65,
+    "isPort": false,
     "officers": [
       "長野業正",
       "上泉信綱",
@@ -9321,175 +1005,31 @@ export const INITIAL_PROVINCES = {
     ],
     "ronin": [],
     "lord": "長野業正",
-    "control": 72,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "market",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "barracks",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "field",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "temple",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "smith",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "dojo",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      null
-    ],
-    "center": [
-      898,
-      431
-    ],
-    "poly": [
-      [
-        958,
-        276
-      ],
-      [
-        854,
-        320
-      ],
-      [
-        846,
-        318
-      ],
-      [
-        796,
-        354
-      ],
-      [
-        794,
-        396
-      ],
-      [
-        846,
-        468
-      ],
-      [
-        854,
-        504
-      ],
-      [
-        884,
-        510
-      ],
-      [
-        954,
-        492
-      ],
-      [
-        1036,
-        468
-      ],
-      [
-        1036,
-        412
-      ]
-    ],
-    "townPlots": [
-      [
-        898,
-        391
-      ],
-      [
-        929,
-        405
-      ],
-      [
-        938,
-        431
-      ],
-      [
-        924,
-        462
-      ],
-      [
-        898,
-        471
-      ],
-      [
-        867,
-        457
-      ],
-      [
-        858,
-        431
-      ],
-      [
-        867,
-        405
-      ]
-    ],
-    "isCoast": false,
-    "horses": 600,
-    "guns": 480,
-    "cannons": 8,
-    "autoManage": false,
-    "specialty": "穀倉"
+    "autoManage": false
   },
   "20": {
-    "name": "越後",
-    "castle": "春日山城",
+    "id": 20,
+    "name": "春日山城",
+    "province": "越後",
+    "isMain": true,
+    "scale": 3,
     "owner": "長尾",
     "daimyo": "長尾景虎",
-    "adj": [
-      15,
-      19,
-      21,
-      28
-    ],
-    "kokudaka": 980,
-    "town": 580,
-    "pop": 115000,
-    "flood": 88,
-    "loyalty": 96,
-    "culture": 90,
-    "max_cul": 115,
-    "defense": 370,
-    "max_def": 450,
-    "fort": 3,
-    "b_map": "river",
+    "x": 28,
+    "y": 8,
     "gold": 4800,
     "rice": 7800,
-    "ash": 2750,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "soldiers": 2750,
+    "horses": 1360,
+    "guns": 1010,
+    "cannons": 18,
+    "defense": 370,
+    "maxDef": 510,
     "tr": 100,
-    "ar": 98,
-    "mine": 2,
-    "port": 2,
+    "loyalty": 96,
+    "pop": 115000,
+    "culture": 90,
+    "isPort": true,
     "officers": [
       "長尾景虎",
       "直江景綱",
@@ -9511,201 +1051,31 @@ export const INITIAL_PROVINCES = {
       "直江兼続"
     ],
     "lord": "長尾景虎",
-    "control": 76,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "market",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "barracks",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "ranch",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "artisan",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "smith",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "fishery",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "nanban",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      }
-    ],
-    "center": [
-      827,
-      249
-    ],
-    "poly": [
-      [
-        1070,
-        0
-      ],
-      [
-        996,
-        0
-      ],
-      [
-        960,
-        84
-      ],
-      [
-        882,
-        154
-      ],
-      [
-        828,
-        224
-      ],
-      [
-        790,
-        260
-      ],
-      [
-        696,
-        306
-      ],
-      [
-        654,
-        318
-      ],
-      [
-        654,
-        344
-      ],
-      [
-        796,
-        352
-      ],
-      [
-        844,
-        318
-      ],
-      [
-        958,
-        274
-      ],
-      [
-        966,
-        250
-      ],
-      [
-        1020,
-        202
-      ],
-      [
-        1030,
-        168
-      ],
-      [
-        1074,
-        124
-      ]
-    ],
-    "townPlots": [
-      [
-        827,
-        235
-      ],
-      [
-        853,
-        218
-      ],
-      [
-        867,
-        249
-      ],
-      [
-        853,
-        280
-      ],
-      [
-        827,
-        289
-      ],
-      [
-        796,
-        275
-      ],
-      [
-        809,
-        252
-      ],
-      [
-        837,
-        223
-      ]
-    ],
-    "isCoast": true,
-    "horses": 1360,
-    "guns": 1010,
-    "cannons": 18,
-    "autoManage": false,
-    "specialty": "金山"
+    "autoManage": false
   },
   "21": {
-    "name": "越中",
-    "castle": "富山城",
+    "id": 21,
+    "name": "富山城",
+    "province": "越中",
+    "isMain": true,
+    "scale": 1,
     "owner": "神保",
     "daimyo": "神保長職",
-    "adj": [
-      12,
-      13,
-      15,
-      20,
-      22
-    ],
-    "kokudaka": 560,
-    "town": 410,
-    "pop": 64000,
-    "flood": 74,
-    "loyalty": 82,
-    "culture": 68,
-    "max_cul": 100,
-    "defense": 240,
-    "max_def": 310,
-    "fort": 2,
-    "b_map": "river",
+    "x": 20,
+    "y": 12,
     "gold": 1700,
     "rice": 3400,
-    "ash": 1060,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "soldiers": 1060,
+    "horses": 470,
+    "guns": 460,
+    "cannons": 8,
+    "defense": 240,
+    "maxDef": 370,
     "tr": 85,
-    "ar": 83,
-    "mine": 1,
-    "port": 1,
+    "loyalty": 82,
+    "pop": 64000,
+    "culture": 68,
+    "isPort": true,
     "officers": [
       "神保長職",
       "椎名康胤",
@@ -9718,156 +1088,31 @@ export const INITIAL_PROVINCES = {
     ],
     "ronin": [],
     "lord": "神保長職",
-    "control": 70,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "market",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "barracks",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "field",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "temple",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "smith",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      null,
-      null
-    ],
-    "center": [
-      592,
-      386
-    ],
-    "poly": [
-      [
-        652,
-        318
-      ],
-      [
-        582,
-        360
-      ],
-      [
-        554,
-        368
-      ],
-      [
-        526,
-        362
-      ],
-      [
-        546,
-        434
-      ],
-      [
-        646,
-        434
-      ],
-      [
-        652,
-        362
-      ]
-    ],
-    "townPlots": [
-      [
-        592,
-        368
-      ],
-      [
-        618,
-        355
-      ],
-      [
-        627,
-        386
-      ],
-      [
-        616,
-        415
-      ],
-      [
-        587,
-        415
-      ],
-      [
-        563,
-        410
-      ],
-      [
-        557,
-        386
-      ],
-      [
-        577,
-        374
-      ]
-    ],
-    "isCoast": true,
-    "horses": 470,
-    "guns": 460,
-    "cannons": 8,
-    "autoManage": false,
-    "specialty": "穀倉"
+    "autoManage": false
   },
   "22": {
-    "name": "飛騨",
-    "castle": "高山城",
+    "id": 22,
+    "name": "高山城",
+    "province": "飛騨",
+    "isMain": true,
+    "scale": 2,
     "owner": "姉小路",
     "daimyo": "姉小路良頼",
-    "adj": [
-      7,
-      8,
-      12,
-      14,
-      15,
-      21
-    ],
-    "kokudaka": 380,
-    "town": 310,
-    "pop": 44000,
-    "flood": 72,
-    "loyalty": 86,
-    "culture": 70,
-    "max_cul": 100,
-    "defense": 250,
-    "max_def": 320,
-    "fort": 3,
-    "b_map": "mountain",
+    "x": 19,
+    "y": 16,
     "gold": 1400,
     "rice": 2400,
-    "ash": 850,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "soldiers": 850,
+    "horses": 390,
+    "guns": 410,
+    "cannons": 8,
+    "defense": 250,
+    "maxDef": 380,
     "tr": 86,
-    "ar": 82,
-    "mine": 2,
-    "port": 0,
+    "loyalty": 86,
+    "pop": 44000,
+    "culture": 70,
+    "isPort": false,
     "officers": [
       "姉小路良頼",
       "姉小路頼綱",
@@ -9880,158 +1125,31 @@ export const INITIAL_PROVINCES = {
     ],
     "ronin": [],
     "lord": "姉小路良頼",
-    "control": 72,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "market",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "barracks",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "field",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "temple",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "smith",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "dojo",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      null
-    ],
-    "center": [
-      566,
-      492
-    ],
-    "poly": [
-      [
-        644,
-        436
-      ],
-      [
-        546,
-        436
-      ],
-      [
-        492,
-        496
-      ],
-      [
-        492,
-        532
-      ],
-      [
-        522,
-        546
-      ],
-      [
-        606,
-        554
-      ],
-      [
-        636,
-        496
-      ]
-    ],
-    "townPlots": [
-      [
-        566,
-        459
-      ],
-      [
-        597,
-        466
-      ],
-      [
-        606,
-        492
-      ],
-      [
-        592,
-        523
-      ],
-      [
-        566,
-        527
-      ],
-      [
-        535,
-        518
-      ],
-      [
-        526,
-        492
-      ],
-      [
-        541,
-        471
-      ]
-    ],
-    "isCoast": false,
-    "horses": 390,
-    "guns": 410,
-    "cannons": 8,
-    "autoManage": false,
-    "specialty": "金山"
+    "autoManage": false
   },
   "23": {
-    "name": "紀伊",
-    "castle": "雑賀城",
+    "id": 23,
+    "name": "雑賀城",
+    "province": "紀伊",
+    "isMain": true,
+    "scale": 2,
     "owner": "雑賀",
     "daimyo": "鈴木佐大夫",
-    "adj": [
-      3,
-      6,
-      24
-    ],
-    "kokudaka": 440,
-    "town": 420,
-    "pop": 56000,
-    "flood": 76,
-    "loyalty": 94,
-    "culture": 74,
-    "max_cul": 100,
-    "defense": 260,
-    "max_def": 330,
-    "fort": 3,
-    "b_map": "coast",
+    "x": 8,
+    "y": 30,
     "gold": 2100,
     "rice": 3000,
-    "ash": 1310,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "soldiers": 1310,
+    "horses": 450,
+    "guns": 880,
+    "cannons": 18,
+    "defense": 260,
+    "maxDef": 390,
     "tr": 95,
-    "ar": 94,
-    "mine": 0,
-    "port": 2,
+    "loyalty": 94,
+    "pop": 56000,
+    "culture": 74,
+    "isPort": true,
     "officers": [
       "鈴木佐大夫",
       "雑賀孫市",
@@ -10045,169 +1163,31 @@ export const INITIAL_PROVINCES = {
     ],
     "ronin": [],
     "lord": "鈴木佐大夫",
-    "control": 74,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "market",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "barracks",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "smith",
-        "lv": 2,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "artisan",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "ranch",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "fishery",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      null
-    ],
-    "center": [
-      248,
-      916
-    ],
-    "poly": [
-      [
-        362,
-        838
-      ],
-      [
-        280,
-        816
-      ],
-      [
-        256,
-        848
-      ],
-      [
-        174,
-        858
-      ],
-      [
-        178,
-        902
-      ],
-      [
-        228,
-        962
-      ],
-      [
-        286,
-        986
-      ],
-      [
-        344,
-        922
-      ],
-      [
-        388,
-        876
-      ]
-    ],
-    "townPlots": [
-      [
-        248,
-        876
-      ],
-      [
-        279,
-        890
-      ],
-      [
-        288,
-        916
-      ],
-      [
-        274,
-        947
-      ],
-      [
-        248,
-        949
-      ],
-      [
-        227,
-        933
-      ],
-      [
-        209,
-        909
-      ],
-      [
-        222,
-        885
-      ]
-    ],
-    "isCoast": true,
-    "horses": 450,
-    "guns": 880,
-    "cannons": 18,
-    "autoManage": false,
-    "specialty": "鉄砲"
+    "autoManage": false
   },
   "24": {
-    "name": "大和",
-    "castle": "筒井城",
+    "id": 24,
+    "name": "筒井城",
+    "province": "大和",
+    "isMain": true,
+    "scale": 1,
     "owner": "筒井",
     "daimyo": "筒井順慶",
-    "adj": [
-      1,
-      2,
-      3,
-      4,
-      6,
-      23
-    ],
-    "kokudaka": 540,
-    "town": 460,
-    "pop": 68000,
-    "flood": 80,
-    "loyalty": 84,
-    "culture": 88,
-    "max_cul": 110,
-    "defense": 230,
-    "max_def": 290,
-    "fort": 2,
-    "b_map": "plain",
+    "x": 10,
+    "y": 25,
     "gold": 1800,
     "rice": 3100,
-    "ash": 1010,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "soldiers": 1010,
+    "horses": 440,
+    "guns": 480,
+    "cannons": 8,
+    "defense": 230,
+    "maxDef": 350,
     "tr": 86,
-    "ar": 84,
-    "mine": 0,
-    "port": 0,
+    "loyalty": 84,
+    "pop": 68000,
+    "culture": 88,
+    "isPort": false,
     "officers": [
       "筒井順慶",
       "島左近",
@@ -10220,153 +1200,31 @@ export const INITIAL_PROVINCES = {
     ],
     "ronin": [],
     "lord": "筒井順慶",
-    "control": 70,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "market",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "barracks",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "field",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "temple",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "smith",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      null,
-      null
-    ],
-    "center": [
-      306,
-      788
-    ],
-    "poly": [
-      [
-        320,
-        740
-      ],
-      [
-        278,
-        750
-      ],
-      [
-        274,
-        772
-      ],
-      [
-        280,
-        814
-      ],
-      [
-        362,
-        836
-      ],
-      [
-        362,
-        798
-      ],
-      [
-        342,
-        788
-      ]
-    ],
-    "townPlots": [
-      [
-        306,
-        761
-      ],
-      [
-        321,
-        776
-      ],
-      [
-        339,
-        794
-      ],
-      [
-        327,
-        813
-      ],
-      [
-        306,
-        807
-      ],
-      [
-        290,
-        801
-      ],
-      [
-        287,
-        777
-      ],
-      [
-        292,
-        765
-      ]
-    ],
-    "isCoast": false,
-    "horses": 440,
-    "guns": 480,
-    "cannons": 8,
-    "autoManage": false,
-    "specialty": "文化"
+    "autoManage": false
   },
   "25": {
-    "name": "若狭",
-    "castle": "後瀬山城",
+    "id": 25,
+    "name": "後瀬山城",
+    "province": "若狭",
+    "isMain": true,
+    "scale": 1,
     "owner": "若狭武田",
     "daimyo": "武田信豊",
-    "adj": [
-      2,
-      5,
-      7
-    ],
-    "kokudaka": 360,
-    "town": 380,
-    "pop": 42000,
-    "flood": 78,
-    "loyalty": 82,
-    "culture": 76,
-    "max_cul": 100,
-    "defense": 210,
-    "max_def": 270,
-    "fort": 2,
-    "b_map": "coast",
+    "x": 10,
+    "y": 19,
     "gold": 1400,
     "rice": 2200,
-    "ash": 800,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "soldiers": 800,
+    "horses": 370,
+    "guns": 390,
+    "cannons": 8,
+    "defense": 210,
+    "maxDef": 330,
     "tr": 84,
-    "ar": 82,
-    "mine": 0,
-    "port": 2,
+    "loyalty": 82,
+    "pop": 42000,
+    "culture": 76,
+    "isPort": true,
     "officers": [
       "武田信豊",
       "武田義統",
@@ -10377,155 +1235,31 @@ export const INITIAL_PROVINCES = {
     ],
     "ronin": [],
     "lord": "武田信豊",
-    "control": 70,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "market",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "barracks",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "field",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "temple",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "smith",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      null,
-      null
-    ],
-    "center": [
-      302,
-      566
-    ],
-    "poly": [
-      [
-        346,
-        558
-      ],
-      [
-        334,
-        526
-      ],
-      [
-        284,
-        552
-      ],
-      [
-        250,
-        602
-      ],
-      [
-        282,
-        592
-      ],
-      [
-        312,
-        582
-      ],
-      [
-        342,
-        592
-      ]
-    ],
-    "townPlots": [
-      [
-        302,
-        552
-      ],
-      [
-        322,
-        542
-      ],
-      [
-        328,
-        566
-      ],
-      [
-        311,
-        577
-      ],
-      [
-        280,
-        585
-      ],
-      [
-        294,
-        580
-      ],
-      [
-        286,
-        566
-      ],
-      [
-        326,
-        580
-      ]
-    ],
-    "isCoast": true,
-    "horses": 370,
-    "guns": 390,
-    "cannons": 8,
-    "autoManage": false,
-    "specialty": "南蛮港"
+    "autoManage": false
   },
   "26": {
-    "name": "武蔵",
-    "castle": "川越城",
+    "id": 26,
+    "name": "川越城",
+    "province": "武蔵",
+    "isMain": true,
+    "scale": 2,
     "owner": "北条",
     "daimyo": "北条氏康",
-    "adj": [
-      17,
-      18,
-      19,
-      27,
-      28
-    ],
-    "kokudaka": 760,
-    "town": 520,
-    "pop": 88000,
-    "flood": 82,
-    "loyalty": 86,
-    "culture": 72,
-    "max_cul": 105,
-    "defense": 310,
-    "max_def": 380,
-    "fort": 3,
-    "b_map": "plain",
+    "x": 34,
+    "y": 17,
     "gold": 2800,
     "rice": 5200,
-    "ash": 1700,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "soldiers": 1700,
+    "horses": 800,
+    "guns": 620,
+    "cannons": 18,
+    "defense": 310,
+    "maxDef": 440,
     "tr": 92,
-    "ar": 90,
-    "mine": 0,
-    "port": 1,
+    "loyalty": 86,
+    "pop": 88000,
+    "culture": 72,
+    "isPort": true,
     "officers": [
       "北条氏照",
       "北条氏邦",
@@ -10540,161 +1274,31 @@ export const INITIAL_PROVINCES = {
     ],
     "ronin": [],
     "lord": "北条氏照",
-    "control": 72,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "market",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "barracks",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "ranch",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "artisan",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "smith",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "fishery",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      null
-    ],
-    "center": [
-      1016,
-      532
-    ],
-    "poly": [
-      [
-        1064,
-        474
-      ],
-      [
-        954,
-        494
-      ],
-      [
-        894,
-        514
-      ],
-      [
-        910,
-        578
-      ],
-      [
-        964,
-        576
-      ],
-      [
-        1008,
-        614
-      ],
-      [
-        1058,
-        568
-      ],
-      [
-        1082,
-        520
-      ]
-    ],
-    "townPlots": [
-      [
-        1016,
-        503
-      ],
-      [
-        1047,
-        506
-      ],
-      [
-        1053,
-        532
-      ],
-      [
-        1037,
-        557
-      ],
-      [
-        1016,
-        572
-      ],
-      [
-        985,
-        558
-      ],
-      [
-        976,
-        532
-      ],
-      [
-        987,
-        508
-      ]
-    ],
-    "isCoast": true,
-    "horses": 800,
-    "guns": 620,
-    "cannons": 18,
-    "autoManage": false,
-    "specialty": "穀倉"
+    "autoManage": false
   },
   "27": {
-    "name": "上総安房",
-    "castle": "久留里城",
+    "id": 27,
+    "name": "久留里城",
+    "province": "上総安房",
+    "isMain": true,
+    "scale": 2,
     "owner": "里見",
     "daimyo": "里見義堯",
-    "adj": [
-      26,
-      28
-    ],
-    "kokudaka": 520,
-    "town": 420,
-    "pop": 62000,
-    "flood": 78,
-    "loyalty": 90,
-    "culture": 68,
-    "max_cul": 100,
-    "defense": 260,
-    "max_def": 330,
-    "fort": 2,
-    "b_map": "coast",
+    "x": 38,
+    "y": 21,
     "gold": 1900,
     "rice": 3600,
-    "ash": 1160,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "soldiers": 1160,
+    "horses": 540,
+    "guns": 480,
+    "cannons": 8,
+    "defense": 260,
+    "maxDef": 390,
     "tr": 90,
-    "ar": 86,
-    "mine": 0,
-    "port": 2,
+    "loyalty": 90,
+    "pop": 62000,
+    "culture": 68,
+    "isPort": true,
     "officers": [
       "里見義堯",
       "里見義弘",
@@ -10705,159 +1309,31 @@ export const INITIAL_PROVINCES = {
     ],
     "ronin": [],
     "lord": "里見義堯",
-    "control": 74,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "market",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "barracks",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "ranch",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "artisan",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "smith",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "fishery",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      null
-    ],
-    "center": [
-      1132,
-      638
-    ],
-    "poly": [
-      [
-        1174,
-        566
-      ],
-      [
-        1084,
-        552
-      ],
-      [
-        1062,
-        572
-      ],
-      [
-        1088,
-        628
-      ],
-      [
-        1072,
-        686
-      ],
-      [
-        1114,
-        702
-      ],
-      [
-        1156,
-        652
-      ]
-    ],
-    "townPlots": [
-      [
-        1132,
-        598
-      ],
-      [
-        1152,
-        621
-      ],
-      [
-        1148,
-        638
-      ],
-      [
-        1132,
-        664
-      ],
-      [
-        1106,
-        669
-      ],
-      [
-        1103,
-        643
-      ],
-      [
-        1099,
-        619
-      ],
-      [
-        1112,
-        603
-      ]
-    ],
-    "isCoast": true,
-    "horses": 540,
-    "guns": 480,
-    "cannons": 8,
-    "autoManage": false,
-    "specialty": "名馬"
+    "autoManage": false
   },
   "28": {
-    "name": "常陸",
-    "castle": "太田城",
+    "id": 28,
+    "name": "太田城",
+    "province": "常陸",
+    "isMain": true,
+    "scale": 2,
     "owner": "佐竹",
     "daimyo": "佐竹義昭",
-    "adj": [
-      19,
-      20,
-      26,
-      27
-    ],
-    "kokudaka": 680,
-    "town": 440,
-    "pop": 78000,
-    "flood": 80,
-    "loyalty": 90,
-    "culture": 68,
-    "max_cul": 100,
-    "defense": 280,
-    "max_def": 350,
-    "fort": 3,
-    "b_map": "plain",
+    "x": 38,
+    "y": 15,
     "gold": 2400,
     "rice": 4600,
-    "ash": 1520,
-    "cav": 0,
-    "gun": 0,
-    "drg": 0,
+    "soldiers": 1520,
+    "horses": 720,
+    "guns": 580,
+    "cannons": 8,
+    "defense": 280,
+    "maxDef": 410,
     "tr": 91,
-    "ar": 88,
-    "mine": 2,
-    "port": 1,
+    "loyalty": 90,
+    "pop": 78000,
+    "culture": 68,
+    "isPort": true,
     "officers": [
       "佐竹義昭",
       "佐竹義重",
@@ -10872,134 +1348,6090 @@ export const INITIAL_PROVINCES = {
       "高橋紹運"
     ],
     "lord": "佐竹義昭",
-    "control": 74,
-    "townGrid": [
-      {
-        "type": "paddy",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "market",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "barracks",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "ranch",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "artisan",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "smith",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      {
-        "type": "fishery",
-        "lv": 1,
-        "remDays": 0,
-        "builder": null
-      },
-      null
-    ],
-    "center": [
-      1136,
-      464
-    ],
-    "poly": [
-      [
-        1196,
-        362
-      ],
-      [
-        1076,
-        368
-      ],
-      [
-        1038,
-        412
-      ],
-      [
-        1038,
-        468
-      ],
-      [
-        1066,
-        474
-      ],
-      [
-        1084,
-        550
-      ],
-      [
-        1176,
-        564
-      ],
-      [
-        1214,
-        534
-      ],
-      [
-        1182,
-        474
-      ]
-    ],
-    "townPlots": [
-      [
-        1136,
-        424
-      ],
-      [
-        1167,
-        438
-      ],
-      [
-        1164,
-        464
-      ],
-      [
-        1162,
-        495
-      ],
-      [
-        1136,
-        504
-      ],
-      [
-        1105,
-        490
-      ],
-      [
-        1096,
-        464
-      ],
-      [
-        1105,
-        438
-      ]
-    ],
-    "isCoast": true,
-    "horses": 720,
-    "guns": 580,
-    "cannons": 8,
-    "autoManage": false,
-    "specialty": "金山"
+    "autoManage": false
+  }
+};
+
+export const INITIAL_OFFICER_DB = {
+  "織田信長": {
+    "統率": 98,
+    "武勇": 90,
+    "知略": 95,
+    "政道": 99,
+    "蛮勇": 78,
+    "age": 18,
+    "lifespan": 101,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "A",
+      "鉄砲": "S",
+      "兵器": "A"
+    },
+    "art": "三段撃ち",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "三段",
+      "混乱"
+    ]
+  },
+  "柴田勝家": {
+    "統率": 92,
+    "武勇": 95,
+    "知略": 68,
+    "政道": 72,
+    "蛮勇": 94,
+    "age": 30,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "A",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "瓶割り突撃",
+    "loyalty": 86,
+    "skills": [
+      "突撃",
+      "鼓舞"
+    ]
+  },
+  "木下藤吉郎": {
+    "統率": 94,
+    "武勇": 76,
+    "知略": 99,
+    "政道": 98,
+    "蛮勇": 30,
+    "age": 15,
+    "lifespan": 89,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "A",
+      "兵器": "S"
+    },
+    "art": "一夜城鼓舞",
+    "loyalty": 95,
+    "skills": [
+      "三段",
+      "混乱",
+      "鼓舞"
+    ]
+  },
+  "前田利家": {
+    "統率": 88,
+    "武勇": 93,
+    "知略": 75,
+    "政道": 84,
+    "蛮勇": 88,
+    "age": 14,
+    "lifespan": 103,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "A",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍の又左",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "鼓舞",
+      "内政"
+    ]
+  },
+  "丹羽長秀": {
+    "統率": 86,
+    "武勇": 78,
+    "知略": 86,
+    "政道": 94,
+    "蛮勇": 45,
+    "age": 17,
+    "lifespan": 102,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "S"
+    },
+    "art": "奇襲混乱",
+    "loyalty": 95,
+    "skills": [
+      "混乱",
+      "築城",
+      "内政"
+    ]
+  },
+  "滝川一益": {
+    "統率": 90,
+    "武勇": 88,
+    "知略": 90,
+    "政道": 80,
+    "蛮勇": 70,
+    "age": 27,
+    "lifespan": 94,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "S",
+      "兵器": "B"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95,
+    "skills": [
+      "三段",
+      "混乱",
+      "鼓舞"
+    ]
+  },
+  "池田恒興": {
+    "統率": 82,
+    "武勇": 85,
+    "知略": 72,
+    "政道": 74,
+    "蛮勇": 80,
+    "age": 16,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "佐々成政": {
+    "統率": 86,
+    "武勇": 90,
+    "知略": 74,
+    "政道": 70,
+    "蛮勇": 90,
+    "age": 16,
+    "lifespan": 94,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "突撃"
+    ]
+  },
+  "林秀貞": {
+    "統率": 72,
+    "武勇": 65,
+    "知略": 78,
+    "政道": 86,
+    "蛮勇": 30,
+    "age": 39,
+    "lifespan": 98,
+    "alive": true,
+    "merit": 60,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "内政"
+    ]
+  },
+  "佐久間信盛": {
+    "統率": 80,
+    "武勇": 76,
+    "知略": 75,
+    "政道": 80,
+    "蛮勇": 45,
+    "age": 24,
+    "lifespan": 87,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "森可成": {
+    "統率": 84,
+    "武勇": 89,
+    "知略": 76,
+    "政道": 75,
+    "蛮勇": 86,
+    "age": 29,
+    "lifespan": 87,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "織田信行": {
+    "統率": 74,
+    "武勇": 70,
+    "知略": 72,
+    "政道": 76,
+    "蛮勇": 55,
+    "age": 16,
+    "lifespan": 90,
+    "alive": true,
+    "merit": 60,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "内政"
+    ]
+  },
+  "村井貞勝": {
+    "統率": 70,
+    "武勇": 60,
+    "知略": 85,
+    "政道": 95,
+    "蛮勇": 20,
+    "age": 24,
+    "lifespan": 99,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "築城",
+      "内政"
+    ]
+  },
+  "本願寺顕如": {
+    "統率": 92,
+    "武勇": 75,
+    "知略": 95,
+    "政道": 96,
+    "蛮勇": 40,
+    "age": 19,
+    "lifespan": 98,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "C",
+      "鉄砲": "S",
+      "兵器": "A"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95,
+    "skills": [
+      "三段",
+      "混乱",
+      "鼓舞"
+    ]
+  },
+  "下間頼廉": {
+    "統率": 93,
+    "武勇": 90,
+    "知略": 88,
+    "政道": 82,
+    "蛮勇": 76,
+    "age": 15,
+    "lifespan": 97,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "A",
+      "鉄砲": "S",
+      "兵器": "B"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "三段",
+      "混乱"
+    ]
+  },
+  "雑賀孫市": {
+    "統率": 92,
+    "武勇": 98,
+    "知略": 86,
+    "政道": 68,
+    "蛮勇": 92,
+    "age": 18,
+    "lifespan": 98,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "A",
+      "鉄砲": "S",
+      "兵器": "C"
+    },
+    "art": "八咫烏斉射",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "三段",
+      "混乱"
+    ]
+  },
+  "本願寺教如": {
+    "統率": 84,
+    "武勇": 78,
+    "知略": 85,
+    "政道": 84,
+    "蛮勇": 72,
+    "age": 14,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "内政"
+    ]
+  },
+  "下間頼龍": {
+    "統率": 82,
+    "武勇": 80,
+    "知略": 82,
+    "政道": 78,
+    "蛮勇": 65,
+    "age": 20,
+    "lifespan": 104,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "土橋守重": {
+    "統率": 83,
+    "武勇": 88,
+    "知略": 76,
+    "政道": 66,
+    "蛮勇": 84,
+    "age": 28,
+    "lifespan": 87,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "S",
+      "兵器": "C"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 86,
+    "skills": [
+      "三段"
+    ]
+  },
+  "鈴木重朝": {
+    "統率": 85,
+    "武勇": 92,
+    "知略": 78,
+    "政道": 65,
+    "蛮勇": 86,
+    "age": 20,
+    "lifespan": 86,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "S",
+      "兵器": "C"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 86,
+    "skills": [
+      "突撃",
+      "三段"
+    ]
+  },
+  "狐島吉次": {
+    "統率": 78,
+    "武勇": 84,
+    "知略": 74,
+    "政道": 64,
+    "蛮勇": 78,
+    "age": 25,
+    "lifespan": 85,
+    "alive": true,
+    "merit": 60,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "下間頼照": {
+    "統率": 85,
+    "武勇": 82,
+    "知略": 82,
+    "政道": 78,
+    "蛮勇": 74,
+    "age": 35,
+    "lifespan": 102,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "七里頼周": {
+    "統率": 82,
+    "武勇": 78,
+    "知略": 84,
+    "政道": 76,
+    "蛮勇": 68,
+    "age": 34,
+    "lifespan": 97,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "杉浦玄任": {
+    "統率": 84,
+    "武勇": 86,
+    "知略": 80,
+    "政道": 72,
+    "蛮勇": 80,
+    "age": 38,
+    "lifespan": 98,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "下間頼純": {
+    "統率": 78,
+    "武勇": 74,
+    "知略": 79,
+    "政道": 77,
+    "蛮勇": 50,
+    "age": 32,
+    "lifespan": 91,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "超勝寺実顕": {
+    "統率": 76,
+    "武勇": 70,
+    "知略": 82,
+    "政道": 80,
+    "蛮勇": 45,
+    "age": 42,
+    "lifespan": 93,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "内政"
+    ]
+  },
+  "鏑木頼信": {
+    "統率": 80,
+    "武勇": 83,
+    "知略": 75,
+    "政道": 72,
+    "蛮勇": 75,
+    "age": 36,
+    "lifespan": 95,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "宇津呂丹後": {
+    "統率": 77,
+    "武勇": 79,
+    "知略": 74,
+    "政道": 70,
+    "蛮勇": 70,
+    "age": 40,
+    "lifespan": 96,
+    "alive": true,
+    "merit": 60,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "足利義輝": {
+    "統率": 88,
+    "武勇": 100,
+    "知略": 82,
+    "政道": 82,
+    "蛮勇": 92,
+    "age": 16,
+    "lifespan": 100,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "A",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "剣豪将軍",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "鼓舞"
+    ]
+  },
+  "細川藤孝": {
+    "統率": 84,
+    "武勇": 80,
+    "知略": 95,
+    "政道": 96,
+    "蛮勇": 35,
+    "age": 18,
+    "lifespan": 92,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "S"
+    },
+    "art": "奇襲混乱",
+    "loyalty": 95,
+    "skills": [
+      "混乱",
+      "築城",
+      "内政"
+    ]
+  },
+  "三好長慶": {
+    "統率": 94,
+    "武勇": 85,
+    "知略": 94,
+    "政道": 96,
+    "蛮勇": 58,
+    "age": 30,
+    "lifespan": 101,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "A",
+      "兵器": "A"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95,
+    "skills": [
+      "三段",
+      "混乱",
+      "鼓舞"
+    ]
+  },
+  "松永久秀": {
+    "統率": 88,
+    "武勇": 82,
+    "知略": 99,
+    "政道": 90,
+    "蛮勇": 75,
+    "age": 42,
+    "lifespan": 93,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "A",
+      "兵器": "S"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95,
+    "skills": [
+      "三段",
+      "混乱",
+      "鼓舞"
+    ]
+  },
+  "十河一存": {
+    "統率": 90,
+    "武勇": 97,
+    "知略": 72,
+    "政道": 65,
+    "蛮勇": 96,
+    "age": 20,
+    "lifespan": 90,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "A",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "猛突撃",
+    "loyalty": 86,
+    "skills": [
+      "突撃",
+      "鼓舞"
+    ]
+  },
+  "三好義賢": {
+    "統率": 88,
+    "武勇": 84,
+    "知略": 88,
+    "政道": 86,
+    "蛮勇": 70,
+    "age": 25,
+    "lifespan": 91,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "混乱",
+      "鼓舞",
+      "内政"
+    ]
+  },
+  "安宅冬康": {
+    "統率": 84,
+    "武勇": 78,
+    "知略": 86,
+    "政道": 85,
+    "蛮勇": 45,
+    "age": 24,
+    "lifespan": 104,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "混乱",
+      "内政"
+    ]
+  },
+  "和田惟政": {
+    "統率": 82,
+    "武勇": 84,
+    "知略": 80,
+    "政道": 78,
+    "蛮勇": 76,
+    "age": 22,
+    "lifespan": 98,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "荒木村重": {
+    "統率": 85,
+    "武勇": 86,
+    "知略": 82,
+    "政道": 79,
+    "蛮勇": 72,
+    "age": 17,
+    "lifespan": 85,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "高山右近": {
+    "統率": 86,
+    "武勇": 84,
+    "知略": 88,
+    "政道": 88,
+    "蛮勇": 65,
+    "age": 14,
+    "lifespan": 94,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "混乱",
+      "築城",
+      "内政"
+    ]
+  },
+  "今井宗久": {
+    "統率": 75,
+    "武勇": 62,
+    "知略": 94,
+    "政道": 100,
+    "蛮勇": 25,
+    "age": 32,
+    "lifespan": 86,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "S",
+      "兵器": "A"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95,
+    "skills": [
+      "三段",
+      "混乱",
+      "築城"
+    ]
+  },
+  "千利休": {
+    "統率": 68,
+    "武勇": 55,
+    "知略": 92,
+    "政道": 99,
+    "蛮勇": 20,
+    "age": 30,
+    "lifespan": 101,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "A"
+    },
+    "art": "奇襲混乱",
+    "loyalty": 86,
+    "skills": [
+      "混乱",
+      "築城",
+      "内政"
+    ]
+  },
+  "津田宗及": {
+    "統率": 72,
+    "武勇": 60,
+    "知略": 90,
+    "政道": 97,
+    "蛮勇": 22,
+    "age": 28,
+    "lifespan": 96,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "A"
+    },
+    "art": "奇襲混乱",
+    "loyalty": 86,
+    "skills": [
+      "混乱",
+      "築城",
+      "内政"
+    ]
+  },
+  "小西隆佐": {
+    "統率": 74,
+    "武勇": 66,
+    "知略": 86,
+    "政道": 94,
+    "蛮勇": 30,
+    "age": 31,
+    "lifespan": 101,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "混乱",
+      "築城",
+      "内政"
+    ]
+  },
+  "納屋助左衛門": {
+    "統率": 70,
+    "武勇": 72,
+    "知略": 88,
+    "政道": 92,
+    "蛮勇": 65,
+    "age": 26,
+    "lifespan": 89,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "混乱",
+      "築城",
+      "内政"
+    ]
+  },
+  "日比屋了珪": {
+    "統率": 68,
+    "武勇": 58,
+    "知略": 84,
+    "政道": 93,
+    "蛮勇": 25,
+    "age": 35,
+    "lifespan": 87,
+    "alive": true,
+    "merit": 60,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "築城",
+      "内政"
+    ]
+  },
+  "松浦隆信": {
+    "統率": 84,
+    "武勇": 82,
+    "知略": 86,
+    "政道": 85,
+    "蛮勇": 68,
+    "age": 23,
+    "lifespan": 98,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "混乱",
+      "内政"
+    ]
+  },
+  "百地三太夫": {
+    "統率": 90,
+    "武勇": 96,
+    "知略": 98,
+    "政道": 78,
+    "蛮勇": 70,
+    "age": 40,
+    "lifespan": 97,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "A",
+      "鉄砲": "A",
+      "兵器": "S"
+    },
+    "art": "伊賀忍法",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "三段",
+      "混乱"
+    ]
+  },
+  "服部半蔵": {
+    "統率": 89,
+    "武勇": 97,
+    "知略": 95,
+    "政道": 76,
+    "蛮勇": 75,
+    "age": 15,
+    "lifespan": 100,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "A",
+      "鉄砲": "A",
+      "兵器": "S"
+    },
+    "art": "鬼半蔵奇襲",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "三段",
+      "混乱"
+    ]
+  },
+  "藤林長門守": {
+    "統率": 87,
+    "武勇": 92,
+    "知略": 96,
+    "政道": 75,
+    "蛮勇": 68,
+    "age": 38,
+    "lifespan": 96,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "A",
+      "兵器": "B"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "三段",
+      "混乱"
+    ]
+  },
+  "滝野吉政": {
+    "統率": 83,
+    "武勇": 88,
+    "知略": 86,
+    "政道": 70,
+    "蛮勇": 78,
+    "age": 32,
+    "lifespan": 86,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "混乱"
+    ]
+  },
+  "植田光次": {
+    "統率": 82,
+    "武勇": 86,
+    "知略": 85,
+    "政道": 68,
+    "蛮勇": 76,
+    "age": 29,
+    "lifespan": 99,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "望月出雲守": {
+    "統率": 80,
+    "武勇": 84,
+    "知略": 90,
+    "政道": 72,
+    "蛮勇": 62,
+    "age": 36,
+    "lifespan": 99,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "混乱"
+    ]
+  },
+  "伴長信": {
+    "統率": 79,
+    "武勇": 85,
+    "知略": 84,
+    "政道": 68,
+    "蛮勇": 74,
+    "age": 30,
+    "lifespan": 105,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "浅井久政": {
+    "統率": 76,
+    "武勇": 72,
+    "知略": 78,
+    "政道": 80,
+    "蛮勇": 40,
+    "age": 26,
+    "lifespan": 94,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "内政"
+    ]
+  },
+  "浅井長政": {
+    "統率": 91,
+    "武勇": 92,
+    "知略": 82,
+    "政道": 84,
+    "蛮勇": 85,
+    "age": 14,
+    "lifespan": 86,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "A",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "猛突撃",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "鼓舞",
+      "内政"
+    ]
+  },
+  "磯野員昌": {
+    "統率": 88,
+    "武勇": 93,
+    "知略": 76,
+    "政道": 72,
+    "蛮勇": 90,
+    "age": 28,
+    "lifespan": 85,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "A",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "猛突撃",
+    "loyalty": 86,
+    "skills": [
+      "突撃",
+      "鼓舞"
+    ]
+  },
+  "遠藤直経": {
+    "統率": 83,
+    "武勇": 88,
+    "知略": 84,
+    "政道": 74,
+    "蛮勇": 86,
+    "age": 21,
+    "lifespan": 92,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "赤尾清綱": {
+    "統率": 82,
+    "武勇": 84,
+    "知略": 82,
+    "政道": 78,
+    "蛮勇": 72,
+    "age": 37,
+    "lifespan": 102,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "海北綱親": {
+    "統率": 85,
+    "武勇": 86,
+    "知略": 84,
+    "政道": 80,
+    "蛮勇": 74,
+    "age": 41,
+    "lifespan": 96,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "雨森清貞": {
+    "統率": 84,
+    "武勇": 85,
+    "知略": 83,
+    "政道": 77,
+    "蛮勇": 75,
+    "age": 39,
+    "lifespan": 97,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "阿閉貞征": {
+    "統率": 78,
+    "武勇": 80,
+    "知略": 75,
+    "政道": 70,
+    "蛮勇": 65,
+    "age": 24,
+    "lifespan": 93,
+    "alive": true,
+    "merit": 60,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "宮部継潤": {
+    "統率": 83,
+    "武勇": 79,
+    "知略": 88,
+    "政道": 86,
+    "蛮勇": 55,
+    "age": 24,
+    "lifespan": 89,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "混乱",
+      "内政"
+    ]
+  },
+  "蒲生賢秀": {
+    "統率": 82,
+    "武勇": 80,
+    "知略": 84,
+    "政道": 85,
+    "蛮勇": 58,
+    "age": 18,
+    "lifespan": 95,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "内政"
+    ]
+  },
+  "北畠具教": {
+    "統率": 85,
+    "武勇": 97,
+    "知略": 80,
+    "政道": 78,
+    "蛮勇": 86,
+    "age": 24,
+    "lifespan": 105,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "A",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "猛突撃",
+    "loyalty": 95,
+    "skills": [
+      "突撃"
+    ]
+  },
+  "鳥屋尾満栄": {
+    "統率": 80,
+    "武勇": 78,
+    "知略": 85,
+    "政道": 82,
+    "蛮勇": 50,
+    "age": 33,
+    "lifespan": 102,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "内政"
+    ]
+  },
+  "九鬼嘉隆": {
+    "統率": 90,
+    "武勇": 91,
+    "知略": 88,
+    "政道": 78,
+    "蛮勇": 84,
+    "age": 15,
+    "lifespan": 98,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "S",
+      "兵器": "B"
+    },
+    "art": "鉄甲船砲撃",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "三段",
+      "混乱"
+    ]
+  },
+  "長野具藤": {
+    "統率": 76,
+    "武勇": 75,
+    "知略": 76,
+    "政道": 75,
+    "蛮勇": 60,
+    "age": 18,
+    "lifespan": 92,
+    "alive": true,
+    "merit": 60,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "神戸具盛": {
+    "統率": 78,
+    "武勇": 76,
+    "知略": 78,
+    "政道": 77,
+    "蛮勇": 58,
+    "age": 28,
+    "lifespan": 98,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "木造具政": {
+    "統率": 77,
+    "武勇": 74,
+    "知略": 82,
+    "政道": 76,
+    "蛮勇": 52,
+    "age": 22,
+    "lifespan": 104,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "関盛信": {
+    "統率": 79,
+    "武勇": 80,
+    "知略": 77,
+    "政道": 75,
+    "蛮勇": 62,
+    "age": 25,
+    "lifespan": 95,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "朝倉宗滴": {
+    "統率": 97,
+    "武勇": 95,
+    "知略": 94,
+    "政道": 90,
+    "蛮勇": 78,
+    "age": 75,
+    "lifespan": 105,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "A",
+      "鉄砲": "A",
+      "兵器": "A"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "三段",
+      "混乱"
+    ]
+  },
+  "朝倉義景": {
+    "統率": 78,
+    "武勇": 70,
+    "知略": 76,
+    "政道": 84,
+    "蛮勇": 30,
+    "age": 19,
+    "lifespan": 96,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "内政"
+    ]
+  },
+  "朝倉景健": {
+    "統率": 84,
+    "武勇": 86,
+    "知略": 78,
+    "政道": 75,
+    "蛮勇": 76,
+    "age": 16,
+    "lifespan": 93,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "真柄直隆": {
+    "統率": 80,
+    "武勇": 98,
+    "知略": 65,
+    "政道": 60,
+    "蛮勇": 98,
+    "age": 22,
+    "lifespan": 103,
+    "alive": true,
+    "merit": 60,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "突撃"
+    ]
+  },
+  "山崎吉家": {
+    "統率": 85,
+    "武勇": 84,
+    "知略": 84,
+    "政道": 80,
+    "蛮勇": 70,
+    "age": 38,
+    "lifespan": 95,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "朝倉景鏡": {
+    "統率": 79,
+    "武勇": 78,
+    "知略": 80,
+    "政道": 74,
+    "蛮勇": 55,
+    "age": 26,
+    "lifespan": 102,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "前波吉継": {
+    "統率": 76,
+    "武勇": 75,
+    "知略": 77,
+    "政道": 75,
+    "蛮勇": 60,
+    "age": 28,
+    "lifespan": 93,
+    "alive": true,
+    "merit": 60,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "河合吉統": {
+    "統率": 78,
+    "武勇": 76,
+    "知略": 82,
+    "政道": 82,
+    "蛮勇": 50,
+    "age": 31,
+    "lifespan": 103,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "内政"
+    ]
+  },
+  "富田長繁": {
+    "統率": 84,
+    "武勇": 91,
+    "知略": 74,
+    "政道": 68,
+    "蛮勇": 92,
+    "age": 16,
+    "lifespan": 99,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "突撃"
+    ]
+  },
+  "斎藤道三": {
+    "統率": 96,
+    "武勇": 90,
+    "知略": 99,
+    "政道": 94,
+    "蛮勇": 72,
+    "age": 58,
+    "lifespan": 92,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "A",
+      "鉄砲": "A",
+      "兵器": "S"
+    },
+    "art": "蝮の毒牙",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "三段",
+      "混乱"
+    ]
+  },
+  "斎藤義龍": {
+    "統率": 89,
+    "武勇": 90,
+    "知略": 82,
+    "政道": 76,
+    "蛮勇": 82,
+    "age": 25,
+    "lifespan": 93,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "鼓舞"
+    ]
+  },
+  "竹中半兵衛": {
+    "統率": 95,
+    "武勇": 70,
+    "知略": 100,
+    "政道": 90,
+    "蛮勇": 15,
+    "age": 15,
+    "lifespan": 90,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "C",
+      "鉄砲": "A",
+      "兵器": "S"
+    },
+    "art": "十面埋伏",
+    "loyalty": 95,
+    "skills": [
+      "三段",
+      "混乱",
+      "鼓舞"
+    ]
+  },
+  "明智光秀": {
+    "統率": 94,
+    "武勇": 85,
+    "知略": 96,
+    "政道": 95,
+    "蛮勇": 55,
+    "age": 24,
+    "lifespan": 93,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "S",
+      "兵器": "A"
+    },
+    "art": "桔梗斉射",
+    "loyalty": 95,
+    "skills": [
+      "三段",
+      "混乱",
+      "鼓舞"
+    ]
+  },
+  "稲葉一鉄": {
+    "統率": 85,
+    "武勇": 87,
+    "知略": 82,
+    "政道": 80,
+    "蛮勇": 78,
+    "age": 36,
+    "lifespan": 95,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "安藤守就": {
+    "統率": 83,
+    "武勇": 82,
+    "知略": 84,
+    "政道": 82,
+    "蛮勇": 65,
+    "age": 48,
+    "lifespan": 90,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "氏家卜全": {
+    "統率": 84,
+    "武勇": 83,
+    "知略": 82,
+    "政道": 81,
+    "蛮勇": 70,
+    "age": 39,
+    "lifespan": 90,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "長井道利": {
+    "統率": 82,
+    "武勇": 80,
+    "知略": 88,
+    "政道": 82,
+    "蛮勇": 60,
+    "age": 42,
+    "lifespan": 99,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "混乱"
+    ]
+  },
+  "日根野弘就": {
+    "統率": 83,
+    "武勇": 86,
+    "知略": 80,
+    "政道": 76,
+    "蛮勇": 78,
+    "age": 34,
+    "lifespan": 94,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "不破光治": {
+    "統率": 80,
+    "武勇": 79,
+    "知略": 81,
+    "政道": 82,
+    "蛮勇": 58,
+    "age": 28,
+    "lifespan": 102,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "内政"
+    ]
+  },
+  "松平広忠": {
+    "統率": 82,
+    "武勇": 78,
+    "知略": 80,
+    "政道": 84,
+    "蛮勇": 55,
+    "age": 26,
+    "lifespan": 104,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "内政"
+    ]
+  },
+  "竹千代": {
+    "統率": 97,
+    "武勇": 90,
+    "知略": 94,
+    "政道": 98,
+    "蛮勇": 50,
+    "age": 14,
+    "lifespan": 90,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "A",
+      "鉄砲": "A",
+      "兵器": "A"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "三段",
+      "混乱"
+    ]
+  },
+  "本多忠勝": {
+    "統率": 94,
+    "武勇": 100,
+    "知略": 80,
+    "政道": 74,
+    "蛮勇": 95,
+    "age": 14,
+    "lifespan": 92,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "A",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "蜻蛉切一閃",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "鼓舞"
+    ]
+  },
+  "酒井忠次": {
+    "統率": 90,
+    "武勇": 87,
+    "知略": 88,
+    "政道": 86,
+    "蛮勇": 70,
+    "age": 25,
+    "lifespan": 96,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "混乱",
+      "鼓舞",
+      "内政"
+    ]
+  },
+  "榊原康政": {
+    "統率": 91,
+    "武勇": 88,
+    "知略": 86,
+    "政道": 84,
+    "蛮勇": 76,
+    "age": 14,
+    "lifespan": 102,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "混乱",
+      "鼓舞",
+      "内政"
+    ]
+  },
+  "井伊直政": {
+    "統率": 92,
+    "武勇": 94,
+    "知略": 82,
+    "政道": 78,
+    "蛮勇": 92,
+    "age": 14,
+    "lifespan": 101,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "S",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "猛突撃",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "鼓舞"
+    ]
+  },
+  "鳥居元忠": {
+    "統率": 85,
+    "武勇": 88,
+    "知略": 78,
+    "政道": 76,
+    "蛮勇": 86,
+    "age": 15,
+    "lifespan": 97,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "大久保忠世": {
+    "統率": 86,
+    "武勇": 87,
+    "知略": 82,
+    "政道": 80,
+    "蛮勇": 75,
+    "age": 20,
+    "lifespan": 101,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "石川数正": {
+    "統率": 82,
+    "武勇": 78,
+    "知略": 86,
+    "政道": 88,
+    "蛮勇": 45,
+    "age": 19,
+    "lifespan": 104,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "混乱",
+      "築城",
+      "内政"
+    ]
+  },
+  "渡辺守綱": {
+    "統率": 83,
+    "武勇": 91,
+    "知略": 74,
+    "政道": 70,
+    "蛮勇": 88,
+    "age": 16,
+    "lifespan": 91,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "突撃"
+    ]
+  },
+  "今川義元": {
+    "統率": 93,
+    "武勇": 84,
+    "知略": 90,
+    "政道": 96,
+    "蛮勇": 62,
+    "age": 33,
+    "lifespan": 105,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "A",
+      "兵器": "A"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95,
+    "skills": [
+      "三段",
+      "混乱",
+      "鼓舞"
+    ]
+  },
+  "太原雪斎": {
+    "統率": 96,
+    "武勇": 75,
+    "知略": 99,
+    "政道": 98,
+    "蛮勇": 25,
+    "age": 56,
+    "lifespan": 100,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "A",
+      "兵器": "S"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95,
+    "skills": [
+      "三段",
+      "混乱",
+      "鼓舞"
+    ]
+  },
+  "朝比奈泰朝": {
+    "統率": 88,
+    "武勇": 91,
+    "知略": 80,
+    "政道": 78,
+    "蛮勇": 84,
+    "age": 32,
+    "lifespan": 104,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "鼓舞"
+    ]
+  },
+  "岡部元信": {
+    "統率": 87,
+    "武勇": 89,
+    "知略": 82,
+    "政道": 76,
+    "蛮勇": 85,
+    "age": 30,
+    "lifespan": 101,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "鵜殿長照": {
+    "統率": 83,
+    "武勇": 84,
+    "知略": 80,
+    "政道": 78,
+    "蛮勇": 72,
+    "age": 28,
+    "lifespan": 98,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "井伊直盛": {
+    "統率": 81,
+    "武勇": 80,
+    "知略": 79,
+    "政道": 82,
+    "蛮勇": 68,
+    "age": 45,
+    "lifespan": 94,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "内政"
+    ]
+  },
+  "飯尾連龍": {
+    "統率": 80,
+    "武勇": 82,
+    "知略": 81,
+    "政道": 76,
+    "蛮勇": 70,
+    "age": 31,
+    "lifespan": 90,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "天野景貫": {
+    "統率": 79,
+    "武勇": 83,
+    "知略": 78,
+    "政道": 74,
+    "蛮勇": 72,
+    "age": 35,
+    "lifespan": 91,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "今川氏真": {
+    "統率": 68,
+    "武勇": 65,
+    "知略": 75,
+    "政道": 85,
+    "蛮勇": 25,
+    "age": 14,
+    "lifespan": 93,
+    "alive": true,
+    "merit": 60,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "内政"
+    ]
+  },
+  "庵原忠胤": {
+    "統率": 85,
+    "武勇": 86,
+    "知略": 84,
+    "政道": 80,
+    "蛮勇": 74,
+    "age": 34,
+    "lifespan": 97,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "葛山氏元": {
+    "統率": 78,
+    "武勇": 79,
+    "知略": 77,
+    "政道": 76,
+    "蛮勇": 60,
+    "age": 32,
+    "lifespan": 94,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "瀬名氏俊": {
+    "統率": 77,
+    "武勇": 76,
+    "知略": 78,
+    "政道": 75,
+    "蛮勇": 58,
+    "age": 30,
+    "lifespan": 104,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "畠山義総": {
+    "統率": 86,
+    "武勇": 78,
+    "知略": 86,
+    "政道": 94,
+    "蛮勇": 45,
+    "age": 60,
+    "lifespan": 90,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "混乱",
+      "築城",
+      "内政"
+    ]
+  },
+  "遊佐続光": {
+    "統率": 80,
+    "武勇": 77,
+    "知略": 86,
+    "政道": 78,
+    "蛮勇": 55,
+    "age": 35,
+    "lifespan": 101,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "混乱"
+    ]
+  },
+  "温井総貞": {
+    "統率": 82,
+    "武勇": 84,
+    "知略": 82,
+    "政道": 80,
+    "蛮勇": 70,
+    "age": 42,
+    "lifespan": 101,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "長続連": {
+    "統率": 85,
+    "武勇": 84,
+    "知略": 85,
+    "政道": 83,
+    "蛮勇": 68,
+    "age": 36,
+    "lifespan": 99,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "神保長職": {
+    "統率": 84,
+    "武勇": 82,
+    "知略": 83,
+    "政道": 82,
+    "蛮勇": 66,
+    "age": 38,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "椎名康胤": {
+    "統率": 81,
+    "武勇": 80,
+    "知略": 80,
+    "政道": 79,
+    "蛮勇": 64,
+    "age": 34,
+    "lifespan": 102,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "三宅総広": {
+    "統率": 78,
+    "武勇": 79,
+    "知略": 77,
+    "政道": 76,
+    "蛮勇": 60,
+    "age": 30,
+    "lifespan": 100,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "武田晴信": {
+    "統率": 100,
+    "武勇": 95,
+    "知略": 98,
+    "政道": 96,
+    "蛮勇": 65,
+    "age": 31,
+    "lifespan": 89,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "S",
+      "鉄砲": "A",
+      "兵器": "A"
+    },
+    "art": "風林火山",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "三段",
+      "混乱"
+    ]
+  },
+  "武田信繁": {
+    "統率": 94,
+    "武勇": 90,
+    "知略": 92,
+    "政道": 92,
+    "蛮勇": 78,
+    "age": 27,
+    "lifespan": 93,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "A",
+      "鉄砲": "A",
+      "兵器": "A"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "三段",
+      "混乱"
+    ]
+  },
+  "山本勘助": {
+    "統率": 90,
+    "武勇": 84,
+    "知略": 99,
+    "政道": 82,
+    "蛮勇": 76,
+    "age": 52,
+    "lifespan": 91,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "A",
+      "兵器": "S"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95,
+    "skills": [
+      "三段",
+      "混乱",
+      "鼓舞"
+    ]
+  },
+  "山県昌景": {
+    "統率": 96,
+    "武勇": 97,
+    "知略": 84,
+    "政道": 76,
+    "蛮勇": 94,
+    "age": 23,
+    "lifespan": 94,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "S",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "赤備え突撃",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "鼓舞"
+    ]
+  },
+  "馬場信春": {
+    "統率": 94,
+    "武勇": 92,
+    "知略": 90,
+    "政道": 80,
+    "蛮勇": 86,
+    "age": 37,
+    "lifespan": 85,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "S",
+      "鉄砲": "A",
+      "兵器": "B"
+    },
+    "art": "美濃守鉄壁",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "三段",
+      "混乱"
+    ]
+  },
+  "高坂昌信": {
+    "統率": 93,
+    "武勇": 86,
+    "知略": 94,
+    "政道": 90,
+    "蛮勇": 55,
+    "age": 25,
+    "lifespan": 105,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "A",
+      "兵器": "A"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95,
+    "skills": [
+      "三段",
+      "混乱",
+      "鼓舞"
+    ]
+  },
+  "真田幸隆": {
+    "統率": 90,
+    "武勇": 82,
+    "知略": 98,
+    "政道": 86,
+    "蛮勇": 45,
+    "age": 39,
+    "lifespan": 89,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "A",
+      "兵器": "S"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95,
+    "skills": [
+      "三段",
+      "混乱",
+      "鼓舞"
+    ]
+  },
+  "内藤昌豊": {
+    "統率": 91,
+    "武勇": 86,
+    "知略": 90,
+    "政道": 88,
+    "蛮勇": 68,
+    "age": 30,
+    "lifespan": 99,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "S",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "猛突撃",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "混乱",
+      "鼓舞"
+    ]
+  },
+  "秋山信友": {
+    "統率": 87,
+    "武勇": 89,
+    "知略": 86,
+    "政道": 78,
+    "蛮勇": 84,
+    "age": 25,
+    "lifespan": 94,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "S",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "猛突撃",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "混乱"
+    ]
+  },
+  "板垣信方": {
+    "統率": 89,
+    "武勇": 91,
+    "知略": 80,
+    "政道": 78,
+    "蛮勇": 88,
+    "age": 52,
+    "lifespan": 96,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "鼓舞"
+    ]
+  },
+  "飯富虎昌": {
+    "統率": 91,
+    "武勇": 94,
+    "知略": 78,
+    "政道": 76,
+    "蛮勇": 92,
+    "age": 48,
+    "lifespan": 86,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "S",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "猛突撃",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "鼓舞"
+    ]
+  },
+  "小山田信茂": {
+    "統率": 84,
+    "武勇": 82,
+    "知略": 84,
+    "政道": 80,
+    "蛮勇": 58,
+    "age": 22,
+    "lifespan": 90,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "甘利虎泰": {
+    "統率": 89,
+    "武勇": 92,
+    "知略": 79,
+    "政道": 75,
+    "蛮勇": 90,
+    "age": 50,
+    "lifespan": 100,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "鼓舞"
+    ]
+  },
+  "穴山信君": {
+    "統率": 83,
+    "武勇": 80,
+    "知略": 86,
+    "政道": 84,
+    "蛮勇": 48,
+    "age": 18,
+    "lifespan": 104,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "混乱",
+      "内政"
+    ]
+  },
+  "保科正俊": {
+    "統率": 88,
+    "武勇": 93,
+    "知略": 80,
+    "政道": 76,
+    "蛮勇": 86,
+    "age": 41,
+    "lifespan": 93,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "A",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "猛突撃",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "鼓舞"
+    ]
+  },
+  "木曾義康": {
+    "統率": 82,
+    "武勇": 81,
+    "知略": 82,
+    "政道": 80,
+    "蛮勇": 62,
+    "age": 38,
+    "lifespan": 91,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "村上義清": {
+    "統率": 91,
+    "武勇": 94,
+    "知略": 80,
+    "政道": 78,
+    "蛮勇": 90,
+    "age": 51,
+    "lifespan": 90,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "S",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "猛突撃",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "鼓舞"
+    ]
+  },
+  "小笠原長時": {
+    "統率": 82,
+    "武勇": 84,
+    "知略": 78,
+    "政道": 76,
+    "蛮勇": 70,
+    "age": 38,
+    "lifespan": 92,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "真田信綱": {
+    "統率": 87,
+    "武勇": 92,
+    "知略": 80,
+    "政道": 75,
+    "蛮勇": 90,
+    "age": 15,
+    "lifespan": 98,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "突撃"
+    ]
+  },
+  "多田満頼": {
+    "統率": 84,
+    "武勇": 90,
+    "知略": 81,
+    "政道": 72,
+    "蛮勇": 85,
+    "age": 46,
+    "lifespan": 98,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "突撃"
+    ]
+  },
+  "原虎胤": {
+    "統率": 88,
+    "武勇": 93,
+    "知略": 82,
+    "政道": 74,
+    "蛮勇": 88,
+    "age": 55,
+    "lifespan": 105,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "A",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "猛突撃",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "鼓舞"
+    ]
+  },
+  "横田高松": {
+    "統率": 86,
+    "武勇": 91,
+    "知略": 83,
+    "政道": 73,
+    "蛮勇": 86,
+    "age": 62,
+    "lifespan": 89,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "突撃"
+    ]
+  },
+  "小幡憲重": {
+    "統率": 85,
+    "武勇": 89,
+    "知略": 78,
+    "政道": 72,
+    "蛮勇": 84,
+    "age": 35,
+    "lifespan": 90,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "北条氏康": {
+    "統率": 98,
+    "武勇": 91,
+    "知略": 94,
+    "政道": 100,
+    "蛮勇": 72,
+    "age": 37,
+    "lifespan": 85,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "A",
+      "鉄砲": "A",
+      "兵器": "S"
+    },
+    "art": "相模の獅子",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "三段",
+      "混乱"
+    ]
+  },
+  "北条綱成": {
+    "統率": 96,
+    "武勇": 98,
+    "知略": 82,
+    "政道": 76,
+    "蛮勇": 95,
+    "age": 37,
+    "lifespan": 94,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "S",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "黄備え突撃",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "鼓舞"
+    ]
+  },
+  "北条幻庵": {
+    "統率": 80,
+    "武勇": 68,
+    "知略": 94,
+    "政道": 96,
+    "蛮勇": 25,
+    "age": 59,
+    "lifespan": 97,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "A"
+    },
+    "art": "奇襲混乱",
+    "loyalty": 95,
+    "skills": [
+      "混乱",
+      "築城",
+      "内政"
+    ]
+  },
+  "松田憲秀": {
+    "統率": 82,
+    "武勇": 76,
+    "知略": 86,
+    "政道": 88,
+    "蛮勇": 50,
+    "age": 32,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "混乱",
+      "築城",
+      "内政"
+    ]
+  },
+  "笠原康勝": {
+    "統率": 83,
+    "武勇": 84,
+    "知略": 78,
+    "政道": 80,
+    "蛮勇": 72,
+    "age": 28,
+    "lifespan": 87,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "北条氏政": {
+    "統率": 85,
+    "武勇": 80,
+    "知略": 82,
+    "政道": 88,
+    "蛮勇": 52,
+    "age": 14,
+    "lifespan": 98,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "築城",
+      "内政"
+    ]
+  },
+  "北条氏照": {
+    "統率": 90,
+    "武勇": 88,
+    "知略": 86,
+    "政道": 84,
+    "蛮勇": 78,
+    "age": 14,
+    "lifespan": 92,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "混乱",
+      "鼓舞",
+      "内政"
+    ]
+  },
+  "北条氏邦": {
+    "統率": 88,
+    "武勇": 89,
+    "知略": 82,
+    "政道": 80,
+    "蛮勇": 82,
+    "age": 14,
+    "lifespan": 90,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "北条氏規": {
+    "統率": 87,
+    "武勇": 83,
+    "知略": 90,
+    "政道": 89,
+    "蛮勇": 60,
+    "age": 14,
+    "lifespan": 102,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "混乱",
+      "築城",
+      "内政"
+    ]
+  },
+  "大道寺政繁": {
+    "統率": 84,
+    "武勇": 80,
+    "知略": 84,
+    "政道": 88,
+    "蛮勇": 58,
+    "age": 19,
+    "lifespan": 103,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "築城",
+      "内政"
+    ]
+  },
+  "風魔小太郎": {
+    "統率": 86,
+    "武勇": 96,
+    "知略": 94,
+    "政道": 65,
+    "蛮勇": 88,
+    "age": 28,
+    "lifespan": 98,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "A",
+      "鉄砲": "B",
+      "兵器": "S"
+    },
+    "art": "風魔幻術",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "混乱",
+      "築城"
+    ]
+  },
+  "成田長泰": {
+    "統率": 82,
+    "武勇": 84,
+    "知略": 80,
+    "政道": 80,
+    "蛮勇": 70,
+    "age": 42,
+    "lifespan": 98,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "長野業正": {
+    "統率": 95,
+    "武勇": 91,
+    "知略": 92,
+    "政道": 88,
+    "蛮勇": 75,
+    "age": 61,
+    "lifespan": 89,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "A",
+      "鉄砲": "A",
+      "兵器": "B"
+    },
+    "art": "上州黄斑",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "三段",
+      "混乱"
+    ]
+  },
+  "上泉信綱": {
+    "統率": 90,
+    "武勇": 100,
+    "知略": 88,
+    "政道": 72,
+    "蛮勇": 85,
+    "age": 44,
+    "lifespan": 87,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "A",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "新陰流奥義",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "混乱",
+      "鼓舞"
+    ]
+  },
+  "長野業盛": {
+    "統率": 84,
+    "武勇": 86,
+    "知略": 82,
+    "政道": 80,
+    "蛮勇": 78,
+    "age": 16,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "小幡信貞": {
+    "統率": 85,
+    "武勇": 88,
+    "知略": 79,
+    "政道": 76,
+    "蛮勇": 80,
+    "age": 24,
+    "lifespan": 95,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "由良成繁": {
+    "統率": 84,
+    "武勇": 85,
+    "知略": 84,
+    "政道": 82,
+    "蛮勇": 74,
+    "age": 46,
+    "lifespan": 97,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "長尾憲景": {
+    "統率": 81,
+    "武勇": 80,
+    "知略": 80,
+    "政道": 79,
+    "蛮勇": 65,
+    "age": 40,
+    "lifespan": 87,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "疋田景兼": {
+    "統率": 82,
+    "武勇": 96,
+    "知略": 80,
+    "政道": 68,
+    "蛮勇": 86,
+    "age": 25,
+    "lifespan": 85,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "突撃"
+    ]
+  },
+  "長尾景虎": {
+    "統率": 100,
+    "武勇": 100,
+    "知略": 90,
+    "政道": 80,
+    "蛮勇": 92,
+    "age": 22,
+    "lifespan": 96,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "S",
+      "鉄砲": "A",
+      "兵器": "B"
+    },
+    "art": "車懸り",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "三段",
+      "混乱"
+    ]
+  },
+  "直江景綱": {
+    "統率": 88,
+    "武勇": 80,
+    "知略": 92,
+    "政道": 95,
+    "蛮勇": 50,
+    "age": 43,
+    "lifespan": 92,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "A"
+    },
+    "art": "奇襲混乱",
+    "loyalty": 95,
+    "skills": [
+      "混乱",
+      "鼓舞",
+      "築城"
+    ]
+  },
+  "柿崎景家": {
+    "統率": 93,
+    "武勇": 98,
+    "知略": 70,
+    "政道": 68,
+    "蛮勇": 97,
+    "age": 39,
+    "lifespan": 105,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "S",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "鬼神猛撃",
+    "loyalty": 86,
+    "skills": [
+      "突撃",
+      "鼓舞"
+    ]
+  },
+  "宇佐美定満": {
+    "統率": 92,
+    "武勇": 78,
+    "知略": 96,
+    "政道": 88,
+    "蛮勇": 40,
+    "age": 63,
+    "lifespan": 93,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "A",
+      "兵器": "S"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95,
+    "skills": [
+      "三段",
+      "混乱",
+      "鼓舞"
+    ]
+  },
+  "斎藤朝信": {
+    "統率": 90,
+    "武勇": 88,
+    "知略": 88,
+    "政道": 92,
+    "蛮勇": 74,
+    "age": 25,
+    "lifespan": 85,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "混乱",
+      "鼓舞",
+      "築城"
+    ]
+  },
+  "本庄繁長": {
+    "統率": 91,
+    "武勇": 93,
+    "知略": 85,
+    "政道": 76,
+    "蛮勇": 88,
+    "age": 14,
+    "lifespan": 89,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "S",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "猛突撃",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "鼓舞"
+    ]
+  },
+  "北条高広": {
+    "統率": 86,
+    "武勇": 92,
+    "知略": 74,
+    "政道": 70,
+    "蛮勇": 92,
+    "age": 35,
+    "lifespan": 92,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "突撃"
+    ]
+  },
+  "新発田長敦": {
+    "統率": 85,
+    "武勇": 86,
+    "知略": 82,
+    "政道": 82,
+    "蛮勇": 76,
+    "age": 16,
+    "lifespan": 96,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "色部勝長": {
+    "統率": 86,
+    "武勇": 88,
+    "知略": 80,
+    "政道": 78,
+    "蛮勇": 80,
+    "age": 45,
+    "lifespan": 103,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "中条藤資": {
+    "統率": 85,
+    "武勇": 89,
+    "知略": 78,
+    "政道": 75,
+    "蛮勇": 85,
+    "age": 52,
+    "lifespan": 102,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "甘粕景持": {
+    "統率": 88,
+    "武勇": 89,
+    "知略": 82,
+    "政道": 77,
+    "蛮勇": 82,
+    "age": 26,
+    "lifespan": 89,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "S",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "猛突撃",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "鼓舞"
+    ]
+  },
+  "鬼小島弥太郎": {
+    "統率": 82,
+    "武勇": 97,
+    "知略": 70,
+    "政道": 65,
+    "蛮勇": 98,
+    "age": 25,
+    "lifespan": 105,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "S",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "猛突撃",
+    "loyalty": 86,
+    "skills": [
+      "突撃"
+    ]
+  },
+  "真田昌幸": {
+    "統率": 96,
+    "武勇": 86,
+    "知略": 100,
+    "政道": 90,
+    "蛮勇": 50,
+    "age": 14,
+    "lifespan": 89,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "B",
+      "鉄砲": "A",
+      "兵器": "S"
+    },
+    "art": "表裏比興",
+    "loyalty": 95,
+    "skills": [
+      "三段",
+      "混乱",
+      "鼓舞"
+    ]
+  },
+  "黒田官兵衛": {
+    "統率": 93,
+    "武勇": 78,
+    "知略": 100,
+    "政道": 95,
+    "蛮勇": 35,
+    "age": 14,
+    "lifespan": 105,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "A",
+      "兵器": "S"
+    },
+    "art": "神算鬼謀",
+    "loyalty": 95,
+    "skills": [
+      "三段",
+      "混乱",
+      "鼓舞"
+    ]
+  },
+  "島左近": {
+    "統率": 93,
+    "武勇": 92,
+    "知略": 91,
+    "政道": 80,
+    "蛮勇": 86,
+    "age": 15,
+    "lifespan": 100,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "A",
+      "鉄砲": "A",
+      "兵器": "B"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "三段",
+      "混乱"
+    ]
+  },
+  "藤堂高虎": {
+    "統率": 90,
+    "武勇": 86,
+    "知略": 92,
+    "政道": 94,
+    "蛮勇": 70,
+    "age": 14,
+    "lifespan": 91,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "S"
+    },
+    "art": "奇襲混乱",
+    "loyalty": 95,
+    "skills": [
+      "混乱",
+      "鼓舞",
+      "築城"
+    ]
+  },
+  "前田慶次": {
+    "統率": 86,
+    "武勇": 99,
+    "知略": 82,
+    "政道": 65,
+    "蛮勇": 98,
+    "age": 18,
+    "lifespan": 102,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "S",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "傾奇御免",
+    "loyalty": 95,
+    "skills": [
+      "突撃"
+    ]
+  },
+  "蒲生氏郷": {
+    "統率": 94,
+    "武勇": 91,
+    "知略": 90,
+    "政道": 92,
+    "蛮勇": 84,
+    "age": 14,
+    "lifespan": 103,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "A",
+      "鉄砲": "S",
+      "兵器": "B"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "三段",
+      "混乱"
+    ]
+  },
+  "堀秀政": {
+    "統率": 91,
+    "武勇": 86,
+    "知略": 90,
+    "政道": 91,
+    "蛮勇": 68,
+    "age": 14,
+    "lifespan": 86,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "混乱",
+      "鼓舞",
+      "築城"
+    ]
+  },
+  "本多正信": {
+    "統率": 75,
+    "武勇": 62,
+    "知略": 98,
+    "政道": 96,
+    "蛮勇": 20,
+    "age": 14,
+    "lifespan": 87,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "A"
+    },
+    "art": "奇襲混乱",
+    "loyalty": 95,
+    "skills": [
+      "混乱",
+      "築城",
+      "内政"
+    ]
+  },
+  "大谷吉継": {
+    "統率": 92,
+    "武勇": 80,
+    "知略": 95,
+    "政道": 90,
+    "蛮勇": 65,
+    "age": 14,
+    "lifespan": 91,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "A",
+      "兵器": "A"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95,
+    "skills": [
+      "三段",
+      "混乱",
+      "鼓舞"
+    ]
+  },
+  "石田三成": {
+    "統率": 84,
+    "武勇": 72,
+    "知略": 92,
+    "政道": 98,
+    "蛮勇": 45,
+    "age": 14,
+    "lifespan": 104,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "A"
+    },
+    "art": "奇襲混乱",
+    "loyalty": 95,
+    "skills": [
+      "混乱",
+      "築城",
+      "内政"
+    ]
+  },
+  "加藤清正": {
+    "統率": 92,
+    "武勇": 96,
+    "知略": 80,
+    "政道": 88,
+    "蛮勇": 92,
+    "age": 14,
+    "lifespan": 97,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "A",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "猛突撃",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "鼓舞",
+      "築城"
+    ]
+  },
+  "福島正則": {
+    "統率": 90,
+    "武勇": 96,
+    "知略": 72,
+    "政道": 75,
+    "蛮勇": 95,
+    "age": 14,
+    "lifespan": 97,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "A",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "猛突撃",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "鼓舞"
+    ]
+  },
+  "山内一豊": {
+    "統率": 82,
+    "武勇": 80,
+    "知略": 84,
+    "政道": 88,
+    "蛮勇": 55,
+    "age": 14,
+    "lifespan": 94,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "築城",
+      "内政"
+    ]
+  },
+  "筒井順慶": {
+    "統率": 84,
+    "武勇": 78,
+    "知略": 88,
+    "政道": 86,
+    "蛮勇": 40,
+    "age": 14,
+    "lifespan": 94,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "混乱",
+      "内政"
+    ]
+  },
+  "直江兼続": {
+    "統率": 92,
+    "武勇": 86,
+    "知略": 95,
+    "政道": 96,
+    "蛮勇": 65,
+    "age": 14,
+    "lifespan": 99,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "A",
+      "兵器": "S"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95,
+    "skills": [
+      "三段",
+      "混乱",
+      "鼓舞"
+    ]
+  },
+  "小島職鎮": {
+    "統率": 82,
+    "武勇": 84,
+    "知略": 79,
+    "政道": 74,
+    "蛮勇": 76,
+    "age": 26,
+    "lifespan": 94,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "寺島職定": {
+    "統率": 79,
+    "武勇": 81,
+    "知略": 77,
+    "政道": 73,
+    "蛮勇": 72,
+    "age": 30,
+    "lifespan": 90,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "神保覚広": {
+    "統率": 78,
+    "武勇": 77,
+    "知略": 80,
+    "政道": 78,
+    "蛮勇": 60,
+    "age": 24,
+    "lifespan": 92,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "神保氏張": {
+    "統率": 81,
+    "武勇": 80,
+    "知略": 78,
+    "政道": 79,
+    "蛮勇": 65,
+    "age": 22,
+    "lifespan": 96,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "土肥政繁": {
+    "統率": 80,
+    "武勇": 83,
+    "知略": 75,
+    "政道": 72,
+    "蛮勇": 78,
+    "age": 25,
+    "lifespan": 95,
+    "alive": true,
+    "merit": 60,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "唐人親広": {
+    "統率": 76,
+    "武勇": 79,
+    "知略": 74,
+    "政道": 70,
+    "蛮勇": 74,
+    "age": 28,
+    "lifespan": 91,
+    "alive": true,
+    "merit": 60,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "姉小路良頼": {
+    "統率": 84,
+    "武勇": 78,
+    "知略": 86,
+    "政道": 88,
+    "蛮勇": 48,
+    "age": 32,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "混乱",
+      "築城",
+      "内政"
+    ]
+  },
+  "姉小路頼綱": {
+    "統率": 85,
+    "武勇": 83,
+    "知略": 85,
+    "政道": 82,
+    "蛮勇": 70,
+    "age": 14,
+    "lifespan": 92,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "三木直頼": {
+    "統率": 83,
+    "武勇": 80,
+    "知略": 84,
+    "政道": 85,
+    "蛮勇": 55,
+    "age": 54,
+    "lifespan": 86,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "内政"
+    ]
+  },
+  "広瀬宗域": {
+    "統率": 78,
+    "武勇": 82,
+    "知略": 76,
+    "政道": 72,
+    "蛮勇": 76,
+    "age": 29,
+    "lifespan": 93,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "江馬輝盛": {
+    "統率": 82,
+    "武勇": 87,
+    "知略": 73,
+    "政道": 70,
+    "蛮勇": 85,
+    "age": 17,
+    "lifespan": 86,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "江馬時盛": {
+    "統率": 79,
+    "武勇": 76,
+    "知略": 80,
+    "政道": 81,
+    "蛮勇": 52,
+    "age": 42,
+    "lifespan": 94,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "内政"
+    ]
+  },
+  "内ヶ島氏理": {
+    "統率": 77,
+    "武勇": 78,
+    "知略": 79,
+    "政道": 80,
+    "蛮勇": 58,
+    "age": 24,
+    "lifespan": 90,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "内政"
+    ]
+  },
+  "塩屋秋貞": {
+    "統率": 76,
+    "武勇": 80,
+    "知略": 75,
+    "政道": 71,
+    "蛮勇": 74,
+    "age": 31,
+    "lifespan": 89,
+    "alive": true,
+    "merit": 60,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "鈴木佐大夫": {
+    "統率": 89,
+    "武勇": 92,
+    "知略": 86,
+    "政道": 78,
+    "蛮勇": 84,
+    "age": 41,
+    "lifespan": 96,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "S",
+      "兵器": "B"
+    },
+    "art": "雑賀二段撃",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "三段",
+      "混乱"
+    ]
+  },
+  "岡吉正": {
+    "統率": 82,
+    "武勇": 88,
+    "知略": 76,
+    "政道": 68,
+    "蛮勇": 84,
+    "age": 26,
+    "lifespan": 92,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "S",
+      "兵器": "C"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 86,
+    "skills": [
+      "三段"
+    ]
+  },
+  "的場源四郎": {
+    "統率": 80,
+    "武勇": 87,
+    "知略": 75,
+    "政道": 66,
+    "蛮勇": 85,
+    "age": 24,
+    "lifespan": 90,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "S",
+      "兵器": "C"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 86,
+    "skills": [
+      "三段"
+    ]
+  },
+  "杉ノ坊明算": {
+    "統率": 83,
+    "武勇": 85,
+    "知略": 82,
+    "政道": 76,
+    "蛮勇": 78,
+    "age": 34,
+    "lifespan": 94,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "S",
+      "兵器": "C"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 86,
+    "skills": [
+      "三段"
+    ]
+  },
+  "津田算長": {
+    "統率": 81,
+    "武勇": 86,
+    "知略": 84,
+    "政道": 75,
+    "蛮勇": 72,
+    "age": 45,
+    "lifespan": 95,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "S",
+      "兵器": "C"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 86,
+    "skills": [
+      "三段"
+    ]
+  },
+  "湯川直光": {
+    "統率": 82,
+    "武勇": 84,
+    "知略": 78,
+    "政道": 76,
+    "蛮勇": 76,
+    "age": 36,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "松倉重信": {
+    "統率": 86,
+    "武勇": 85,
+    "知略": 86,
+    "政道": 84,
+    "蛮勇": 68,
+    "age": 18,
+    "lifespan": 94,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "混乱",
+      "内政"
+    ]
+  },
+  "森好之": {
+    "統率": 81,
+    "武勇": 80,
+    "知略": 82,
+    "政道": 80,
+    "蛮勇": 62,
+    "age": 24,
+    "lifespan": 92,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "箸尾為綱": {
+    "統率": 79,
+    "武勇": 82,
+    "知略": 77,
+    "政道": 74,
+    "蛮勇": 74,
+    "age": 27,
+    "lifespan": 90,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "十市遠勝": {
+    "統率": 78,
+    "武勇": 77,
+    "知略": 79,
+    "政道": 78,
+    "蛮勇": 58,
+    "age": 33,
+    "lifespan": 89,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "柳生宗厳": {
+    "統率": 82,
+    "武勇": 99,
+    "知略": 86,
+    "政道": 75,
+    "蛮勇": 80,
+    "age": 25,
+    "lifespan": 98,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "A",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "猛突撃",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "混乱"
+    ]
+  },
+  "宝蔵院胤栄": {
+    "統率": 78,
+    "武勇": 97,
+    "知略": 80,
+    "政道": 70,
+    "蛮勇": 84,
+    "age": 31,
+    "lifespan": 99,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "突撃"
+    ]
+  },
+  "武田信豊": {
+    "統率": 83,
+    "武勇": 81,
+    "知略": 80,
+    "政道": 82,
+    "蛮勇": 64,
+    "age": 38,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "武田義統": {
+    "統率": 80,
+    "武勇": 78,
+    "知略": 79,
+    "政道": 81,
+    "蛮勇": 58,
+    "age": 26,
+    "lifespan": 86,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "内政"
+    ]
+  },
+  "武田元明": {
+    "統率": 77,
+    "武勇": 76,
+    "知略": 75,
+    "政道": 76,
+    "蛮勇": 60,
+    "age": 14,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 60,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "逸見昌経": {
+    "統率": 84,
+    "武勇": 88,
+    "知略": 78,
+    "政道": 72,
+    "蛮勇": 86,
+    "age": 28,
+    "lifespan": 90,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "粟屋勝久": {
+    "統率": 82,
+    "武勇": 83,
+    "知略": 81,
+    "政道": 79,
+    "蛮勇": 70,
+    "age": 25,
+    "lifespan": 94,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "熊谷直之": {
+    "統率": 80,
+    "武勇": 82,
+    "知略": 78,
+    "政道": 76,
+    "蛮勇": 72,
+    "age": 22,
+    "lifespan": 96,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "太田資正": {
+    "統率": 91,
+    "武勇": 89,
+    "知略": 92,
+    "政道": 82,
+    "蛮勇": 80,
+    "age": 30,
+    "lifespan": 95,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "A",
+      "兵器": "B"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95,
+    "skills": [
+      "三段",
+      "混乱",
+      "鼓舞"
+    ]
+  },
+  "太田氏資": {
+    "統率": 82,
+    "武勇": 86,
+    "知略": 76,
+    "政道": 75,
+    "蛮勇": 84,
+    "age": 15,
+    "lifespan": 86,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "遠山綱景": {
+    "統率": 84,
+    "武勇": 83,
+    "知略": 82,
+    "政道": 84,
+    "蛮勇": 68,
+    "age": 39,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "内政"
+    ]
+  },
+  "富永直勝": {
+    "統率": 83,
+    "武勇": 87,
+    "知略": 76,
+    "政道": 74,
+    "蛮勇": 85,
+    "age": 34,
+    "lifespan": 87,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "上田朝直": {
+    "統率": 80,
+    "武勇": 81,
+    "知略": 79,
+    "政道": 80,
+    "蛮勇": 65,
+    "age": 36,
+    "lifespan": 94,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "千葉胤富": {
+    "統率": 79,
+    "武勇": 78,
+    "知略": 78,
+    "政道": 80,
+    "蛮勇": 60,
+    "age": 25,
+    "lifespan": 92,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "内政"
+    ]
+  },
+  "里見義堯": {
+    "統率": 92,
+    "武勇": 86,
+    "知略": 91,
+    "政道": 90,
+    "蛮勇": 68,
+    "age": 40,
+    "lifespan": 94,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "S",
+      "鉄砲": "A",
+      "兵器": "B"
+    },
+    "art": "房総水軍",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "三段",
+      "混乱"
+    ]
+  },
+  "里見義弘": {
+    "統率": 88,
+    "武勇": 87,
+    "知略": 84,
+    "政道": 82,
+    "蛮勇": 78,
+    "age": 22,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "正木時茂": {
+    "統率": 90,
+    "武勇": 96,
+    "知略": 78,
+    "政道": 72,
+    "蛮勇": 94,
+    "age": 38,
+    "lifespan": 89,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "S",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "猛突撃",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "鼓舞"
+    ]
+  },
+  "正木時忠": {
+    "統率": 84,
+    "武勇": 86,
+    "知略": 80,
+    "政道": 76,
+    "蛮勇": 80,
+    "age": 31,
+    "lifespan": 92,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "正木憲時": {
+    "統率": 82,
+    "武勇": 89,
+    "知略": 74,
+    "政道": 68,
+    "蛮勇": 90,
+    "age": 18,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "酒井胤治": {
+    "統率": 80,
+    "武勇": 81,
+    "知略": 80,
+    "政道": 78,
+    "蛮勇": 66,
+    "age": 33,
+    "lifespan": 90,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "佐竹義昭": {
+    "統率": 89,
+    "武勇": 84,
+    "知略": 88,
+    "政道": 90,
+    "蛮勇": 64,
+    "age": 21,
+    "lifespan": 86,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "混乱",
+      "鼓舞",
+      "築城"
+    ]
+  },
+  "佐竹義重": {
+    "統率": 93,
+    "武勇": 95,
+    "知略": 86,
+    "政道": 85,
+    "蛮勇": 90,
+    "age": 14,
+    "lifespan": 98,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "S",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "鬼義重突撃",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "混乱",
+      "鼓舞"
+    ]
+  },
+  "真壁氏幹": {
+    "統率": 85,
+    "武勇": 95,
+    "知略": 72,
+    "政道": 68,
+    "蛮勇": 95,
+    "age": 16,
+    "lifespan": 96,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "A",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "猛突撃",
+    "loyalty": 95,
+    "skills": [
+      "突撃"
+    ]
+  },
+  "江戸重通": {
+    "統率": 80,
+    "武勇": 79,
+    "知略": 81,
+    "政道": 80,
+    "蛮勇": 62,
+    "age": 22,
+    "lifespan": 92,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "小野崎義昌": {
+    "統率": 79,
+    "武勇": 80,
+    "知略": 78,
+    "政道": 77,
+    "蛮勇": 66,
+    "age": 28,
+    "lifespan": 90,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "小貫頼久": {
+    "統率": 81,
+    "武勇": 78,
+    "知略": 85,
+    "政道": 86,
+    "蛮勇": 48,
+    "age": 24,
+    "lifespan": 95,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "内政"
+    ]
+  },
+  "織田信忠": {
+    "統率": 91,
+    "武勇": 87,
+    "知略": 86,
+    "政道": 88,
+    "蛮勇": 76,
+    "age": 14,
+    "lifespan": 90,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "混乱",
+      "鼓舞",
+      "築城"
+    ]
+  },
+  "森蘭丸": {
+    "統率": 78,
+    "武勇": 82,
+    "知略": 85,
+    "政道": 84,
+    "蛮勇": 74,
+    "age": 14,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "内政"
+    ]
+  },
+  "森長可": {
+    "統率": 88,
+    "武勇": 97,
+    "知略": 70,
+    "政道": 65,
+    "蛮勇": 97,
+    "age": 14,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "A",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "猛突撃",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "鼓舞"
+    ]
+  },
+  "河尻秀隆": {
+    "統率": 84,
+    "武勇": 85,
+    "知略": 78,
+    "政道": 76,
+    "蛮勇": 80,
+    "age": 25,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "蜂須賀小六": {
+    "統率": 83,
+    "武勇": 85,
+    "知略": 88,
+    "政道": 84,
+    "蛮勇": 72,
+    "age": 26,
+    "lifespan": 92,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "混乱",
+      "内政"
+    ]
+  },
+  "前野長康": {
+    "統率": 80,
+    "武勇": 81,
+    "知略": 83,
+    "政道": 82,
+    "蛮勇": 64,
+    "age": 24,
+    "lifespan": 94,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "内政"
+    ]
+  },
+  "可児才蔵": {
+    "統率": 82,
+    "武勇": 95,
+    "知略": 72,
+    "政道": 64,
+    "蛮勇": 93,
+    "age": 14,
+    "lifespan": 96,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "突撃"
+    ]
+  },
+  "平手政秀": {
+    "統率": 76,
+    "武勇": 68,
+    "知略": 88,
+    "政道": 93,
+    "蛮勇": 30,
+    "age": 59,
+    "lifespan": 86,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "混乱",
+      "築城",
+      "内政"
+    ]
+  },
+  "簗田政綱": {
+    "統率": 80,
+    "武勇": 79,
+    "知略": 87,
+    "政道": 78,
+    "蛮勇": 62,
+    "age": 22,
+    "lifespan": 90,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "混乱"
+    ]
+  },
+  "濃姫": {
+    "統率": 76,
+    "武勇": 74,
+    "知略": 89,
+    "政道": 88,
+    "蛮勇": 55,
+    "age": 17,
+    "lifespan": 96,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "混乱",
+      "築城",
+      "内政"
+    ]
+  },
+  "お市の方": {
+    "統率": 74,
+    "武勇": 68,
+    "知略": 86,
+    "政道": 90,
+    "蛮勇": 45,
+    "age": 14,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "C",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "混乱",
+      "築城",
+      "内政"
+    ]
+  },
+  "武田勝頼": {
+    "統率": 91,
+    "武勇": 94,
+    "知略": 80,
+    "政道": 78,
+    "蛮勇": 92,
+    "age": 14,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "S",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "猛突撃",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "鼓舞"
+    ]
+  },
+  "真田信之": {
+    "統率": 89,
+    "武勇": 83,
+    "知略": 91,
+    "政道": 95,
+    "蛮勇": 52,
+    "age": 14,
+    "lifespan": 105,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "A"
+    },
+    "art": "奇襲混乱",
+    "loyalty": 95,
+    "skills": [
+      "混乱",
+      "鼓舞",
+      "築城"
+    ]
+  },
+  "真田幸村": {
+    "統率": 95,
+    "武勇": 99,
+    "知略": 93,
+    "政道": 78,
+    "蛮勇": 94,
+    "age": 14,
+    "lifespan": 92,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "A",
+      "騎馬": "S",
+      "鉄砲": "A",
+      "兵器": "B"
+    },
+    "art": "日本一兵",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "三段",
+      "混乱"
+    ]
+  },
+  "出浦盛清": {
+    "統率": 84,
+    "武勇": 90,
+    "知略": 93,
+    "政道": 74,
+    "蛮勇": 76,
+    "age": 16,
+    "lifespan": 98,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "S"
+    },
+    "art": "奇襲混乱",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "混乱",
+      "築城"
+    ]
+  },
+  "上杉景勝": {
+    "統率": 91,
+    "武勇": 88,
+    "知略": 84,
+    "政道": 88,
+    "蛮勇": 74,
+    "age": 14,
+    "lifespan": 96,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "鼓舞",
+      "築城",
+      "内政"
+    ]
+  },
+  "甘粕景継": {
+    "統率": 88,
+    "武勇": 91,
+    "知略": 82,
+    "政道": 78,
+    "蛮勇": 84,
+    "age": 14,
+    "lifespan": 94,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "鼓舞"
+    ]
+  },
+  "水原親憲": {
+    "統率": 87,
+    "武勇": 89,
+    "知略": 84,
+    "政道": 76,
+    "蛮勇": 82,
+    "age": 14,
+    "lifespan": 95,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "北条氏直": {
+    "統率": 84,
+    "武勇": 80,
+    "知略": 82,
+    "政道": 85,
+    "蛮勇": 58,
+    "age": 14,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "内政"
+    ]
+  },
+  "多目元忠": {
+    "統率": 87,
+    "武勇": 86,
+    "知略": 85,
+    "政道": 80,
+    "蛮勇": 76,
+    "age": 38,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "甲斐姫": {
+    "統率": 84,
+    "武勇": 92,
+    "知略": 78,
+    "政道": 76,
+    "蛮勇": 88,
+    "age": 14,
+    "lifespan": 96,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "突撃"
+    ]
+  },
+  "井伊直虎": {
+    "統率": 82,
+    "武勇": 74,
+    "知略": 88,
+    "政道": 92,
+    "蛮勇": 45,
+    "age": 18,
+    "lifespan": 90,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "C",
+      "騎馬": "C",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "混乱",
+      "築城",
+      "内政"
+    ]
+  },
+  "大久保忠教": {
+    "統率": 80,
+    "武勇": 86,
+    "知略": 78,
+    "政道": 82,
+    "蛮勇": 84,
+    "age": 14,
+    "lifespan": 98,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "内政"
+    ]
+  },
+  "小松姫": {
+    "統率": 83,
+    "武勇": 88,
+    "知略": 84,
+    "政道": 85,
+    "蛮勇": 78,
+    "age": 14,
+    "lifespan": 94,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "内政"
+    ]
+  },
+  "斎藤利三": {
+    "統率": 87,
+    "武勇": 86,
+    "知略": 88,
+    "政道": 85,
+    "蛮勇": 72,
+    "age": 18,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "混乱",
+      "内政"
+    ]
+  },
+  "明智秀満": {
+    "統率": 86,
+    "武勇": 88,
+    "知略": 85,
+    "政道": 82,
+    "蛮勇": 78,
+    "age": 16,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "細川忠興": {
+    "統率": 87,
+    "武勇": 88,
+    "知略": 86,
+    "政道": 88,
+    "蛮勇": 76,
+    "age": 14,
+    "lifespan": 100,
+    "alive": true,
+    "merit": 380,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "B",
+      "兵器": "B"
+    },
+    "art": "槍衾",
+    "loyalty": 95,
+    "skills": [
+      "混乱",
+      "築城",
+      "内政"
+    ]
+  },
+  "中川清秀": {
+    "統率": 84,
+    "武勇": 88,
+    "知略": 78,
+    "政道": 76,
+    "蛮勇": 86,
+    "age": 14,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 180,
+    "apt": {
+      "足軽": "B",
+      "騎馬": "B",
+      "鉄砲": "C",
+      "兵器": "C"
+    },
+    "art": "槍衾",
+    "loyalty": 86,
+    "skills": [
+      "鼓舞"
+    ]
+  },
+  "立花道雪": {
+    "統率": 96,
+    "武勇": 97,
+    "知略": 92,
+    "政道": 86,
+    "蛮勇": 88,
+    "age": 39,
+    "lifespan": 94,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "A",
+      "鉄砲": "A",
+      "兵器": "B"
+    },
+    "art": "雷神一閃",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "三段",
+      "混乱"
+    ]
+  },
+  "立花宗茂": {
+    "統率": 95,
+    "武勇": 98,
+    "知略": 88,
+    "政道": 86,
+    "蛮勇": 90,
+    "age": 14,
+    "lifespan": 99,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "A",
+      "鉄砲": "A",
+      "兵器": "B"
+    },
+    "art": "西国無双",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "三段",
+      "混乱"
+    ]
+  },
+  "高橋紹運": {
+    "統率": 93,
+    "武勇": 95,
+    "知略": 90,
+    "政道": 84,
+    "蛮勇": 90,
+    "age": 14,
+    "lifespan": 88,
+    "alive": true,
+    "merit": 700,
+    "apt": {
+      "足軽": "S",
+      "騎馬": "A",
+      "鉄砲": "A",
+      "兵器": "B"
+    },
+    "art": "鉄砲乱射",
+    "loyalty": 95,
+    "skills": [
+      "突撃",
+      "三段",
+      "混乱"
+    ]
   }
 };
 
@@ -11188,6 +7620,32 @@ export const INITIAL_DAIMYO_STATS = {
     "武勇": 84,
     "政道": 90
   }
+};
+
+export const INITIAL_PRESTIGE = {
+  "織田": 140,
+  "本願寺": 230,
+  "斎藤": 120,
+  "武田": 270,
+  "長尾": 190,
+  "北条": 230,
+  "今川": 230,
+  "松平": 120,
+  "朝倉": 120,
+  "浅井": 120,
+  "北畠": 120,
+  "足利": 300,
+  "畠山": 120,
+  "百地": 120,
+  "商人": 120,
+  "長野": 120,
+  "神保": 120,
+  "姉小路": 120,
+  "雑賀": 120,
+  "筒井": 120,
+  "若狭武田": 120,
+  "里見": 120,
+  "佐竹": 120
 };
 
 export const COLOR_MAP = {
